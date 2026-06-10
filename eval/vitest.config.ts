@@ -5,5 +5,6 @@ export default defineConfig({
     environment: "node",
     testTimeout: 60_000,
     include: ["eval/**/*.test.ts"],
+    exclude: ["eval/cases/**/*.llm.test.ts"],
   },
 });
