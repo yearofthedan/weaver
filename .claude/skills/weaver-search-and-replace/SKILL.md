@@ -13,7 +13,7 @@ description: Any text search or bulk text change — "find the TODOs", "replace 
 | "replace `<text>` with `<text>` across files" | `weaver replace-text` | `sed` / repeated Edit |
 | usages of a named code *symbol* (call, type, import) | `find-references` (weaver-code-inspection) | `grep` for the name |
 
-One call finds or replaces across the entire workspace, including barrel files and Vue SFCs, and catches files you'd miss. `search-text`/`replace-text` respect workspace boundaries and skip build output and sensitive files; `find-references` is scope-aware and won't match string literals or comments.
+One call finds or replaces across the entire workspace, including barrel files, and catches files you'd miss. `search-text`/`replace-text` respect workspace boundaries and skip build output and sensitive files; `find-references` is scope-aware and won't match string literals or comments.
 
 ## Running weaver
 
@@ -101,11 +101,11 @@ To search or replace everywhere except a subtree (e.g. an archive directory), ke
 
 ## Glob: supported syntax
 
-The `glob` field supports `*`, `**`, `?`, and brace groups like `{ts,vue}`:
+The `glob` field supports `*`, `**`, `?`, and brace groups like `{ts,tsx}`:
 
 ```bash
 # Brace groups expand to a cartesian product — both extensions are searched
-weaver search-text '{"pattern": "TODO", "glob": "**/*.{ts,vue}"}'
+weaver search-text '{"pattern": "TODO", "glob": "**/*.{ts,tsx}"}'
 ```
 
 Unsupported syntax (character classes `[abc]`, nested braces `{a,{b,c}}`) throws `INVALID_GLOB` — not an empty result. If you see `INVALID_GLOB`, the glob is the problem, not the search pattern.

@@ -4,20 +4,17 @@ User-facing reference: [docs/commands/find-references.md](../commands/find-refer
 
 ## How it works
 
-`findReferences` is a thin wrapper around the compiler's reference API. The same virtual-path translation used by `rename` applies here for Vue files.
+`findReferences` is a thin wrapper around the compiler's reference API.
 
 ```
 tool call
   │
   ▼ dispatcher (src/daemon/dispatcher.ts)
-  │   validates file against workspace boundary; selects TS or Vue compiler
+  │   validates file against workspace boundary; resolves the project engine
   ▼ findReferences() (src/operations/findReferences.ts)
-  │   ├─ TsMorphCompiler path
+  │   ├─ TsMorphEngine path
   │   │     ls.getReferencesAtPosition(file, offset) → spans in TS/TSX files
-  │   └─ VolarCompiler path (Vue project)
-  │         ls.getReferencesAtPosition(virtualFile, offset) → spans in virtual .vue.ts coords
-  │         translateLocations() → real .vue line/col via Volar source-map
-  ▼ result { ok, references[] }
+  ▼ result { status, references[] }
 ```
 
 Results reflect the in-memory project graph. The daemon watcher keeps it fresh, but there can be a short debounce window (~200ms) before out-of-band file changes are visible.

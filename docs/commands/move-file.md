@@ -1,10 +1,10 @@
 # move-file
 
-Move a file and rewrite every import that references it, project-wide. The TypeScript language service computes the exact set of import paths that need updating; in Vue workspaces a post-scan patches `.vue` SFC imports.
+Move a file and rewrite every import that references it, project-wide. The TypeScript language service computes the exact set of import paths that need updating.
 
 ## When to use
 
-- Moving a `.ts`/`.tsx`/`.js`/`.jsx`/`.vue` file to a new path within the workspace.
+- Moving a `.ts`/`.tsx`/`.mts`/`.cts`/`.js`/`.jsx` file to a new path within the workspace.
 - You want all importers updated automatically — both relative paths and path aliases.
 
 Pick [`move-directory`](./move-directory.md) for a whole directory. Pick a plain `mv` only if no other file imports the moved file.
@@ -28,7 +28,7 @@ weaver move-file '{"oldPath": "src/utils/helpers.ts", "newPath": "src/lib/helper
 ```json
 {
   "status": "success",
-  "filesModified": ["src/components/App.vue", "src/lib/helpers.ts", "src/main.ts"],
+  "filesModified": ["src/lib/helpers.ts", "src/main.ts", "src/utils/other.ts"],
   "filesSkipped": []
 }
 ```
@@ -50,6 +50,5 @@ weaver move-file '{"oldPath": "/repo/src/old.ts", "newPath": "/repo/src/lib/new.
 - `newPath` must not already exist — no overwrite.
 - Both paths must be inside the workspace.
 - Dynamic `import()` calls with computed paths are not updated.
-- Cross-type moves (`.ts` ↔ `.vue`) are rejected — semantic mismatch.
 
 → Internals: [docs/internals/move-file.md](../internals/move-file.md)

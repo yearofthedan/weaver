@@ -14,7 +14,7 @@ description: Any symbol or type question — "where is X used / who calls X?", "
 | "where is `<symbol>` defined?" | `weaver get-definition` | open the file to read it |
 | "are there type errors? does it compile?" | `weaver get-type-errors` | `tsc` / `npx tsc` |
 
-These see through re-exports, barrel `index.ts` files, type-only imports, and Vue SFCs that grep misses, and they're scope-aware so they won't match unrelated identifiers with the same name.
+These see through re-exports, barrel `index.ts` files, and type-only imports that grep misses, and they're scope-aware so they won't match unrelated identifiers with the same name.
 
 ## Running weaver
 
@@ -22,7 +22,7 @@ These see through re-exports, barrel `index.ts` files, type-only imports, and Vu
 
 ## Trust the response
 
-`find-references` and `find-importers` return the **exhaustive** set of matches across re-exports, barrels, and SFCs. **Do not grep afterward to "double-check"** — the response is the proof. If grep would have caught something the tool missed, that's a bug to file, not a workflow.
+`find-references` and `find-importers` return the **exhaustive** set of matches across re-exports and barrels. **Do not grep afterward to "double-check"** — the response is the proof. If grep would have caught something the tool missed, that's a bug to file, not a workflow.
 
 ## Find all references to a symbol
 
@@ -52,7 +52,7 @@ Returns every file that imports the given file. Use before moving, deleting, or 
 ```bash
 grep -rn "from './service'" src/
 ```
-**Use `find-importers`** — grepping import lines misses re-exports, barrel `index.ts` files, `import type`, and `.vue` SFCs, and matches unrelated strings that merely contain the path. `find-importers` returns the exact importer set.
+**Use `find-importers`** — grepping import lines misses re-exports, barrel `index.ts` files, and `import type`, and matches unrelated strings that merely contain the path. `find-importers` returns the exact importer set.
 
 ## Jump to definition
 
@@ -77,7 +77,7 @@ weaver get-type-errors '{}'
 weaver get-type-errors '{"tsconfig": "tsconfig.test.json"}'
 ```
 
-Use to check the project baseline before a refactor, or to verify a specific file after manual edits. Works for `.ts`/`.tsx` and, in Vue projects, `.vue` SFCs. Errors only — no warnings or suggestions.
+Use to check the project baseline before a refactor, or to verify a specific file after manual edits. Works for `.ts`/`.tsx`/`.mts`/`.cts`. Errors only — no warnings or suggestions.
 
 Project-wide covers one tsconfig — the same files `tsc -p` would compile. The response says what that left out:
 
@@ -93,7 +93,7 @@ Project-wide covers one tsconfig — the same files `tsc -p` would compile. The 
 ```bash
 tsc --noEmit src/service.ts
 ```
-**Use `get-type-errors`** — the filename on that command line is what drops `tsconfig.json` (so no `paths`, no `lib`, no `strict`). Depending on the TypeScript version you either get results computed without the project's config, or an outright refusal (TypeScript 6: `error TS5112: tsconfig.json is present but will not be loaded if files are specified on commandline`). Dropping the filename restores the config but compiles the whole project. `get-type-errors` is scoped and configured in one call, returns structured `{file, line, col, message}` instead of text to parse, and sees `.vue` SFCs.
+**Use `get-type-errors`** — the filename on that command line is what drops `tsconfig.json` (so no `paths`, no `lib`, no `strict`). Depending on the TypeScript version you either get results computed without the project's config, or an outright refusal (TypeScript 6: `error TS5112: tsconfig.json is present but will not be loaded if files are specified on commandline`). Dropping the filename restores the config but compiles the whole project. `get-type-errors` is scoped and configured in one call, and returns structured `{file, line, col, message}` instead of text to parse.
 
 ## When NOT to use
 

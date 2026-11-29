@@ -112,10 +112,9 @@ Acceptance criteria as concrete **input → output** statements.
 
 > **Type matrix check:** For each AC, enumerate the distinct input types
 > (file extensions, parameter combinations, engine paths) that exercise
-> different code paths. If a feature applies to both `.ts` and `.vue` files,
+> different code paths. If a feature applies to both `.ts` and `.tsx` files,
 > test both as inputs *and* outputs — don't assume symmetry. If different
-> combinations flow through different engine methods or translation layers,
-> they need separate ACs.
+> combinations flow through different code paths, they need separate ACs.
 >
 > **Each AC must describe an independently observable behaviour.** If implementing
 > AC X necessarily produces outcome Y, then Y is not a separate AC — it's a

@@ -29,7 +29,7 @@ weaver move-directory '{"oldPath": "src/utils", "newPath": "src/helpers"}'
 {
   "status": "success",
   "filesMoved": ["src/helpers/a.ts", "src/helpers/b.ts", "src/helpers/icon.svg"],
-  "filesModified": ["src/main.ts", "src/components/App.vue"],
+  "filesModified": ["src/main.ts", "src/components/Total.ts"],
   "filesSkipped": [],
   "oldPath": "src/utils",
   "newPath": "src/helpers"

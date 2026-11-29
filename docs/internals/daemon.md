@@ -8,7 +8,7 @@ User-facing reference: [docs/commands/daemon.md](../commands/daemon.md), [docs/c
 
 Two requirements conflict if you try to solve them in a single process-per-session model:
 
-1. **Low startup latency** — loading a TypeScript or Vue project into memory is expensive. Paying that cost on every agent session makes the first tool call slow.
+1. **Low startup latency** — loading a TypeScript project into memory is expensive. Paying that cost on every agent session makes the first tool call slow.
 2. **Persistence across sessions** — the project graph stays loaded between sessions so subsequent sessions start instantly.
 
 The daemon solves both: load once, stay alive.
@@ -27,7 +27,7 @@ weaver daemon --workspace /path/to/project
 
 The daemon runs until it receives SIGTERM or SIGINT. It does not exit when all client sessions disconnect.
 
-Engines are loaded lazily on first request. The dispatcher picks `TsMorphCompiler` or `VolarCompiler` per operation based on project type and request path.
+The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/daemon/engine-provider.ts`).
 
 ## Daemon discovery
 
@@ -57,7 +57,7 @@ The daemon processes one request at a time using a promise-chain mutex in `daemo
 
 ## Path params
 
-Each operation declares its path params in `OPERATIONS` (`src/daemon/dispatcher.ts`), mirrored for the CLI in `SUBCOMMANDS` (`src/adapters/cli/operations.ts`). A declaration names a top-level key (`file`) or one key per element of an array (`edits[].file`).
+Each operation declares its path params in `OPERATIONS` (`src/daemon/dispatcher.ts`), mirrored for the CLI in `SUBCOMMANDS` (`src/adapters/cli/operations.ts`). A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination`, `opaque` or `tsconfig`.
 
 The daemon validates every path a declaration names against the workspace boundary. Resolution happens before the request exists: `resolveRelativePaths` runs in the CLI before it sends, and again in the scenario runner. A client speaking the socket protocol directly sends absolute paths — a relative value reaches the boundary check unresolved, where it is compared against the daemon's own working directory rather than the request's workspace.
 
@@ -66,9 +66,9 @@ The daemon validates every path a declaration names against the workspace bounda
 Implemented in `src/daemon/watcher.ts` using chokidar.
 
 - Watches the workspace root.
-- Filters to `VUE_EXTENSIONS` — `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx` and `.vue` — whatever the project type.
+- Filters to `TS_EXTENSIONS` — `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
 - Debounces file events (200ms) to avoid thrash during save bursts.
-- Skips events for writes the daemon made itself. Those writes are observed twice: the retained diagnostic parse is evicted as the write lands, and every loaded engine is brought to the written text at the end of the dispatch that wrote. Neither is gated on the post-write type check, so a write that suppresses it still reaches the ts-morph project and a Vue project's cached Volar service.
+- Skips events for writes the daemon made itself. Those writes are observed twice: the retained diagnostic parse is evicted as the write lands, and the engine is brought to the written text at the end of the dispatch that wrote. Neither is gated on the post-write type check, so a write that suppresses it still reaches the ts-morph project and the diagnostic program.
 - Calls `invalidateFile(path)` on content changes.
 - Calls `invalidateAll()` on add/remove events.
 
@@ -76,11 +76,11 @@ The watcher keeps provider state fresh when files are edited outside weaver (edi
 
 ## Memory
 
-The daemon holds two compilers per tsconfig: a ts-morph project for navigation and refactors, and a `ts.Program` in `DiagnosticServiceCache` (`src/ts-engine/diagnostic-service.ts`) for `get-type-errors`, each with a retained `parsed: Map<string, ts.SourceFile>`. Measured on this repo after cold start: 524 MB after a ts-morph-only `find-references`, 876 MB once a project-wide check has built the diagnostic program, 1342 MB with a second tsconfig — the diagnostic half is roughly 350 MB per tsconfig.
+The daemon holds two programs per tsconfig: a ts-morph project for navigation and refactors, and a `ts.Program` in `DiagnosticServiceCache` (`src/ts-engine/diagnostic-service.ts`) for `get-type-errors`, each with a retained `parsed: Map<string, ts.SourceFile>`. Measured on this repo after cold start: 524 MB after a ts-morph-only `find-references`, 876 MB once a project-wide check has built the diagnostic program, 1342 MB with a second tsconfig — the diagnostic half is roughly 350 MB per tsconfig.
 
-`startIdleTimer` (`src/daemon/idle-eviction.ts`) drops that diagnostic half after 5 minutes with no dispatch: the registry's `evictAllDiagnosticParses` reaches `TsMorphEngine.evictAllDiagnosticParses` → `DiagnosticServiceCache.evictAll`, which clears the cache outright. Only the diagnostic program is dropped; the ts-morph project stays warm, so `find-references`, `rename` and `get-definition` do not reload. The next check pays one rebuild: measured 2026-09-12 on this repo, a single-file check costs ~550 ms and a project-wide check — the operation that builds the program in the first place — 1.1–1.35 s, against 5–9 ms warm.
+`startIdleTimer` (`src/daemon/idle-eviction.ts`) drops that diagnostic half after 5 minutes with no dispatch: `engine-provider.ts`'s `evictAllDiagnosticParses` reaches `TsMorphEngine.evictAllDiagnosticParses` → `DiagnosticServiceCache.evictAll`, which clears the cache outright. Only the diagnostic program is dropped; the ts-morph project stays warm, so `find-references`, `rename` and `get-definition` do not reload. The next check pays one rebuild: measured 2026-09-12 on this repo, a single-file check costs ~550 ms and a project-wide check — the operation that builds the program in the first place — 1.1–1.35 s, against 5–9 ms warm.
 
-Two boundaries. Plugin engines are not evicted — the idle path inherits the restriction `evictDiagnosticParse` already has on the write path, so Volar's memory is untouched. And the timer is reset by `dispatchRequest` after the request completes, so any operation request holds the parses in memory; `ping` short-circuits in `handleSocketRequest` and never reaches the dispatcher, so a health check does not.
+One boundary. The idle path inherits the restriction `evictDiagnosticParse` already has on the write path — only the diagnostic half is evicted, and the ts-morph project is untouched. And the timer is reset by `dispatchRequest` after the request completes, so any operation request holds the parses in memory; `ping` short-circuits in `handleSocketRequest` and never reaches the dispatcher, so a health check does not.
 
 The check polls every 60 s and `unref()`s its interval, so eviction can land up to a minute after the 5-minute mark, and the timer alone never keeps the process alive. RSS is a weak observation of any of this — V8 does not reliably return freed heap to the OS — so verify a rebuild (the next check re-reads from disk), not a memory figure.
 
@@ -88,15 +88,12 @@ The check polls every 60 s and `unref()`s its interval, so eviction can land up 
 
 ## Implementation notes
 
-**The daemon routes through `VolarCompiler` only when the tsconfig includes `.vue` files.**
-`isVueProject` (`src/utils/ts-project.ts`) calls `ts.parseJsonConfigFileContent` with a `.vue` extra extension to check whether any `.vue` file sits in the project graph, respecting the tsconfig's `include`/`exclude`. Only `.vue` files matched by the tsconfig trigger `VolarCompiler` routing. When debugging a daemon-only bug, confirm which compiler is handling the request before investigating compiler internals — the real project (with `node_modules`, `.vue` fixtures, cached compiler state) may route differently than a simplified copy.
-
 **Project discovery is memoised per dispatch, not for the daemon's lifetime.**
-`findTsConfig` and `isVueProject` both memoise in module-level Maps, and `dispatchRequest` calls `resetDiscoveryCaches()` as its first statement — before `makeRegistry`, which runs `findTsConfigForFile` while choosing the engine. A daemon outlives many CLI calls, so a lifetime memo makes every structural change to the project invisible: the dominant failure was a workspace gaining its first `.vue` file, which kept routing through `TsMorphEngine` so a `rename` skipped every `.vue` occurrence and still reported success.
+`findTsConfig` (`src/utils/ts-project.ts`) memoises in a module-level Map, and `dispatchRequest` calls `resetDiscoveryCaches()` as its first statement — before `getProjectEngine`, which runs `findTsConfigForFile` while loading the project. A daemon outlives many CLI calls, so a lifetime memo makes every structural change to the project invisible: a workspace that gains or moves its `tsconfig.json` would keep resolving to the old config and serve answers computed against it.
 
-The guarantee is "cleared at the start of each dispatch", *not* "empty when idle" — watcher callbacks fire between requests and `refreshFile` runs its own `findTsConfigForFile`, so the Maps repopulate while the daemon sits idle. That is harmless; only freshness within a dispatch matters.
+The guarantee is "cleared at the start of each dispatch", *not* "empty when idle" — watcher callbacks fire between requests and `refreshFile` runs its own `findTsConfigForFile`, so the Map repopulates while the daemon sits idle. That is harmless; only freshness within a dispatch matters.
 
-Invalidation is deliberately not watcher-driven. `watcher.ts` filters events by file extension, and `.json` is in no extension set, so a `tsconfig.json` create or delete reaches no callback at all — and a `tsconfig.json` created *above* the workspace root is outside the watch tree entirely. Recompute is cheap enough to make the question moot: the `findTsConfig` walk costs 0.006–0.011 ms and `isVueProject` 0.2–1.3 ms (measured on this repo, 2026-08-09), against ~520 ms for any end-to-end CLI call. Do not "optimise" this back into a lifetime cache. If `isVueProject`'s cost ever matters, make the check cheaper — it does not need full file enumeration to answer "is there at least one `.vue` in the include set".
+Invalidation is deliberately not watcher-driven. `watcher.ts` filters events by file extension, and `.json` is in no extension set, so a `tsconfig.json` create or delete reaches no callback at all — and a `tsconfig.json` created *above* the workspace root is outside the watch tree entirely. Recompute is cheap enough to make the question moot: the `findTsConfig` walk costs 0.006–0.011 ms (measured on this repo, 2026-08-09), against ~520 ms for any end-to-end CLI call. Do not "optimise" this back into a lifetime cache.
 
 **Signal handlers are registered before the daemon becomes discoverable.**
 `runLifecycle` (`src/daemon/lifecycle.ts`) installs the SIGTERM/SIGINT handlers before writing the lockfile or opening the socket — a daemon is stoppable by PID the instant those exist, and a signal landing before the handler is installed would kill it on the default disposition, leaving a stale socket/lockfile. `shutdown()` is safe at any startup stage, so the server and watcher are optional when it fires. The sequencing sits behind the `FileSystem` port and a `DaemonHost` (`onSignal`/`exit`) seam, so lifecycle changes are unit-tested in `lifecycle.test.ts` rather than by spawning a process.
@@ -108,7 +105,7 @@ After spawning the daemon process, the socket file may not exist yet. Use `waitF
 When you spawn a process with `spawn('tsx', ...)`, `child.pid` is the PID of the tsx wrapper, not `process.pid` inside the script. To check if a lockfile PID is alive, use `process.kill(pid, 0)` — don't compare to `child.pid`.
 
 **`callDaemon` failure returns `DAEMON_STARTING`.**
-If the socket connection fails (daemon not yet ready), return `{ ok: false, error: "DAEMON_STARTING", message: "..." }` to the agent rather than throwing.
+If the socket connection fails (daemon not yet ready), return `{ status: "error", error: "DAEMON_STARTING", message: "..." }` to the agent rather than throwing.
 
 **`stopDaemon` is the canonical way to kill a daemon from `ensure-daemon.ts`.**
 Exported from `daemon.ts`. Reads the lockfile PID, sends SIGTERM, polls until `isDaemonAlive` returns false (up to 5s), then calls `removeDaemonFiles`. Avoids duplicating the kill-and-wait logic from `runStop`.

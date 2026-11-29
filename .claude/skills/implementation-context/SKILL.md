@@ -35,7 +35,7 @@ From those files, note the conventions you need to match:
 
 Before writing anything new, search for:
 - Existing utilities (`src/utils/`, barrel exports)
-- Existing test helpers (`__testHelpers__/`, `__helpers__/`)
+- Existing test helpers (`__testHelpers__/`)
 - Existing error codes and types (`src/utils/errors.ts`, `src/operations/types.ts`)
 
 Use what exists. Extend what almost exists. Only create when nothing fits.

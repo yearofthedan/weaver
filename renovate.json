@@ -21,7 +21,7 @@
     {
       "matchDepNames": ["typescript"],
       "allowedVersions": "<7.0.0",
-      "description": "TS 7 removed the classic Compiler API that Volar's LanguageServiceHost and weaver's own diagnostics code depend on. Revisit when Volar ships TS7 support."
+      "description": "TS 7 removed the classic Compiler API that weaver's diagnostics host (ts.createProgram / ts.createLanguageService) and ts-morph's bundled TypeScript types depend on. Revisit when both support TS 7."
     },
     {
       "matchDepNames": ["vitest", "@vitest/coverage-v8"],

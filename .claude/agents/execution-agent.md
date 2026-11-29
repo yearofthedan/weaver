@@ -31,7 +31,7 @@ Edit and Grep are fallbacks for when no CLI tool applies (e.g. writing new code,
 
 You maintain a notes file at `.claude/agent-notes/<task-name>.md` throughout your work. The orchestrator reads this file after you finish — it's how you communicate deviations, surprises, and context that a summary would lose.
 
-**Create the file at the start of your run.** Use the task name from the AC you were given (e.g., `.claude/agent-notes/add-vue-rename-support.md`). Start with a one-line summary of your task.
+**Create the file at the start of your run.** Use the task name from the AC you were given (e.g., `.claude/agent-notes/add-rename-support.md`). Start with a one-line summary of your task.
 
 **Write to it as you go — not at the end.** Append a note whenever:
 - A tool didn't work as expected

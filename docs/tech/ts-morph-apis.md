@@ -81,11 +81,11 @@ For project graph management, use ts-morph's incremental APIs (`project.removeSo
 
 ## Full API audit (2026-03-18)
 
-Audited all operations against ts-morph docs and Volar API surface. Goal: find cases where we hand-roll something the library already provides correctly.
+Audited all operations against the ts-morph docs and the TypeScript language service API. Goal: find cases where we hand-roll something the library already provides correctly.
 
 ### `deleteFile` — `sourceFile.delete()` does NOT clean up importers
 
-ts-morph's `SourceFile.delete()` removes the file from the in-memory project graph and queues a physical delete. It does **not** iterate other source files to remove their import/export declarations pointing at the deleted file. Our 5-phase implementation (in-project import removal, out-of-project walkFiles scan, Vue SFC regex scan, physical unlink, cache invalidation) is the correct approach — there is no simpler library API.
+ts-morph's `SourceFile.delete()` removes the file from the in-memory project graph and queues a physical delete. It does **not** iterate other source files to remove their import/export declarations pointing at the deleted file. Our implementation (in-project import removal, out-of-project walkFiles scan, physical unlink, cache invalidation) is the correct approach — there is no simpler library API.
 
 ### `extractFunction` — already uses the right API
 
@@ -118,7 +118,7 @@ Its heavy-lifting APIs (`sourceFile.move()`, `dir.move()`) are bypassed due to b
 
 ## ts-morph containment boundary (2026-03-20)
 
-All `import ... from "ts-morph"` statements are confined to `src/compilers/`. No files in `src/domain/` or `src/operations/` import ts-morph directly.
+All `import ... from "ts-morph"` statements are confined to `src/ts-engine/`. No files in `src/domain/` or `src/operations/` import ts-morph directly.
 
 ### How containment works
 
@@ -128,13 +128,13 @@ All `import ... from "ts-morph"` statements are confined to `src/compilers/`. No
 | Source file refresh | `refreshFile(path)` wraps `sf.refreshFromFileSystemSync()`; a no-op for a file the project does not already track, which `ensureProject` adds on the next lookup anyway |
 | Project source file iteration | `getDiagnosticServiceForConfig(tsConfigPath).getProgram().getSourceFiles()` — diagnostics are answered by a host-TypeScript program, not ts-morph; see [ts-morph.md](ts-morph.md) |
 | Function metadata | `getFunction(file, name)` returns `{ name, parameters: { name }[] }` — no ts-morph types leak |
-| One-off AST parsing | `createThrowawaySourceFile(path, content)` in `compilers/throwaway-project.ts` — domain files call this instead of `new Project()` directly. Returns a ts-morph `SourceFile`, so domain files still use ts-morph's AST API through it, but they don't import `Project`. |
-| Importer cleanup | `tsRemoveImportersOf()` in `compilers/ts-remove-importers.ts` — standalone function following the `tsMoveSymbol` pattern |
-| Symbol resolution | `symbol-ref.ts` moved to `compilers/` — only consumed by `ts-move-symbol.ts` |
+| One-off AST parsing | `createThrowawaySourceFile(path, content)` in `src/ts-engine/throwaway-project.ts` — domain files call this instead of `new Project()` directly. Returns a ts-morph `SourceFile`, so domain files still use ts-morph's AST API through it, but they don't import `Project`. |
+| Importer cleanup | `tsRemoveImportersOf()` in `src/ts-engine/remove-importers.ts` — standalone function following the `tsMoveSymbol` pattern |
+| Symbol resolution | `symbol-ref.ts` in `src/ts-engine/` — only consumed by `ts-move-symbol.ts` |
 
 ### What this means for a ts-morph version bump
 
-A ts-morph major version bump now touches files in `src/compilers/` only. Domain and operation files depend on project-owned interfaces (`Compiler`, `WorkspaceScope`) and the TypeScript package's `ts.LanguageService` type — neither changes when ts-morph updates.
+A ts-morph major version bump now touches files in `src/ts-engine/` only. Domain and operation files depend on project-owned interfaces (`Engine`, `WorkspaceScope`) and the TypeScript package's `ts.LanguageService` type — neither changes when ts-morph updates.
 
 ## `SourceFile#save()` carries a byte-order mark that `getFullText()` drops
 

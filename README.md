@@ -14,11 +14,11 @@ pnpm add -D @yearofthedan/weaver
 npm install -D @yearofthedan/weaver
 ```
 
-Requires Node.js 22+. Supports `.ts`, `.tsx`, `.js`, `.jsx`, and `.vue` (Vue support requires Volar; auto-detected).
+Requires Node.js 22+. Supports `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
 
 ## Try it
 
-Rename a symbol everywhere it's used — including across `.vue` files — in one call:
+Rename a symbol everywhere it's used in one call:
 
 ```bash
 npx @yearofthedan/weaver rename '{"file": "src/utils.ts", "line": 10, "col": 5, "newName": "calculateTotal"}'
@@ -29,7 +29,7 @@ Response (stdout):
 ```json
 {
   "status": "success",
-  "filesModified": ["src/utils.ts", "src/main.ts", "src/components/Total.vue"],
+  "filesModified": ["src/utils.ts", "src/main.ts", "src/components/Total.ts"],
   "filesSkipped": []
 }
 ```

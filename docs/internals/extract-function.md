@@ -29,7 +29,7 @@ tool call
   │   ├─ invalidateProject(file) — drop cached project to force fresh parse
   │   └─ countParameters() — re-read file via fresh AST; getFunction(functionName).getParameters()
   ▼ dispatcher appends type errors for filesModified (unless checkTypeErrors: false)
-  ▼ result { ok, filesModified, functionName, parameterCount, typeErrors }
+  ▼ result { status, filesModified, functionName, parameterCount, typeErrors }
 ```
 
 ## Technical decisions

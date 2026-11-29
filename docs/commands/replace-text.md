@@ -87,6 +87,6 @@ weaver replace-text '{"edits":[{"file":"/repo/src/api.ts","line":42,"col":1,"old
 - Surgical mode validates every edit up front — any failure means no file is modified.
 - `edits` combined with `glob`/`excludeGlob` is rejected with `VALIDATION_ERROR` — surgical edits already name their target files, so there is nothing for a glob to filter.
 - Surgical edits within the same file must not overlap.
-- Post-write type checking covers `.ts`/`.tsx` only — `.vue` and other types in `filesModified` are silently skipped for type checking.
+- Post-write type checking covers `.ts`/`.tsx`/`.mts`/`.cts` — other types in `filesModified` are silently skipped for type checking.
 
 → Internals: [docs/internals/replace-text.md](../internals/replace-text.md)
