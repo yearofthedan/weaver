@@ -7,8 +7,6 @@ import { createThrowawaySourceFile } from "./throwaway-project.js";
 /**
  * Rewrites named imports and re-exports of a moved symbol across a set of files.
  *
- * Operates on script content only — callers are responsible for extracting
- * script blocks from SFCs before calling and splicing them back after.
  * Uses throwaway in-memory ts-morph projects to parse and mutate import/export
  * declarations — no regex for import syntax.
  */
