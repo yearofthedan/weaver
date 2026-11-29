@@ -25,21 +25,17 @@ tool call
   │   │     per-file in-memory ts-morph project for each file
   │   │     module specifier resolved via path.resolve + extension stripping
   │   │     (handles bare specifiers './foo', and .ts/.tsx/.js/.jsx extensions)
-  │   ├─ Phase 3 — Vue SFC scan (regex)
-  │   │     walk .vue files; regex removes matching import/export lines from
-  │   │     <script> and <script setup> blocks
-  │   │     consistent with updateVueImportsAfterMove; does not parse template import()
   │   ├─ unlinkSync(file) — physical deletion (after all importer edits written)
-  │   └─ tsCompiler.invalidateProject(file) — drop cached project
+  │   └─ TsMorphEngine.invalidateProject(file) — drop cached project
   │         (watcher's unlink event also fires invalidateAll independently ~200ms later)
   ▼ dispatcher appends type errors for filesModified (unless checkTypeErrors: false)
-  ▼ result { ok, deletedFile, filesModified, filesSkipped, importRefsRemoved, typeErrors }
+  ▼ result { status, deletedFile, filesModified, filesSkipped, importRefsRemoved, typeErrors }
 ```
 
 ## Technical decisions
 
-**Why three separate scan phases instead of one unified pass?**
-Each phase accesses a different population of files through a different API. ts-morph's compiler project (Phase 1) gives semantic module resolution but only sees files in `tsconfig.include`. A per-file in-memory project (Phase 2) extends coverage to test files and scripts at the cost of a fresh project per file. Regex (Phase 3) covers Vue SFCs, which TypeScript's compiler can't parse. Unifying them would require either expanding tsconfig (fragile) or giving up semantic resolution everywhere.
+**Why two separate scan phases instead of one unified pass?**
+Each phase accesses a different population of files through a different API. ts-morph's compiler project (Phase 1) gives semantic module resolution but only sees files in `tsconfig.include`. A per-file in-memory project (Phase 2) extends coverage to test files and scripts at the cost of a fresh project per file. Unifying them would require either expanding tsconfig (fragile) or giving up semantic resolution everywhere.
 
 **Why delete last?**
 ts-morph needs the target file present to resolve module specifiers during Phase 1. If the file is deleted first, `getModuleSpecifierSourceFile()` returns `undefined` for all importers and Phase 1 finds nothing.

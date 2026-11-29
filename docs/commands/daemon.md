@@ -49,7 +49,7 @@ weaver stop --workspace .
 ## Behavior
 
 - One daemon per workspace (keyed by socket path derived from the workspace root).
-- Engines (TS or Vue) are loaded lazily on the first request.
+- The engine is loaded lazily on the first request.
 - The daemon processes one request at a time (promise-chain mutex). Concurrent socket connections queue.
 - Filesystem watcher debounces file events at 200 ms and invalidates engine state out of band.
 - Verbose log is capped at 10 MB with head truncation; permissions `0o600`.

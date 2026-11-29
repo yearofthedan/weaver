@@ -36,7 +36,7 @@ When an operation touches multiple interdependent files, compute all changes aga
 
 ## Domain services are format-agnostic
 
-A domain service operates on script content only — it never switches on file extensions or registers format-specific handlers. The plugin architecture exists so framework plugins (Vue, Svelte, …) own their file-format concerns: a plugin extracts the script block from an SFC, calls the domain service, and splices the result back. `ImportRewriter` sees script text, not `.vue` files. If a framework name (`vue`, `svelte`) appears outside the plugin directory or a single registration point, the abstraction is wrong — this is the [Dependency Rule](#the-dependency-rule) and [information hiding](#information-hiding) applied to file formats.
+A domain service operates on script content only — it never switches on file extensions or registers format-specific handlers. `ImportRewriter` sees script text, not files: `rewrite` reads each file through the scope and hands its content to `rewriteScript`, and a caller that already holds the content calls `rewriteScript` directly. A file-format concern that reaches a domain service means the abstraction is wrong — this is the [Dependency Rule](#the-dependency-rule) and [information hiding](#information-hiding) applied to file formats.
 
 ## Specs describe *what*, not *how*
 
@@ -50,7 +50,7 @@ An artifact that gets archived and outlives its surroundings — a spec, a templ
 
 ---
 
-How these apply concretely to weaver's engine, operation, and plugin layers — and the structural facts specific to this system — are in [architecture.md](architecture.md). How code that already follows them is written — naming, comments, casts, test structure — is in [code-standards.md](code-standards.md).
+How these apply concretely to weaver's engine and operation layers — and the structural facts specific to this system — are in [architecture.md](architecture.md). How code that already follows them is written — naming, comments, casts, test structure — is in [code-standards.md](code-standards.md).
 
 ## A cache that survives is a new staleness surface
 

@@ -14,7 +14,7 @@ Pick [`search-text`](./search-text.md) only when path-aware resolution doesn't m
 ## Synopsis
 
 ```bash
-weaver get-definition '{"file": "src/App.vue", "line": 12, "col": 8}'
+weaver get-definition '{"file": "src/main.ts", "line": 12, "col": 8}'
 ```
 
 ## Inputs
@@ -46,7 +46,7 @@ Most symbols resolve to a single definition; overloaded functions may return mul
 ## Examples
 
 ```bash
-weaver get-definition '{"file": "/repo/src/App.vue", "line": 12, "col": 8}'
+weaver get-definition '{"file": "/repo/src/main.ts", "line": 12, "col": 8}'
 ```
 
 ## Limitations

@@ -21,7 +21,7 @@ Successful write:
 ```json
 {
   "status": "success",
-  "filesModified": ["src/components/Button.vue", "src/App.vue"],
+  "filesModified": ["src/components/Button.ts", "src/main.ts"],
   "filesSkipped": []
 }
 ```
@@ -57,7 +57,7 @@ With type errors after the write:
 {
   "status": "success",
   "references": [
-    { "file": "/repo/src/App.vue", "line": 5, "col": 3, "length": 6 }
+    { "file": "/repo/src/api.ts", "line": 5, "col": 3, "length": 6 }
   ],
   "message": "Found 1 references"
 }
@@ -102,5 +102,4 @@ The `message` names the operation and the error class; `stack` carries up to 10 
 
 - All paths in responses are absolute.
 - All `line`/`col` positions are 1-based (LSP convention).
-- For `.vue` files, positions refer to the real `.vue` source, not the virtual `.vue.ts` representation.
 - Lists in responses are returned in deterministic order (file path, then position).

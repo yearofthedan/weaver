@@ -11,29 +11,24 @@ All operation commands accept JSON over CLI argument or stdin and return JSON on
 
 ## Refactoring
 
-| Command | Summary | TS | Vue |
-| :--- | :--- | :--- | :---: |
-| [`rename`](./rename.md) | Rename a symbol and every reference project-wide. | ✓ | ✓ |
-| [`move-file`](./move-file.md) | Move a file and rewrite affected imports. | ✓ | ✓ |
-| [`move-directory`](./move-directory.md) | Move a directory and rewrite affected imports. | ✓ | ✓ |
-| [`move-symbol`](./move-symbol.md) | Move a named export to another file. | ✓ | ✓\* |
-| [`delete-file`](./delete-file.md) | Delete a file and remove its references. | ✓ | ✓† |
-| [`extract-function`](./extract-function.md) | Extract a code block into a module-scope function. | ✓ | ✓‡ |
-| [`set-export`](./set-export.md) | Add or remove `export` on a top-level declaration. | ✓ | ✓§ |
-
-\* `move-symbol` moves exports from `.ts`/`.tsx` sources and updates `.vue` importers. Moving from a `.vue` source is not yet supported.
-† `delete-file` cleans `.vue` SFC `<script>` blocks via regex scan.
-‡ `extract-function` supports `.vue` files with a `<script setup>` block; Options API `<script>` returns `NOT_SUPPORTED`.
-§ `set-export` changes `.ts`/`.tsx` declarations and returns `NOT_SUPPORTED` for a `.vue` target, where a top-level `export` is not valid; `.vue` files importing the symbol are detected when un-exporting.
+| Command | Summary |
+| :--- | :--- |
+| [`rename`](./rename.md) | Rename a symbol and every reference project-wide. |
+| [`move-file`](./move-file.md) | Move a file and rewrite affected imports. |
+| [`move-directory`](./move-directory.md) | Move a directory and rewrite affected imports. |
+| [`move-symbol`](./move-symbol.md) | Move a named export to another file. |
+| [`delete-file`](./delete-file.md) | Delete a file and remove its references. |
+| [`extract-function`](./extract-function.md) | Extract a code block into a module-scope function. |
+| [`set-export`](./set-export.md) | Add or remove `export` on a top-level declaration. |
 
 ## Code inspection
 
-| Command | Summary | TS | Vue |
-| :--- | :--- | :--- | :---: |
-| [`find-references`](./find-references.md) | Every reference to a symbol. | ✓ | ✓ |
-| [`find-importers`](./find-importers.md) | Every file that imports a given file. | ✓ | ✓ |
-| [`get-definition`](./get-definition.md) | Definition location(s) for a symbol. | ✓ | ✓ |
-| [`get-type-errors`](./get-type-errors.md) | Project-wide or per-file TypeScript errors. | ✓ | ✓ |
+| Command | Summary |
+| :--- | :--- |
+| [`find-references`](./find-references.md) | Every reference to a symbol. |
+| [`find-importers`](./find-importers.md) | Every file that imports a given file. |
+| [`get-definition`](./get-definition.md) | Definition location(s) for a symbol. |
+| [`get-type-errors`](./get-type-errors.md) | Project-wide or per-file TypeScript errors. |
 
 ## Search and replace
 
@@ -59,4 +54,4 @@ All operation commands accept JSON over CLI argument or stdin and return JSON on
 
 - [Response format](../reference/response-format.md) — `status` field, mutating vs read-only shapes, common fields.
 - [Error codes](../reference/error-codes.md) — every code, what it means, and when it can occur.
-- [Architecture](../architecture.md) — provider/operation/dispatcher design.
+- [Architecture](../architecture.md) — engine/operation/dispatcher design.

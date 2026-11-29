@@ -1,14 +1,12 @@
 # Architecture
 
-**Purpose:** Architecture reference for compilers, operations, and dispatch. Read before touching anything in `src/operations/`, `src/ts-engine/`, or `src/daemon/dispatcher.ts`.
-
-See also: `docs/tech/volar-v3.md` (Vue compiler internals).
+**Purpose:** Architecture reference for the compiler, operations, and dispatch. Read before touching anything in `src/operations/`, `src/ts-engine/`, or `src/daemon/dispatcher.ts`.
 
 ---
 
 ## Overview
 
-The engine layer has five tiers: **ports** define I/O abstractions, **domain** holds boundary/tracking logic and value objects, **ts-engine** holds the TypeScript compiler wrapper and action functions, **operations** are orchestrators that delegate to engines, and **plugins** extend functionality for specific frameworks.
+The engine layer has four tiers: **ports** define I/O abstractions, **domain** holds boundary/tracking logic and value objects, **ts-engine** holds the TypeScript compiler wrapper and action functions, and **operations** are orchestrators that delegate to the engine.
 
 ```
 src/ports/               ← I/O abstractions (hexagonal ports)
@@ -22,7 +20,7 @@ src/domain/              ← domain logic independent of I/O
   security.ts           ← validateFilePath(), validateWorkspace(), isWithinWorkspace(), isSensitiveFile() — all security policy
 
 src/ts-engine/          ← TypeScript engine layer (stateful compiler + action functions + helpers)
-  types.ts              ← Engine interface (compiler contract + action methods); EngineRegistry
+  types.ts              ← Engine interface (compiler contract + action methods)
   engine.ts             ← TsMorphEngine — ts-morph Project; per-tsconfig cache; always-available TS fallback
   delete-file.ts        ← tsDeleteFile() — standalone action function for file deletion
   move-file.ts          ← tsMoveFile() — standalone action function for file move (edits + physical + fallback scan)
@@ -51,16 +49,7 @@ src/operations/          ← standalone orchestrator functions (one per operatio
   getTypeErrors.ts
   searchText.ts
   replaceText.ts
-
-src/plugins/             ← language plugin feature folders (one per framework)
-  vue/
-    plugin.ts           ← createVueLanguagePlugin() — LanguagePlugin factory (project detection, lifecycle)
-    engine.ts           ← VolarEngine — implements Engine; Volar proxy; virtual↔real path translation
-    scan.ts             ← updateVueImportsAfterMove, removeVueImportsOfDeletedFile
-    service.ts          ← buildVolarService() factory
 ```
-
-Each plugin folder is a self-contained unit: project detection, compiler implementation, and any framework-specific helpers. When adding a new framework (Svelte, Angular), add a new `src/plugins/<name>/` folder following the same shape.
 
 ### Design principles
 
@@ -68,11 +57,10 @@ These are how the system-wide [design principles](design-principles.md) apply to
 
 1. **Operations are orchestrators, not implementors.** An operation function should read like a recipe: resolve inputs, call domain services, return results. If it needs comments explaining what a block does, that block is a missing abstraction. *(The Dependency Rule: an operation is policy — it depends on engines and domain services, never on transport.)*
 2. **Compiler work belongs behind compiler adapters.** No operation should import from `ts-morph` or call `getProjectForFile()`. The compiler adapter owns all AST access. *(The Dependency Rule applied to the compiler as a volatile detail.)*
-3. **I/O goes through ports.** File reads, writes, existence checks — all through the injectable `FileSystem` interface. Tests inject `InMemoryFileSystem` instead of copying fixtures to temp directories. *(See [I/O goes through ports](design-principles.md).)* The **domain layer (`src/domain/`) does no `node:fs`/`node:os` I/O at all** — it is pure path/logic, enforced by a guard test (`domain-purity.test.ts`) that fails any reintroduced filesystem import. The **operations core (`src/operations/**`) and the shared `utils/file-walk.ts` are held to the same bar** — reads go through the injected `FileSystem` (read-only ops call `assertFileExists`; the walkers and `moveDirectory` use `scope.fs`), enforced by `operations-purity.test.ts`. Symlink resolution and workspace validation live at the boundary (`WorkspaceScope.contains()`, `daemon/validate-workspace.ts`), which hold the injected `FileSystem`. Note the distinction that makes this tractable: `node:path` is pure string math (no disk, deterministic) and is allowed anywhere including the domain — only `node:fs`/`node:os` are confined to adapters. What legitimately still reads disk directly: the compiler adapters (`ts-engine/`, `plugins/`), the daemon runtime, and `utils/ts-project.ts` (reads via `ts.sys` behind a process-lifetime cache — out of scope, see handoff).
-4. **Plugins are self-contained feature folders.** The Vue plugin owns everything Vue-specific. Cross-cutting logic (`ImportRewriter`, `WorkspaceScope`) lives in `src/domain/` and is used by plugins, never duplicated inside them.
-5. **The workspace boundary is a first-class object.** `WorkspaceScope` encapsulates the root, the `FileSystem`, and modification tracking — not a string threaded through every function signature.
-6. **Compute before mutate.** Write operations must separate computation (reading files, resolving edits, validating preconditions) from mutation (writing files, renaming, deleting). If the compute phase fails, no files are modified. This prevents partial-state corruption where some files are updated and others aren't — a state that can't be rolled back because import rewrites touch arbitrary files across the workspace. *(The weaver-specific elaboration of [compute before mutate](design-principles.md).)*
-7. **Prefer batch compiler APIs over sequential single-file calls.** When an operation involves multiple interdependent files (e.g. moving a directory where files import each other), use the compiler's batch API rather than calling single-file methods in a loop. Sequential calls see intermediate state — each call assumes only its file moved and may rewrite imports incorrectly. Batch APIs compute all changes in the project graph before writing anything to disk. *(The compiler-API form of [prefer batch over sequential](design-principles.md).)*
+3. **I/O goes through ports.** File reads, writes, existence checks — all through the injectable `FileSystem` interface. Tests inject `InMemoryFileSystem` instead of copying fixtures to temp directories. *(See [I/O goes through ports](design-principles.md).)* The **domain layer (`src/domain/`) does no `node:fs`/`node:os` I/O at all** — it is pure path/logic, enforced by a guard test (`domain-purity.test.ts`) that fails any reintroduced filesystem import. The **operations core (`src/operations/**`) and the shared `utils/file-walk.ts` are held to the same bar** — reads go through the injected `FileSystem` (read-only ops call `assertFileExists`; the walkers and `moveDirectory` use `scope.fs`), enforced by `operations-purity.test.ts`. Symlink resolution and workspace validation live at the boundary (`WorkspaceScope.contains()`, `daemon/validate-workspace.ts`), which hold the injected `FileSystem`. Note the distinction that makes this tractable: `node:path` is pure string math (no disk, deterministic) and is allowed anywhere including the domain — only `node:fs`/`node:os` are confined to adapters. What legitimately still reads disk directly: the compiler adapter (`ts-engine/`), the daemon runtime, and `utils/ts-project.ts` (reads via `ts.sys` behind a process-lifetime cache — out of scope, see handoff).
+4. **The workspace boundary is a first-class object.** `WorkspaceScope` encapsulates the root, the `FileSystem`, and modification tracking — not a string threaded through every function signature.
+5. **Compute before mutate.** Write operations must separate computation (reading files, resolving edits, validating preconditions) from mutation (writing files, renaming, deleting). If the compute phase fails, no files are modified. This prevents partial-state corruption where some files are updated and others aren't — a state that can't be rolled back because import rewrites touch arbitrary files across the workspace. *(The weaver-specific elaboration of [compute before mutate](design-principles.md).)*
+6. **Prefer batch compiler APIs over sequential single-file calls.** When an operation involves multiple interdependent files (e.g. moving a directory where files import each other), use the compiler's batch API rather than calling single-file methods in a loop. Sequential calls see intermediate state — each call assumes only its file moved and may rewrite imports incorrectly. Batch APIs compute all changes in the project graph before writing anything to disk. *(The compiler-API form of [prefer batch over sequential](design-principles.md).)*
 
 ### Hexagonal layer diagram
 
@@ -108,7 +96,6 @@ graph TD
 
     subgraph Engines["Engine Layer"]
         TSE[TsMorphEngine]
-        VOE[VolarEngine]
         TSA["Standalone Actions<br/>(tsDeleteFile, etc)"]
     end
 
@@ -122,10 +109,10 @@ graph TD
     Socket --> D
     D --> Operations
     Operations --> Domain
-    Operations --> Compilers
-    Compilers --> Domain
+    Operations --> Engines
+    Engines --> Domain
     Domain --> FS
-    Compilers --> FS
+    Engines --> FS
     FS -.-> NFS
     FS -.-> IFS
 ```
@@ -137,7 +124,7 @@ sequenceDiagram
     participant T as CLI
     participant D as Dispatcher
     participant O as moveSymbol operation
-    participant E as engine (TsMorphEngine or VolarEngine)
+    participant E as engine (TsMorphEngine)
     participant TMS as tsMoveSymbol
     participant IR as ImportRewriter
     participant SR as SymbolRef
@@ -156,11 +143,11 @@ sequenceDiagram
     IR->>WS: writeFile() for each rewritten importer
     TMS->>SR: remove() from source file
     TMS->>WS: writeFile(source), writeFile(dest)
-    E->>E: fallback walk (files outside tsconfig.include) + Vue SFC scan
+    E->>E: fallback walk (files outside tsconfig.include)
     E->>WS: writeFile() for additional importers
     E-->>O: done
     O-->>D: { filesModified: scope.modified, filesSkipped: scope.skipped }
-    D-->>T: { ok: true, filesModified, filesSkipped }
+    D-->>T: { status: "success", filesModified, filesSkipped }
 ```
 
 ### Which operations use which pattern
@@ -171,7 +158,7 @@ All mutating operations receive a `WorkspaceScope`, use the `FileSystem` port fo
 
 ## Engine interface
 
-Both engines implement `Engine` (defined in `src/ts-engine/types.ts`):
+`TsMorphEngine` implements `Engine` (defined in `src/ts-engine/types.ts`):
 
 ```typescript
 interface Engine {
@@ -179,9 +166,12 @@ interface Engine {
   resolveOffset(file, line, col): number
   getReferencesAtPosition(file, offset): Promise<SpanLocation[] | null>
   getDefinitionAtPosition(file, offset): Promise<DefinitionLocation[] | null>
+  getFileReferences(file): Promise<SpanLocation[] | null>
   readFile(path): string
   getTypeErrors(file: string | undefined, scope: WorkspaceScope, tsConfigPath?): Promise<GetTypeErrorsResult>
-  handlesFileExtension(ext): boolean
+
+  // Cache maintenance
+  refreshFile(path): void
 
   // Actions (own the full workflow)
   deleteFile(targetFile, scope: WorkspaceScope): Promise<{ importRefsRemoved: number }>
@@ -194,74 +184,37 @@ interface Engine {
 
 All mutating operations are action methods that own the full workflow. `TsMorphEngine` delegates to standalone functions (`tsDeleteFile`, `tsMoveFile`, `tsMoveSymbol`, `tsMoveDirectory`, `tsRename`) in `src/ts-engine/`. `getRenameLocations` and `notifyFileWritten` have been removed from the interface — they were intermediate steps used by operations before the migration completed. The engine layer migration is complete: the `Engine` interface now contains only queries and full-workflow actions.
 
-`TsMorphEngine` delegates to standalone action functions in `src/ts-engine/` (e.g. `tsDeleteFile()` for the delete action). `VolarEngine` delegates to `TsMorphEngine` for TS/JS refactoring work, then adds Vue-specific scanning (e.g. scanning `.vue` SFCs for imports of deleted files). Diagnostics are the exception: `getTypeErrors` answers from the Volar service for every file kind, since only Volar resolves `.vue` specifiers.
-
 ---
 
-## Language plugin contract
+## Project engine
 
-The `LanguagePlugin` interface (defined in `src/ts-engine/types.ts`) is the contract for adding language/framework support. Each plugin provides project-level detection and an `Engine` factory:
+`src/daemon/engine-provider.ts` owns the daemon's project engine. `getProjectEngine(workspaceRoot)` builds the single `TsMorphEngine` lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `evictDiagnosticParse`, `evictAllDiagnosticParses` and `invalidateAll`.
 
-```typescript
-interface LanguagePlugin {
-  id: string;                                           // stable identifier, e.g. "vue-volar"
-  supportsProject(tsconfigPath: string): boolean;       // project-level detection
-  createEngine(tsEngine: TsMorphEngine): Promise<Engine>; // lazy factory, result cached by registry
-  invalidateFile?(filePath: string): void;              // selective cache refresh
-  invalidateAll?(): void;                               // full cache drop
-}
-```
-
-**Resolution:** `makeRegistry(filePath)` creates a `TsMorphEngine` first, then finds the tsconfig for the input file and iterates registered plugins in order. The first plugin whose `supportsProject()` returns true provides the `projectEngine` (passing the shared `TsMorphEngine` to its factory). If no plugin matches (or no tsconfig exists), `TsMorphEngine` is used as the default fallback.
-
-**Detection is project-level, not file-level.** In a Vue project, even `.ts` file operations go through VolarEngine because Volar's language service sees both `.ts` and `.vue` importers. The detection checks the project (does this tsconfig cover a Vue project?), not the file extension.
-
-**Built-in plugins:** Vue/Volar is registered at module load time. The TS engine is the always-available fallback — it's not modelled as a plugin.
-
-**Adding a new language plugin:** Implement `LanguagePlugin` with project detection logic, create an `Engine` for your framework's compiler, and call `registerLanguagePlugin()`. The factory receives the shared `TsMorphEngine` for delegation to TS work (AST queries, import rewriting, etc.). See `src/plugins/vue/plugin.ts` as a template.
-
----
-
-## Engine registry
-
-The registry creates an `EngineRegistry` per request, scoped to the project that contains the input file:
-
-```typescript
-interface EngineRegistry {
-  projectEngine(): Promise<Engine>                    // first matching plugin, or TsMorphEngine fallback
-  tsEngine(): Promise<TsMorphEngine>                  // always TsMorphEngine — for AST-level operations
-}
-```
-
-`projectEngine` resolution creates a `TsMorphEngine`, finds the tsconfig, then iterates registered `LanguagePlugin` entries. The first plugin's `supportsProject()` that returns true calls its `createEngine(tsEngine)` to create the project engine (usually a wrapper like `VolarEngine` that delegates TS work to the shared engine). If no plugin matches (or no tsconfig exists), `TsMorphEngine` is used as the default fallback.
-
-`tsEngine` is not subject to plugin resolution — it always returns `TsMorphEngine` for operations needing direct ts-morph AST access (e.g. `extractFunction`).
-
-In a monorepo each package resolves to its own tsconfig and gets the right engine automatically. Engines are lazy singletons; each manages a per-tsconfig cache internally.
+The engine manages a per-tsconfig cache internally, so in a monorepo each package resolves to its own tsconfig.
 
 ---
 
 ## Operation dispatch
 
-`src/daemon/dispatcher.ts` uses an `OPERATIONS` descriptor table (operation dispatch only — language plugin registration and compiler resolution live in `src/daemon/language-plugin-registry.ts`). Each entry owns:
+`src/daemon/dispatcher.ts` uses an `OPERATIONS` descriptor table (operation dispatch only — compiler resolution lives in `src/daemon/engine-provider.ts`). Each entry owns:
 
-- `pathParams` — which params are file paths, written as a top-level key (`file`) or as one per element of an array (`edits[].file`). Every path a declaration names is validated against the workspace boundary; compiler selection reads the first top-level entry.
+- `pathParams` — the params that hold file paths, each declared once as a `[name, role]` pair. The name is a top-level key (`file`) or one per element of an array (`edits[].file`); the role is `source`, `destination`, `opaque` or `tsconfig`. Every declared path is checked against the workspace boundary, then validated by role: a `source` path must exist, a `tsconfig` path must exist and be a file, a `source` or `destination` path must carry a supported source extension, and an `opaque` path (a directory, and `edits[].file`) is boundary-checked only.
 - `schema` — Zod schema for input validation at the socket boundary
-- `invoke(registry, params, workspace)` — calls the operation function with the resolved compilers
+- `invoke(getEngine, params, workspace)` — calls the operation function with the project engine accessor
 
 ```
 CLI subcommand
-  → operations.ts: SUBCOMMANDS table → resolveRelativePaths → callDaemon(method, params)
+  → src/adapters/cli/operations.ts: SUBCOMMANDS table → resolve relative paths → callDaemon(method, params)
   → daemon.ts: socket → dispatchRequest(method, params, workspace)
   → dispatcher.ts: OPERATIONS[method]
       1. validate params (schema.safeParse)
-      2. validate path params against workspace boundary (isWithinWorkspace)
-      3. makeRegistry(firstTopLevelPathParam) → CompilerRegistry
-      4. descriptor.invoke(registry, params, workspace)
-      5. return { ok: true, ...result }
+      2. check every declared path against the workspace boundary
+      3. validate each path by its declared role (existence, supported extension, tsconfig file)
+      4. descriptor.invoke(() => getProjectEngine(workspace), params, workspace)
+      5. return { status: "success" | "warn", ...result }
 ```
 
-Adding a new operation requires one entry in `OPERATIONS` (dispatcher.ts) and one entry in `SUBCOMMANDS` (operations.ts). No other files need to change.
+Adding a new operation requires one entry in `OPERATIONS` (dispatcher.ts) and one entry in `SUBCOMMANDS` (`src/adapters/cli/operations.ts`); declare each path param in both, with its role in the dispatcher.
 
 ---
 
@@ -269,22 +222,22 @@ Adding a new operation requires one entry in `OPERATIONS` (dispatcher.ts) and on
 
 ### Mutating
 
-| Operation | Compilers used | Notes |
-|-----------|---------------|-------|
-| `rename` | `projectCompiler` | Delegates to `engine.rename()` (action). `TsMorphEngine` runs `tsRename()`: resolves offset, gets rename locations from TS LS, groups edits by file, applies boundary filtering, writes via `scope`. `VolarEngine` implements the full workflow using Volar LS internally. Returns `filesModified`, `filesSkipped`, `symbolName`, `newName`, `locationCount`. |
-| `moveFile` | `projectCompiler` | Delegates to `engine.moveFile()` (action). `TsMorphEngine` runs `tsMoveFile()`: computes edits, applies them, physically moves the file, updates the project graph, and runs the fallback importer scan. `VolarEngine` takes SFC import edits from the Vue language service, delegates TS work to `tsMoveFile()`, then runs the `.vue` fallback scan for import updates. |
-| `moveSymbol` | `projectCompiler` | Delegates to `engine.moveSymbol()` (action). `TsMorphEngine` runs `tsMoveSymbol()` for AST surgery, then walks files outside `tsconfig.include` for fallback import rewriting. `VolarEngine` delegates TS work to `TsMorphEngine.moveSymbol()` then scans `.vue` SFCs for import updates. |
-| `moveDirectory` | `projectCompiler` | Delegates to `engine.moveDirectory()` (action). `TsMorphEngine` runs `tsMoveDirectory()`: batch-computes import edits, filters intra-directory edits, applies external edits, atomically renames the directory on disk, updates the project graph per source file, and records all moved files (source + non-source) in scope. `VolarEngine` delegates to `TsMorphEngine.moveDirectory()`. |
-| `deleteFile` | `tsCompiler` | Removes import/export declarations referencing the deleted file across in-project, out-of-project, and Vue SFC files; physically deletes the file |
-| `extractFunction` | `projectCompiler` | Delegates to `engine.extractFunction()` (action). `TsMorphEngine` runs `tsExtractFunction()`: computes offsets, calls TS LS "Extract Symbol" refactor, substitutes caller-provided name, writes via `scope`, returns `parameterCount`. `VolarEngine` throws `NOT_SUPPORTED` for `.vue` files and delegates to `tsEngine` for TS/TSX. |
+| Operation | Notes |
+|-----------|-------|
+| `rename` | Delegates to `engine.rename()` (action). `tsRename()` resolves offset, gets rename locations from the TS language service, groups edits by file, applies boundary filtering, and writes via `scope`. Returns `filesModified`, `filesSkipped`, `symbolName`, `newName`, `locationCount`. |
+| `moveFile` | Delegates to `engine.moveFile()` (action). `tsMoveFile()` computes edits, applies them, physically moves the file, updates the project graph, and runs the fallback importer scan. |
+| `moveSymbol` | Delegates to `engine.moveSymbol()` (action). `tsMoveSymbol()` performs AST surgery, then walks files outside `tsconfig.include` for fallback import rewriting. |
+| `moveDirectory` | Delegates to `engine.moveDirectory()` (action). `tsMoveDirectory()` batch-computes import edits, filters intra-directory edits, applies external edits, atomically renames the directory on disk, updates the project graph per source file, and records all moved files (source + non-source) in scope. |
+| `deleteFile` | Removes import/export declarations referencing the deleted file across in-project and out-of-project files; physically deletes the file |
+| `extractFunction` | Delegates to `engine.extractFunction()` (action). `tsExtractFunction()` computes offsets, calls the TS language service "Extract Symbol" refactor, substitutes the caller-provided name, writes via `scope`, and returns `parameterCount`. |
 
 ### Read-only
 
-| Operation | Compilers used | Notes |
-|-----------|---------------|-------|
-| `findReferences` | `projectCompiler` | Does not take `workspace` — returns all references, including outside the workspace |
-| `getDefinition` | `projectCompiler` | Same — workspace boundary is only enforced on inputs (the query file), not outputs |
-| `getTypeErrors` | `projectCompiler` | Returns semantic diagnostics for a single file or all files in the project; errors-only, capped at 100. In a Vue project every file is answered by Volar, `.ts`/`.tsx` included — the ts-morph project cannot resolve a `.vue` specifier and reports a false TS2307 for every import of one. |
+| Operation | Notes |
+|-----------|-------|
+| `findReferences` | Does not take `workspace` — returns all references, including outside the workspace |
+| `getDefinition` | Same — workspace boundary is only enforced on inputs (the query file), not outputs |
+| `getTypeErrors` | Returns semantic diagnostics for a single file or all files in the project; errors-only, capped at 100. |
 
 ### Filesystem-only (no compiler)
 
@@ -293,7 +246,7 @@ Adding a new operation requires one entry in `OPERATIONS` (dispatcher.ts) and on
 | `searchText` | Pure filesystem walk; no compiler needed; enforces its own boundary checks |
 | `replaceText` | Pattern mode (regex) or surgical mode (edits array); enforces its own boundary checks |
 
-`searchText` and `replaceText` answer from the filesystem alone, so compiler selection falls back to the workspace root. `searchText` walks from the workspace root and filters sensitive files; `replaceText` declares `edits[].file`, which the CLI resolves against `--workspace` before sending and the dispatcher boundary-checks before the operation runs.
+`searchText` and `replaceText` answer from the filesystem alone and never consult the engine. `searchText` walks from the workspace root and filters sensitive files; `replaceText` declares `edits[].file`, which the CLI resolves against `--workspace` before sending and the dispatcher boundary-checks before the operation runs.
 
 ---
 
@@ -318,18 +271,20 @@ The dispatcher constructs a `WorkspaceScope` from the workspace string and a `No
 
 `ImportRewriter` (`src/domain/import-rewriter.ts`) rewrites named imports and re-exports of a moved symbol across a set of files. It provides:
 - `rewrite(files, symbolName, oldSource, newSource, scope)` — scan files, rewrite matching import/export declarations, write via `scope.writeFile()`
-- `rewriteScript(filePath, content, symbolName, oldSource, newSource, scope)` — rewrite a single script string (used by SFC plugins that extract `<script>` blocks themselves)
+- `rewriteScript(filePath, content, symbolName, oldSource, newSource, scope)` — rewrite a single script string; the public entry point for a caller that supplies the content itself (`rewrite` calls it once per file)
 
-The rewriter uses throwaway in-memory ts-morph projects for AST-based rewriting. It handles full-move (repoint specifier), partial-move (split and add new import), and merge (combine with existing destination import). Domain services do not know about file formats — SFC extraction is the plugin layer's responsibility.
+The rewriter uses throwaway in-memory ts-morph projects for AST-based rewriting. It handles full-move (repoint specifier), partial-move (split and add new import), and merge (combine with existing destination import). It operates on script text rather than files on disk.
 
 ---
 
 ## Compiler invalidation
 
-The watcher (`src/daemon/watcher.ts`) calls into the language plugin registry:
+The daemon calls into `src/daemon/engine-provider.ts`, which forwards to the project engine:
 
-- `invalidateFile(path)` — on file change; cheaper than full rebuild. Refreshes the TS compiler, then iterates all registered language plugins calling `plugin.invalidateFile()`. Errors in one plugin do not block others.
-- `invalidateAll()` — on file add/remove; drops the TS compiler singleton and all cached plugin compilers, then calls `plugin.invalidateAll()` on each plugin. Errors are isolated per plugin.
+- `invalidateFile(path)` — on file change; cheaper than a full rebuild. Refreshes the engine's state for that one path.
+- `invalidateAll()` — on file add/remove; drops the engine singleton so the next dispatch builds a fresh one.
+
+The daemon's own writes take the narrower path: `refreshWrittenFile` and `evictDiagnosticParse` bring one written path to its new text without a rebuild.
 
 ---
 
@@ -339,18 +294,14 @@ The watcher (`src/daemon/watcher.ts`) calls into the language plugin registry:
 |------|---------|
 | `src/utils/text-utils.ts` | `applyTextEdits()`, `offsetToLineCol()`, `lineColToOffset()` — text manipulation used by operations |
 | `src/utils/file-walk.ts` | `walkFiles(dir, extensions)`, `walkRecursive(dir)`, `SKIP_DIRS`. `walkFiles` shells out to `git ls-files --cached --others --exclude-standard` in a git workspace, falling back to `walkRecursive` elsewhere; `walkRecursive` is always a plain readdir walk skipping `SKIP_DIRS`. **They differ on gitignored files, not untracked ones** — `--others` includes untracked files, so both walks see a freshly created file, but `--exclude-standard` drops anything gitignored while `walkRecursive` keeps it. Pick by whether gitignored sources must be included: a generated-but-ignored `.ts` inside a moved directory still needs its imports rewritten, so `move-directory` walks recursively, while workspace-wide project loading uses `walkFiles` to avoid pulling in ignored trees. |
-| `src/utils/ts-project.ts` | `findTsConfig`, `findTsConfigForFile`, `isVueProject` — project discovery. `findTsConfig(dir)` walks up from a directory; `findTsConfigForFile(filePath)` walks up from `path.dirname(filePath)` — it assumes its argument is a file and always strips one directory level, so passing it a directory (e.g. a workspace root standing in for "no specific file") searches one level too high and can miss the tsconfig. Use `findTsConfig` directly when there is no file, only a directory. |
-| `src/utils/extensions.ts` | `TS_EXTENSIONS`, `JS_EXTENSIONS`, `VUE_EXTENSIONS`, `JS_TS_PAIRS` — file extension constants |
+| `src/utils/ts-project.ts` | `findTsConfig`, `findTsConfigForFile`, `tsConfigCacheKey`, `resetDiscoveryCaches` — project discovery. `findTsConfig(dir)` walks up from a directory; `findTsConfigForFile(filePath)` walks up from `path.dirname(filePath)` — it assumes its argument is a file and always strips one directory level, so passing it a directory (e.g. a workspace root standing in for "no specific file") searches one level too high and can miss the tsconfig. Use `findTsConfig` directly when there is no file, only a directory. |
+| `src/utils/extensions.ts` | `TS_EXTENSIONS`, `TYPECHECK_EXTENSIONS`, `JS_EXTENSIONS`, `JS_TS_PAIRS` — file extension constants |
 | `src/utils/relative-path.ts` | `computeRelativeImportPath()`, `toRelBase()` — import specifier path calculation |
-| `src/utils/assert-file.ts` | `assertFileExists()` — resolves and validates file path, throws `FILE_NOT_FOUND` |
+| `src/utils/assert-file.ts` | `assertFileExists()`, `assertSupportedSourceFile()`, `assertTsConfigFile()` — path existence and role validation, throwing `FILE_NOT_FOUND` or `NOT_SUPPORTED` |
 | `src/domain/errors.ts` | `EngineError` class + `ErrorCode` union — structured error type |
 | `src/domain/security.ts` | `validateFilePath()`, `validateWorkspace()`, `isWithinWorkspace()`, `isSensitiveFile()` — workspace boundary and sensitive file policy |
-| `src/plugins/vue/scan.ts` | `updateVueImportsAfterMove`, `updateVueNamedImportAfterSymbolMove` — regex scans for `.vue` SFC import strings |
 
 ## Implementation notes
-
-**Language plugin invalidation hooks must be error-isolated.**
-`invalidateFile` and `invalidateAll` iterate all registered plugins. Each plugin's hook is wrapped in try/catch so a crash in one plugin (e.g. a Volar service bug) doesn't prevent other plugins from refreshing their state. The TS compiler is invalidated separately (before the plugin loop) since it's not a plugin.
 
 **`isWithinWorkspace` and `isSensitiveFile` are both in `src/domain/security.ts`.**
 The boundary is enforced at two points: the dispatcher (input path validation, through `WorkspaceScope.contains`) and each operation's output loop (write filtering). `isWithinWorkspace` compares paths as given; `WorkspaceScope.contains` resolves an existing path and the root through the `FileSystem` port before calling it, which is what [security.md](security.md) describes as the control. `isSensitiveFile` is called by `searchText` (silently skips) and `replaceText` surgical mode (throws `SENSITIVE_FILE` before touching any file).

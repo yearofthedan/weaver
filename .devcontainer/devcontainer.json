@@ -23,7 +23,7 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": ["Vue.volar", "biomejs.biome", "anthropic.claude-code"],
+      "extensions": ["biomejs.biome", "anthropic.claude-code"],
       "settings": {
         "dev.containers.copyGitConfig": false,
         "dev.containers.gitCredentialHelperConfigLocation": "none",

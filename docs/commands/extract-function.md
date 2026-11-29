@@ -49,7 +49,7 @@ See [response format](../reference/response-format.md).
 
 `FILE_NOT_FOUND`, `NOT_SUPPORTED`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
 
-`NOT_SUPPORTED` covers: selection outside any function body, selection that doesn't cover complete statements, and `.vue` files without `<script setup>`.
+`NOT_SUPPORTED` covers: selection outside any function body, and selection that doesn't cover complete statements.
 
 ## Examples
 
@@ -65,7 +65,6 @@ weaver extract-function '{"file":"/repo/src/handler.ts","startLine":12,"startCol
 - Selection must cover **complete statements**. The compiler silently returns no applicable refactors when the selection ends mid-statement. In semicolon-using code, `endCol` must point at the `;`. In no-semi code, point at the last token (e.g. the closing `)` of a call).
 - The extracted function is always placed at module scope.
 - The extracted function is not exported.
-- `.vue` files require a `<script setup>` block. Options API `<script>` returns `NOT_SUPPORTED`.
 - Does not detect naming collisions with existing symbols in scope.
 
 → Internals: [docs/internals/extract-function.md](../internals/extract-function.md)

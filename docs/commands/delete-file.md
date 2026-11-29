@@ -56,8 +56,6 @@ weaver delete-file '{"file": "/repo/src/legacy/dead.ts"}'
 ## Limitations
 
 - The file must exist at call time. Already deleted → `FILE_NOT_FOUND`.
-- Multi-line `import` declarations in `.vue` SFCs are not cleaned (Vue scan is line-based; rare in practice).
-- Template-level `import()` calls in `.vue` SFCs are not detected.
 - Non-TS/JS files that reference the deleted file by path (e.g. `.json`, `.md`) are not scanned.
 
 → Internals: [docs/internals/delete-file.md](../internals/delete-file.md)
