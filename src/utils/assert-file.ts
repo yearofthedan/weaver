@@ -31,3 +31,8 @@ export function assertSupportedSourceFile(filePath: string): void {
     "NOT_SUPPORTED",
   );
 }
+
+export function assertTsConfigFile(filePath: string, fs: FileSystem): void {
+  if (fs.exists(filePath) && !fs.stat(filePath).isDirectory()) return;
+  throw new EngineError(`tsconfig not found: ${filePath}`, "FILE_NOT_FOUND");
+}
