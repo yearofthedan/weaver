@@ -1,0 +1,117 @@
+# Remove Vue support
+
+**type:** change
+**date:** 2026-11-29
+**tracks:** handoff.md # remove Vue support → docs/architecture.md
+
+---
+
+## Context
+
+Vue support costs weaver a second compiler: `@volar/typescript` and `@vue/language-core` in the core, an SFC virtual-path layer (`.vue` → `.vue.ts`), a per-project service cache the daemon has to invalidate, and an engine whose extra surface the core fans out to (`makeRegistry`, `refreshWrittenFile`, `handlesFileExtension`). It is also the hardest part of the toolset to carry through the TypeScript 7 transition: TS 7 drops the classic compiler API Volar's `LanguageServiceHost` needs, which is why `renovate.json` pins `typescript` below 7 today. That complexity belongs with the Vue plugin that needs it, outside this repo, moving at Volar's pace rather than weaver's.
+
+Our own queue agrees it is not carried cheaply. `docs/handoff.md` holds a group of entries whose subject is the Vue path alone — the Volar service lifecycle, `scan.ts`'s mutation measurement, `isVueProject`'s cost, `moveDirectory`'s aliased SFC imports, `VUE_EXTENSIONS` and the two `.vue` engine paths — and `handoff.md:285` records 71.9% for `plugins/vue/service.ts`, which escapes the default mutate set entirely.
+
+## User intent
+
+> **Prompt:** State the core intent — not the edge case, not the mechanism.
+
+*As a developer using weaver on a TypeScript codebase, I want the tool scoped to the files it can actually analyse, so that a `.vue` path is rejected in its own terms instead of surfacing an internal error, and the effort behind the tool goes to the TypeScript path I do use.*
+
+The maintainer's reason, from the session that asked for this: Vue support is hard to keep working, and that complexity belongs in a Vue plugin — one that can move with Volar for TS 7 — rather than in weaver's core.
+
+## Relevant files
+
+- `src/plugins/vue/` — 18 files, 5,384 lines (10 source, 8 test). Deleted outright.
+- `src/daemon/language-plugin-registry.ts` (152 lines) — `languagePlugins`, `pluginCompilers`, `getPluginEngine`, `registerLanguagePlugin`, `clearLanguagePlugins` and the `createVueLanguagePlugin()` call at :152 go. `getTsMorphEngine`, the engine accessor, `invalidateFile` (:84), `refreshWrittenFile` (:103-108), `evictDiagnosticParse`, `evictAllDiagnosticParses`, `invalidateAll` stay.
+- `src/daemon/dispatcher.ts` (468 lines) — import/type/re-export sites :30-53, the `EngineRegistry` parameter at :79, `makeRegistry(...)` at :412, and the `registry.projectEngine()` calls (:96-246, :428). Every operation's `pathParams` are declared in the `OPERATIONS` table at :85-260.
+- `src/daemon/post-write-diagnostics.ts` (56 lines) — :29-36: refresh the engine directly and filter written files with `TYPECHECK_EXTENSIONS` instead of `engine.handlesFileExtension`.
+- `src/daemon/daemon.ts` (375 lines) — :5 and :269-276: watch `TS_EXTENSIONS`.
+- `src/utils/ts-project.ts` (128 lines) — `isVueProject` :66-121, `vueProjectCache`, and its reset at :125-128.
+- `src/utils/extensions.ts` (38 lines) — `VUE_EXTENSIONS` :11-12.
+- `src/utils/assert-file.ts` — where the rejection helper lands, beside `assertFileExists`.
+- `src/ts-engine/types.ts` (235 lines) — `LanguagePlugin` :204, `EngineRegistry` :232, `handlesFileExtension` :123, and `.vue` doc comments at :78, :109, :120, :161-163, :173, :190, :205, :233.
+- `src/adapters/schema.ts` — `getTypeErrors.file`'s describe at :162 (claims `.ts`/`.tsx` while the Vue engine accepted `.vue`) and `deleteFile.file`'s at :181 (lists `.vue`).
+- Tests deleted: the 8 files in `src/plugins/vue/`; `src/daemon/dispatcher-vue-routing.test.ts`; the `.vue` describes in `post-write-diagnostics.test.ts`, `moveSymbol_volarCompiler.test.ts`, `moveDirectory_volarCompiler.test.ts`, `dispatcher-self-write.test.ts`, `daemon.integration.test.ts:309,356`, `extract-function.test.ts:183-350`; the Vue cases in `getTypeErrors.scenarios.yaml`, `moveFile.scenarios.yaml`, `replaceText.scenarios.yaml`, `setExport.scenarios.yaml`; the 5 `vue-*` fixtures and their rows in `src/__testHelpers__/fixtures/fixtures.ts:31-56`.
+- Docs: `docs/architecture.md`, `docs/design-principles.md:39` (its framework example), `docs/handoff.md` (the current-state map at :95-105, :147, :150, :163 plus the Vue/Volar entries), `docs/commands/README.md` (matrix and footnotes), the 12 `docs/commands/*.md` pages, the 12 `docs/internals/*.md` pages, `docs/reference/error-codes.md` (its `NOT_SUPPORTED` example), `docs/tech/volar-v3.md` (deleted), `docs/README.md:36`, `README.md:17`, `CONTRIBUTING.md:5`, the three `.claude/skills/weaver-*/SKILL.md`, and `package.json` (deps :69-70, :88; keywords :14, :17).
+
+### Red flags
+
+- `src/operations/getTypeErrors.test.ts` is 695 lines and `src/ts-engine/engine.test.ts` 513 — past the "over 500, mixed responsibilities almost always" signal in `docs/code-standards.md`. Their Vue describes come out with this change; nothing new lands in either. Confirm both end up shorter, and leave them alone otherwise (length alone never justifies a split).
+- `src/daemon/dispatcher.ts` is touched in ~16 places but is not restructured: the `registry` parameter becomes one engine accessor. Keep the change local rather than extracting a dispatch layer to host it.
+- **Layer-fit, per unit of verification.** The rejection is a pure function of an extension: unit-test the helper directly, no I/O. Its wiring — that every compiler-backed command's source path reaches it — is one `dispatchRequest` smoke test per wiring shape: `get-type-errors` (diagnostics) and `rename` (refactor). The Vue cases deleted from `getTypeErrors.scenarios.yaml` and `moveFile.scenarios.yaml` are not rewritten in those files.
+
+## Value / Effort
+
+- **Value:** a developer on a TypeScript codebase gets a tool whose answers and errors cover the files it can analyse: a `.vue` path is rejected by name instead of returning `INTERNAL_ERROR` with `Could not find source file` and a stack (`docs/handoff.md:187`, measured 2026-09-19). A workspace that happens to contain `.vue` files stops selecting a different engine for its `.ts` files, and the maintenance effort that Volar consumes — including the TS 7 blocker it carries — goes away with it.
+- **Effort:** 5,384 lines deleted, 10 source files deleted and 9 modified, 3 dependencies and the lockfile, ~40 doc files. No new infrastructure: one small pure helper is the only added logic. The cost is doc and test surgery, not code.
+
+## Behaviour
+
+Acceptance criteria as concrete **input → output** statements.
+
+- [ ] Given `weaver get-type-errors '{"file":"src/App.vue"}'` in a workspace whose tsconfig matches no `.vue` file, the response is `{ "status": "error", "error": "NOT_SUPPORTED", … }` whose message names `src/App.vue` and carries no `stack` field. Today this is `INTERNAL_ERROR` with `Could not find source file: …` and a stack (`docs/handoff.md:187`).
+- [ ] Given a `.vue` path in a source-file parameter of each compiler-backed command — `rename.file`, `moveFile.oldPath`/`newPath`, `moveSymbol.sourceFile`/`destFile`, `extractFunction.file`, `setExport.file`, `findImporters.file`, `findReferences.file`, `getDefinition.file`, `getTypeErrors.file`, `deleteFile.file` — the response is `NOT_SUPPORTED` naming that path, and no file on disk changes. One test parameterised over those commands, driven from the `OPERATIONS` table.
+- [ ] Given the same `.vue` path in a workspace whose tsconfig *does* match `.vue` files (the `vue-project` fixture), the response is the same `NOT_SUPPORTED`: the answer no longer depends on whether the include set mentions `.vue`, which before this change was the engine-selection fork.
+- [ ] Given the `vue-project` fixture, `.vue` files are invisible to every operation: `findImporters` on `src/utils.ts` lists no `App.vue`, `deleteFile` of `src/utils.ts` reports `filesModified` without `App.vue`, and `rename` of a symbol declared in `src/utils.ts` reports no `.vue` path — while the `.ts` results match the same project with no SFCs in it. Scenario cases where a scenario file exists (`rename`, `moveFile`, `getTypeErrors`); focused `dispatchRequest` tests for `findImporters` and `deleteFile`.
+- [ ] Given a `.vue` path in `replaceText.edits[].file` or in `searchText`, the operation proceeds as before: text operations are language-agnostic and do not consult a compiler.
+- [ ] Given `moveDirectory` (whose `oldPath`/`newPath` are directories) and `getTypeErrors.tsconfig` (a config path), the rule does not apply.
+
+## Structural criteria
+
+- [ ] `src/plugins/` does not exist.
+- [ ] `rg -i 'volar' src` and `rg '@vue/' src` return nothing; `.vue` appears in `src/` only in the new rejection helper's tests and their fixture paths.
+- [ ] `package.json` has no `@volar/*` or `@vue/*` dependency and no `vue`/`volar` keyword; `pnpm-lock.yaml` resolves neither.
+- [ ] `Engine` (`src/ts-engine/types.ts`) declares no `handlesFileExtension`; `LanguagePlugin` and `EngineRegistry` are gone; no module under `src/daemon/` registers a plugin.
+- [ ] `VUE_EXTENSIONS` is gone; `TS_EXTENSIONS` and `TYPECHECK_EXTENSIONS` are unchanged.
+- [ ] `docs/tech/volar-v3.md` is deleted; `docs/commands/README.md` carries no Vue column and no Vue bullet; `rg -i 'vue|volar' docs --glob '!docs/specs/archive/**' --glob '!docs/handoff.md'` returns nothing; `README.md`, `CONTRIBUTING.md` and `.claude/skills/weaver-*/SKILL.md` do not mention `.vue`.
+- [ ] `getTypeErrors.file`'s describe names the extensions it accepts; `deleteFile.file`'s names no `.vue`.
+
+## Interface
+
+No new command, parameter or response field.
+
+- **Error:** the existing `NOT_SUPPORTED` code (`src/domain/errors.ts`). Message shape: `Not a supported source file: <path> — weaver handles .ts, .tsx, .mts, .cts, .js, .jsx`. The path is the one the caller supplied, as in `FILE_NOT_FOUND`'s message.
+- **What it contains:** a fixed sentence plus the caller's path. No file content, no absolute host path beyond what the caller sent.
+- **Bounds:** the rule is a case-insensitive set membership test on one extension; no length, collection or numeric bound is involved.
+- **Zero/empty case:** an operation with no source-file parameter (`searchText`), a directory parameter (`moveDirectory`), or a config path (`getTypeErrors.tsconfig`) never consults it.
+- **Adversarial:** `App.VUE` takes the same path (the extension is lowercased before comparison). Existence is asserted first, so a missing `.vue` path still answers `FILE_NOT_FOUND`.
+
+## Open decisions
+
+Resolved while drafting, recorded so the implementation does not reopen them.
+
+- **Does the `Engine` port survive?** Keep it. One implementation remains, but `Engine` is the seam every operation takes; collapsing it onto `TsMorphEngine` rewrites every operation signature for no user-visible gain. Ruled out: deleting the port, and keeping a replacement seam "for the next framework".
+- **Where does the rejection live?** One exported helper in `src/utils/assert-file.ts`, called from `src/daemon/dispatcher.ts` for each compiler-backed command's source-file parameters, before any engine call. Ruled out: a guard inside each engine method (one rule reached by many paths), and reusing `FILE_NOT_FOUND` (it is not what happened).
+- **How wide is the rule?** `.vue` only, on compiler-backed commands. A general "not a TS extension" rejection was ruled out because `searchText`/`replaceText` are language-agnostic by design and legitimately serve `.md`, `.css` and other text; `moveDirectory`'s parameters are directories, and `getTypeErrors.tsconfig` is a config file.
+- **Does the registry module keep its name?** No — `src/daemon/engine-provider.ts`. Importers to update: `dispatcher.ts:33`, `daemon.ts:15`, `self-write-state.ts:3`, `src/__testHelpers__/test-cleanup.ts:2`.
+- **Does this spec build the seam for an external Vue plugin?** No. When Vue returns it lives in its own package, and the seam a second real implementation needs is shaped by that implementation rather than guessed now. Ruled out: keeping `LanguagePlugin`/`EngineRegistry` with nothing registered.
+- **Do the archived Vue specs move?** No. `docs/specs/archive/**` is a dated record and stays as written; `docs/tech/volar-v3.md` documents live code, so it is deleted.
+
+## Security
+
+- **Workspace boundary:** unaffected — the new check runs before any read or write and can only remove file accesses; `isWithinWorkspace` continues to run where it does today.
+- **Sensitive file exposure:** unchanged; no new read path. The removal deletes the SFC scan, which was a reader of `<script>` blocks.
+- **Input injection:** the message interpolates a caller-supplied path, exactly as `FILE_NOT_FOUND` does; no new value reaches the filesystem or a shell, and nothing bypasses the existing boundary check.
+- **Response leakage:** the message echoes the path the caller sent and no file content; deleting the Volar path removes the one place where `.vue` script text could reach a diagnostic response.
+
+## Edges
+
+- Existence first, then extension: a missing `.vue` path answers `FILE_NOT_FOUND`, an existing one `NOT_SUPPORTED`.
+- A `.vue` move destination is rejected by the same rule, and the rejection precedes any write, so a `.ts` → `.vue` move leaves the tree untouched (compute before mutate).
+- `.vue` files elsewhere in a workspace stay as invisible as they are today in a TS-only project — a non-TS file, not a `filesSkipped` entry. Nothing new is reported about them.
+- Losing Vue is breaking for consumers: the landing commit carries `!`, release-please cuts `0.2.0`, and the README stops claiming Vue.
+- Handoff entries whose subject is Vue/Volar are removed with the code. An entry whose subject survives keeps the entry with its Vue clause dropped — `MoveFileActionResult` "returned through two engines and read by nobody" is the worked example: one engine remains, and the Vue implementation clause goes with it.
+- `docs/commands/move-file.md:53` claims cross-type `.ts` ↔ `.vue` moves are rejected, and no source enforces it (a text search for the notion finds only docs). That sentence goes with the Vue rows rather than becoming a new rule.
+
+## Done-when
+
+- [ ] All ACs verified by tests
+- [ ] Mutation score ≥ threshold for the touched source files (`src/daemon/dispatcher.ts`, `src/daemon/post-write-diagnostics.ts`, `src/daemon/engine-provider.ts`, `src/utils/assert-file.ts`, `src/utils/ts-project.ts`, `src/utils/extensions.ts`) — scored with a targeted run (`pnpm test:mutate:file <path>`), because `src/operations/**` and `src/ts-engine/**` are commented out of `stryker.config.mjs`'s mutate array and `plugins/**` was never scored, so `pnpm check` measures none of it
+- [ ] `pnpm check` passes (lint + build + tests + typechecks)
+- [ ] `/review-changes` run over the whole change and its findings applied
+- [ ] No touched source or test file exceeds the hard flag in `docs/code-standards.md`; `getTypeErrors.test.ts` and `ts-engine/engine.test.ts` shrink rather than split
+- [ ] Docs updated: `docs/architecture.md`, `docs/commands/README.md` and the 12 command pages, the 12 internals pages, `docs/reference/error-codes.md` (its `NOT_SUPPORTED` example names a Vue case today), `docs/design-principles.md:39`, `docs/README.md`, `README.md`, `CONTRIBUTING.md`, the three shipped `.claude/skills/weaver-*/SKILL.md`; `docs/tech/volar-v3.md` deleted; `docs/specs/archive/**` untouched
+- [ ] `docs/handoff.md`: this entry removed as completed, the current-state map cleaned (:95-105 registry line and `plugins/` block, :147 `VUE_EXTENSIONS`, :150 `isVueProject`, :163 `vue-project` fixture), and the Vue/Volar entries removed
+- [ ] Tech debt discovered during implementation added to `docs/handoff.md` as `[needs design]`
+- [ ] Spec moved to `docs/specs/archive/` with an Outcome section appended
