@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
-import type { Engine } from "../ts-engine/types.js";
+import type { Engine } from "./engine.js";
 import { extractFunction } from "./extractFunction.js";
 
 function scopeWith(files: Record<string, string> = {}): WorkspaceScope {

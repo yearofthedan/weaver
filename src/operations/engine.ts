@@ -1,5 +1,5 @@
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
+import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "./types.js";
 
 export interface ExtractFunctionResult {
   filesModified: string[];

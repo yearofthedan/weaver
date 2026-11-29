@@ -1,5 +1,5 @@
+import type { Engine } from "../operations/engine.js";
 import type { TsMorphEngine } from "../ts-engine/engine.js";
-import type { Engine } from "../ts-engine/types.js";
 
 let projectEngineSingleton: TsMorphEngine | undefined;
 

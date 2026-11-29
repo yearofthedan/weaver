@@ -1,8 +1,8 @@
 import * as path from "node:path";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
+import type { Engine } from "../operations/engine.js";
 import type { PostWriteDiagnostics, TypeDiagnostic } from "../operations/types.js";
 import { MAX_DIAGNOSTICS } from "../operations/types.js";
-import type { Engine } from "../ts-engine/types.js";
 import { TYPECHECK_EXTENSIONS } from "../utils/extensions.js";
 
 /**

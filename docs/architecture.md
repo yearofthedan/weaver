@@ -10,7 +10,7 @@ The engine layer has four tiers: **ports** define I/O abstractions, **domain** h
 
 ```
 src/ports/               ← I/O abstractions (hexagonal ports)
-  filesystem.ts         ← FileSystem interface + barrel re-exports
+  filesystem.ts         ← FileSystem interface + DirEntry
   node-filesystem.ts    ← NodeFileSystem — wraps node:fs (production)
   in-memory-filesystem.ts ← InMemoryFileSystem — Map-backed (unit tests)
   __testHelpers__/      ← filesystem-conformance.ts shared conformance test suite
@@ -20,7 +20,6 @@ src/domain/              ← domain logic independent of I/O
   security.ts           ← validateFilePath(), validateWorkspace(), isWithinWorkspace(), isSensitiveFile() — all security policy
 
 src/ts-engine/          ← TypeScript engine layer (stateful compiler + action functions + helpers)
-  types.ts              ← Engine interface (compiler contract + action methods)
   engine.ts             ← TsMorphEngine — ts-morph Project; per-tsconfig cache; always-available TS fallback
   delete-file.ts        ← tsDeleteFile() — standalone action function for file deletion
   move-file.ts          ← tsMoveFile() — standalone action function for file move (edits + physical + fallback scan)
@@ -38,7 +37,8 @@ src/ts-engine/          ← TypeScript engine layer (stateful compiler + action 
   apply-rename-edits.ts ← applyRenameEdits — applies TS LS rename edits grouped by file; called by tsMoveFile and tsMoveDirectory
   __testHelpers__/      ← mock-compiler.ts (makeMockCompiler) shared test helper
 
-src/operations/          ← standalone orchestrator functions (one per operation)
+src/operations/          ← the application layer: the compiler port, and one orchestrator per operation
+  engine.ts             ← Engine interface (the compiler port) + the DTOs its methods speak
   rename.ts
   moveFile.ts
   moveSymbol.ts
@@ -158,7 +158,7 @@ All mutating operations receive a `WorkspaceScope`, use the `FileSystem` port fo
 
 ## Engine interface
 
-`TsMorphEngine` implements `Engine` (defined in `src/ts-engine/types.ts`):
+`TsMorphEngine` implements `Engine` (defined in `src/operations/engine.ts`):
 
 ```typescript
 interface Engine {
