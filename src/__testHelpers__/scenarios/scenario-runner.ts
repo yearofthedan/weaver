@@ -25,7 +25,7 @@ export function loadScenarios(absPath: string): ScenarioFile {
   return parseScenarios(fs.readFileSync(absPath, "utf8"));
 }
 
-function readTree(root: string): Tree {
+export function readTree(root: string): Tree {
   const tree: Tree = {};
   for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
