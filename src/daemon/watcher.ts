@@ -12,6 +12,8 @@ export interface WatcherCallbacks {
 }
 
 export interface WatcherHandle {
+  /** Resolves once chokidar's initial scan has finished, so callers need not guess with a delay. */
+  ready: Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -65,7 +67,13 @@ export function startWatcher(
     if (isWatched(filePath)) schedule(filePath, "unlink");
   });
 
+  // shortcut: executor form, the project targets lib ES2022 which has no Promise.withResolvers
+  const ready = new Promise<void>((resolve) => {
+    watcher.on("ready", resolve);
+  });
+
   return {
+    ready,
     stop: async () => {
       for (const { timer } of pending.values()) clearTimeout(timer);
       pending.clear();

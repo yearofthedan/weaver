@@ -36,7 +36,7 @@ describe("startWatcher", () => {
     });
     handles.push(handle);
 
-    await wait(150);
+    await handle.ready;
 
     const file = path.join(tmpDir, "src", "index.ts");
     fs.writeFileSync(file, "export const x = 2;\n");
@@ -54,7 +54,7 @@ describe("startWatcher", () => {
     });
     handles.push(handle);
 
-    await wait(150);
+    await handle.ready;
 
     const newFile = path.join(tmpDir, "src", "new.ts");
     fs.writeFileSync(newFile, "export const y = 1;\n");
@@ -72,7 +72,7 @@ describe("startWatcher", () => {
     });
     handles.push(handle);
 
-    await wait(150);
+    await handle.ready;
 
     const file = path.join(tmpDir, "src", "index.ts");
     fs.unlinkSync(file);
@@ -84,19 +84,19 @@ describe("startWatcher", () => {
   it("does not call callbacks for non-source files", async () => {
     const calls: string[] = [];
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
-      onFileChanged: (p) => calls.push(p),
-      onFileAdded: (p) => calls.push(p),
-      onFileRemoved: (p) => calls.push(p),
+      onFileChanged: (p) => calls.push(`change ${p}`),
+      onFileAdded: (p) => calls.push(`add ${p}`),
+      onFileRemoved: (p) => calls.push(`unlink ${p}`),
     });
     handles.push(handle);
 
-    await wait(150);
+    await handle.ready;
 
     fs.writeFileSync(path.join(tmpDir, "README.md"), "hello\n");
     fs.writeFileSync(path.join(tmpDir, "config.json"), "{}");
 
     await wait(400);
-    expect(calls).toHaveLength(0);
+    expect(calls, JSON.stringify(calls)).toHaveLength(0);
   });
 
   it("does not call callbacks for files inside node_modules", async () => {
@@ -111,7 +111,7 @@ describe("startWatcher", () => {
     });
     handles.push(handle);
 
-    await wait(150);
+    await handle.ready;
 
     fs.writeFileSync(path.join(nmDir, "index.ts"), "// module\n");
 
@@ -128,7 +128,7 @@ describe("startWatcher", () => {
     });
     // not pushed to handles — stopped manually below
 
-    await wait(150);
+    await handle.ready;
     await handle.stop();
 
     const file = path.join(tmpDir, "src", "index.ts");
