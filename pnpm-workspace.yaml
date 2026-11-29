@@ -2,3 +2,5 @@
 savePrefix: '' # pin exact versions on `pnpm add` — no auto-updating range prefixes
 allowBuilds:
   esbuild: false # platform binary comes from optional deps; no build step needed
+minimumReleaseAgeExclude:
+  - '@yearofthedan/warp@0.7.0'
