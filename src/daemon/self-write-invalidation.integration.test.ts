@@ -21,8 +21,13 @@ function wait(ms: number): Promise<void> {
  * can observe whether an event reached them without a real compiler.
  */
 function watchWithSpies(dir: string) {
-  const invalidateFile = vi.fn();
-  const invalidateAll = vi.fn();
+  const calls: string[] = [];
+  const invalidateFile = vi.fn((filePath: string) => {
+    calls.push(`${Date.now()} invalidateFile ${filePath}`);
+  });
+  const invalidateAll = vi.fn(() => {
+    calls.push(`${Date.now()} invalidateAll`);
+  });
   const handle = startWatcher(
     dir,
     TS_EXTENSIONS,
@@ -32,7 +37,7 @@ function watchWithSpies(dir: string) {
       invalidateAll,
     }),
   );
-  return { handle, invalidateFile, invalidateAll };
+  return { handle, invalidateFile, invalidateAll, calls };
 }
 
 describe("daemon self-write invalidation", () => {
@@ -53,7 +58,7 @@ describe("daemon self-write invalidation", () => {
 
       const { handle, invalidateFile } = watchWithSpies(dir);
       handles.push(handle);
-      await wait(150);
+      await handle.ready;
 
       getSharedFileSystem().writeFile(file, "written by the daemon\n");
       await wait(DEBOUNCE_MARGIN_MS);
@@ -68,7 +73,7 @@ describe("daemon self-write invalidation", () => {
 
       const { handle, invalidateFile } = watchWithSpies(dir);
       handles.push(handle);
-      await wait(150);
+      await handle.ready;
 
       nodeFs.writeFileSync(file, "written by an editor\n");
       await wait(DEBOUNCE_MARGIN_MS);
@@ -82,7 +87,7 @@ describe("daemon self-write invalidation", () => {
 
       const { handle, invalidateAll } = watchWithSpies(dir);
       handles.push(handle);
-      await wait(150);
+      await handle.ready;
 
       getSharedFileSystem().writeFile(file, "created by the daemon\n");
       await wait(DEBOUNCE_MARGIN_MS);
@@ -96,7 +101,7 @@ describe("daemon self-write invalidation", () => {
 
       const { handle, invalidateAll } = watchWithSpies(dir);
       handles.push(handle);
-      await wait(150);
+      await handle.ready;
 
       nodeFs.writeFileSync(file, "created by an editor\n");
       await wait(DEBOUNCE_MARGIN_MS);
@@ -111,7 +116,7 @@ describe("daemon self-write invalidation", () => {
 
       const { handle, invalidateAll } = watchWithSpies(dir);
       handles.push(handle);
-      await wait(150);
+      await handle.ready;
 
       getSharedFileSystem().unlink(file);
       await wait(DEBOUNCE_MARGIN_MS);
@@ -124,14 +129,14 @@ describe("daemon self-write invalidation", () => {
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
       nodeFs.writeFileSync(file, "about to be removed by an editor\n");
 
-      const { handle, invalidateAll } = watchWithSpies(dir);
+      const { handle, invalidateAll, calls } = watchWithSpies(dir);
       handles.push(handle);
-      await wait(150);
+      await handle.ready;
 
       nodeFs.unlinkSync(file);
       await wait(DEBOUNCE_MARGIN_MS);
 
-      expect(invalidateAll).toHaveBeenCalledOnce();
+      expect(invalidateAll, JSON.stringify(calls)).toHaveBeenCalledOnce();
     });
   });
 
@@ -144,7 +149,7 @@ describe("daemon self-write invalidation", () => {
 
     const { handle, invalidateFile } = watchWithSpies(dir);
     handles.push(handle);
-    await wait(150);
+    await handle.ready;
 
     getSharedFileSystem().writeFile(file, "written by the daemon\n");
     // A real external edit landing before the watcher's debounced event fires
