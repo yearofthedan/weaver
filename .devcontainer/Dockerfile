@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/javascript-node:24
+FROM mcr.microsoft.com/devcontainers/javascript-node:26
 
 USER root
 RUN mkdir -p /home/node/.vscode-server/extensions \
