@@ -99,7 +99,7 @@ export const SearchTextArgsSchema = z.object({
     .string()
     .optional()
     .describe(
-      "Optional glob to restrict which files are searched (e.g. '**/*.ts', '**/*.{ts,vue}'). Brace groups like {ts,vue} are expanded. Character classes [...] and nested braces are not supported and throw INVALID_GLOB.",
+      "Optional glob to restrict which files are searched (e.g. '**/*.ts', '**/*.{ts,tsx}'). Brace groups like {ts,tsx} are expanded. Character classes [...] and nested braces are not supported and throw INVALID_GLOB.",
     ),
   excludeGlob: z
     .string()
@@ -159,7 +159,9 @@ export const GetTypeErrorsBaseSchema = z.object({
     .string()
     .min(1, "file path must not be empty")
     .optional()
-    .describe("Absolute path to a single .ts/.tsx file to check (omit to check the whole project)"),
+    .describe(
+      "Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file to check (omit to check the whole project)",
+    ),
   tsconfig: z
     .string()
     .min(1, "tsconfig path must not be empty")
@@ -178,7 +180,7 @@ export const DeleteFileArgsSchema = z.object({
   file: z
     .string()
     .min(1, "file path is required")
-    .describe("Absolute path to the .ts, .tsx, .js, .jsx, or .vue file to delete"),
+    .describe("Absolute path to the .ts, .tsx, .js, or .jsx file to delete"),
   checkTypeErrors: z
     .boolean()
     .optional()

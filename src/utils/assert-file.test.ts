@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EngineError } from "../domain/errors.js";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
-import { assertFileExists } from "./assert-file.js";
+import { assertFileExists, assertSupportedSourceFile } from "./assert-file.js";
 
 describe("assertFileExists", () => {
   it("returns the resolved absolute path for an existing file", () => {
@@ -41,5 +41,35 @@ describe("assertFileExists", () => {
     }
     expect(err).toBeInstanceOf(EngineError);
     expect((err as EngineError).message).toContain(missing);
+  });
+});
+
+describe("assertSupportedSourceFile", () => {
+  it.each([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx"])("accepts %s", (ext) => {
+    expect(() => assertSupportedSourceFile(`/ws/src/file${ext}`)).not.toThrow();
+  });
+
+  it("rejects a .vue path with NOT_SUPPORTED, naming the path and the accepted extensions", () => {
+    expect(() => assertSupportedSourceFile("/ws/src/App.vue")).toThrow(
+      expect.objectContaining({
+        code: "NOT_SUPPORTED",
+        message:
+          "Not a supported source file: /ws/src/App.vue — weaver handles .ts, .tsx, .mts, .cts, .js, .jsx",
+      }),
+    );
+  });
+
+  it("rejects the extension in any case", () => {
+    expect(() => assertSupportedSourceFile("/ws/src/App.VUE")).toThrow(
+      expect.objectContaining({ code: "NOT_SUPPORTED" }),
+    );
+  });
+
+  it("accepts a path whose name merely contains vue", () => {
+    expect(() => assertSupportedSourceFile("/ws/src/vue.ts")).not.toThrow();
+  });
+
+  it("accepts a path with no extension", () => {
+    expect(() => assertSupportedSourceFile("/ws/src/Makefile")).not.toThrow();
   });
 });
