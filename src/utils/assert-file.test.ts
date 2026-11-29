@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EngineError } from "../domain/errors.js";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
-import { assertFileExists, assertSupportedSourceFile } from "./assert-file.js";
+import { assertFileExists, assertSupportedSourceFile, assertTsConfigFile } from "./assert-file.js";
 import { TS_EXTENSIONS } from "./extensions.js";
 
 describe("assertFileExists", () => {
@@ -73,6 +73,28 @@ describe("assertSupportedSourceFile", () => {
   it("rejects a path with no extension", () => {
     expect(() => assertSupportedSourceFile("/ws/src/Makefile")).toThrow(
       expect.objectContaining({ code: "NOT_SUPPORTED" }),
+    );
+  });
+});
+
+describe("assertTsConfigFile", () => {
+  it("throws FILE_NOT_FOUND naming a path that does not exist", () => {
+    const fs = new InMemoryFileSystem();
+
+    expect(() => assertTsConfigFile("/project/tsconfig.json", fs)).toThrow(
+      expect.objectContaining({
+        code: "FILE_NOT_FOUND",
+        message: "tsconfig not found: /project/tsconfig.json",
+      }),
+    );
+  });
+
+  it("throws FILE_NOT_FOUND when the path is a directory", () => {
+    const fs = new InMemoryFileSystem();
+    fs.mkdir("/project/tsconfig.json");
+
+    expect(() => assertTsConfigFile("/project/tsconfig.json", fs)).toThrow(
+      expect.objectContaining({ code: "FILE_NOT_FOUND" }),
     );
   });
 });
