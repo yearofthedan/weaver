@@ -87,7 +87,9 @@ describe("registerOperationSubcommands help rendering", () => {
     const program = buildProgram();
     const help = captureHelp(findCmd(program, "get-type-errors"));
     expect(help).toContain("file");
-    expect(help).toContain("(optional) Absolute path to a single .ts/.tsx file");
+    expect(help).toContain(
+      "(optional) Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file",
+    );
   });
 
   it("all 13 subcommands are registered", () => {

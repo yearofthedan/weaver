@@ -169,7 +169,7 @@ describe("schema parameter descriptions", () => {
   describe("GetTypeErrorsBaseSchema", () => {
     it("file optional field carries its description", () => {
       expect(GetTypeErrorsBaseSchema.shape.file.description).toContain(
-        "Absolute path to a single .ts/.tsx file",
+        "Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file",
       );
     });
 
