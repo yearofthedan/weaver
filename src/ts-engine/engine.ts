@@ -3,6 +3,15 @@ import { Project } from "ts-morph";
 import type ts from "typescript";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
+import type {
+  DefinitionLocation,
+  DeleteFileActionResult,
+  Engine,
+  ExtractFunctionResult,
+  FileTextEdit,
+  MoveFileActionResult,
+  SpanLocation,
+} from "../operations/engine.js";
 import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkFiles } from "../utils/file-walk.js";
@@ -18,15 +27,6 @@ import { tsRemoveImportersOf } from "./remove-importers.js";
 import { tsRename } from "./rename.js";
 import { isCoexistingJsFileEdit } from "./rewrite-importers-of-moved-file.js";
 import { tsSetExport } from "./set-export.js";
-import type {
-  DefinitionLocation,
-  DeleteFileActionResult,
-  Engine,
-  ExtractFunctionResult,
-  FileTextEdit,
-  MoveFileActionResult,
-  SpanLocation,
-} from "./types.js";
 
 /** A cached project together with its seed — see `typeCheckedFiles` for the seed's contract. */
 interface ProjectEntry {

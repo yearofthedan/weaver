@@ -1,7 +1,7 @@
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
+import type { DeleteFileActionResult } from "../operations/engine.js";
 import type { TsMorphEngine } from "./engine.js";
 import { tsRemoveImportersOf } from "./remove-importers.js";
-import type { DeleteFileActionResult } from "./types.js";
 
 /**
  * Engine-level action: remove all import references to `targetFile` from

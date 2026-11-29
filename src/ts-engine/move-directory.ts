@@ -1,12 +1,12 @@
 import * as path from "node:path";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
+import type { FileTextEdit } from "../operations/engine.js";
 import type { FileSystem } from "../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkRecursive } from "../utils/file-walk.js";
 import { tsAfterFileRename } from "./after-file-rename.js";
 import { applyRenameEdits, mergeFileEdits } from "./apply-rename-edits.js";
 import type { TsMorphEngine } from "./engine.js";
-import type { FileTextEdit } from "./types.js";
 
 /**
  * Full moveDirectory workflow for TypeScript/JavaScript projects.

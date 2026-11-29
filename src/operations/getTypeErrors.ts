@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import type { Engine } from "../ts-engine/types.js";
+import type { Engine } from "./engine.js";
 import type { GetTypeErrorsResult } from "./types.js";
 
 export async function getTypeErrors(

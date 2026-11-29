@@ -1,8 +1,8 @@
 import { EngineError } from "../domain/errors.js";
 import type { FileSystem } from "../ports/filesystem.js";
-import type { Engine } from "../ts-engine/types.js";
 import { assertFileExists } from "../utils/assert-file.js";
 import { offsetToLineCol } from "../utils/text-utils.js";
+import type { Engine } from "./engine.js";
 import type { FindReferencesResult } from "./types.js";
 
 export async function findReferences(

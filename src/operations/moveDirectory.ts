@@ -2,7 +2,7 @@ import * as path from "node:path";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { FileSystem } from "../ports/filesystem.js";
-import type { Engine } from "../ts-engine/types.js";
+import type { Engine } from "./engine.js";
 import type { MoveDirectoryResult } from "./types.js";
 
 function isNonEmptyDir(absPath: string, fs: FileSystem): boolean {

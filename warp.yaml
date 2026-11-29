@@ -13,8 +13,9 @@ root:
     utils: { dir: src/utils, dependencies: [domain, ports, 'node:*'], exposes: all }
     operations:
       dir: src/operations
-      dependencies: [domain, ports, ts-engine, utils, npm:safe-regex2, 'node:*']
+      dependencies: [domain, ports, utils, npm:safe-regex2, 'node:*']
       exposes: all
+      ruleset: { rules: { export-surface: { max: 25 } } }
     ts-engine:
       dir: src/ts-engine
       dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:*']

@@ -1,6 +1,7 @@
 import { EngineError, type ErrorCode } from "../domain/errors.js";
 import { validateFilePath } from "../domain/security.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
+import type { Engine } from "../operations/engine.js";
 import { extractFunction } from "../operations/extractFunction.js";
 import { findImporters } from "../operations/findImporters.js";
 import { findReferences } from "../operations/findReferences.js";
@@ -12,7 +13,6 @@ import { rename } from "../operations/rename.js";
 import { replaceText } from "../operations/replaceText.js";
 import { searchText } from "../operations/searchText.js";
 import { setExport } from "../operations/setExport.js";
-import type { Engine } from "../ts-engine/types.js";
 import {
   assertFileExists,
   assertSupportedSourceFile,

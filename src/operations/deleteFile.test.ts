@@ -5,8 +5,8 @@ import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { TsMorphEngine } from "../ts-engine/engine.js";
-import type { Engine } from "../ts-engine/types.js";
 import { deleteFile } from "./deleteFile.js";
+import type { Engine } from "./engine.js";
 
 function makeScope(workspace: string): WorkspaceScope {
   return new WorkspaceScope(workspace, new NodeFileSystem());

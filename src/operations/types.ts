@@ -42,8 +42,6 @@ export interface SetExportResult {
   symbolName: string;
 }
 
-export type { ExtractFunctionResult } from "../ts-engine/types.js";
-
 export interface Reference {
   file: string;
   line: number;
