@@ -1,18 +1,3 @@
-import {
-  DeleteFileArgsSchema,
-  ExtractFunctionArgsSchema,
-  FindImportersArgsSchema,
-  FindReferencesArgsSchema,
-  GetDefinitionArgsSchema,
-  GetTypeErrorsArgsSchema,
-  MoveArgsSchema,
-  MoveDirectoryArgsSchema,
-  MoveSymbolArgsSchema,
-  RenameArgsSchema,
-  ReplaceTextArgsSchema,
-  SearchTextArgsSchema,
-  SetExportArgsSchema,
-} from "../adapters/schema.js";
 import { EngineError, type ErrorCode } from "../domain/errors.js";
 import { validateFilePath } from "../domain/security.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
@@ -37,6 +22,21 @@ import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
 import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
 import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
+import {
+  DeleteFileArgsSchema,
+  ExtractFunctionArgsSchema,
+  FindImportersArgsSchema,
+  FindReferencesArgsSchema,
+  GetDefinitionArgsSchema,
+  GetTypeErrorsArgsSchema,
+  MoveArgsSchema,
+  MoveDirectoryArgsSchema,
+  MoveSymbolArgsSchema,
+  RenameArgsSchema,
+  ReplaceTextArgsSchema,
+  SearchTextArgsSchema,
+  SetExportArgsSchema,
+} from "./schema.js";
 import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.js";
 
 /**
