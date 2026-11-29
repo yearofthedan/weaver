@@ -116,3 +116,21 @@ Resolved while drafting, recorded so the implementation does not reopen them.
 - [ ] `docs/handoff.md`: this entry removed as completed, the current-state map cleaned (:95-105 registry line and `plugins/` block, :147 `VUE_EXTENSIONS`, :150 `isVueProject`, :163 `vue-project` fixture), and the Vue/Volar entries removed
 - [ ] Tech debt discovered during implementation added to `docs/handoff.md` as `[needs design]`
 - [ ] Spec moved to `docs/specs/archive/` with an Outcome section appended
+
+## Outcome
+
+**Deviations from the plan:**
+- The rejection rule is an allowlist over `TS_EXTENSIONS`, not a `.vue` check: a source path is accepted only when its extension is one the engine can analyse, so `.vue` and an extensionless path (`Makefile`) both answer `NOT_SUPPORTED`. It removes the last Vue-shaped string from production source and needs no format-specific knowledge.
+- tsconfig existence gained a home — `assertTsConfigFile` in `src/utils/assert-file.ts`, called from the dispatcher's role loop rather than a second lookup of a declaration the loop had already walked.
+- `docs/tech/volar-v3.md` was deleted rather than archived: it documented live code, so it is not a dated record.
+- The two watcher integration test files no longer open their assertion window with a fixed 150 ms sleep; they await `WatcherHandle.ready`, which resolves on chokidar's `ready`. That is preventive: the intermittent extra callback they were seeing is queued in `docs/handoff.md` as `[needs investigation]`, with one mechanism already disproven by measurement.
+
+**Mutation testing** (targeted `pnpm test:mutate:file` runs, 2026-11-29): `assert-file.ts` 100% (17 mutants), `extensions.ts` 100% (3), `ts-project.ts` 100% (18 killed, 3 timeouts), `engine-provider.ts` 100% (14), `post-write-diagnostics.ts` 100% (21), `dispatcher.ts` 97.52% (118 killed, 3 reported survivors). Of the three survivors: `:421` is a kill Stryker's vitest runner does not credit — applying the mutant by hand fails three tests in `dispatcher-post-write-diagnostics.test.ts` — and `:345`'s only observer is `daemon.integration.test.ts`, which the mutation lane excludes as a subprocess test. Both are recorded in `docs/tech/mutation-testing.md`. `:281` was a real gap, closed by a test in `src/daemon/dispatcher.test.ts` and proven by applying that mutant by hand.
+
+**End-to-end verification:** the built CLI, in a temp workspace holding both files, answers `get-type-errors '{"file":"src/App.vue"}'` with `{"status":"error","error":"NOT_SUPPORTED","message":"Not a supported source file: … — weaver handles .ts, .tsx, .mts, .cts, .js, .jsx"}` and no `stack`, while the same workspace's `.ts` file answers `{"status":"success","diagnostics":[],"errorCount":0,"truncated":false}`.
+
+**Review:** five independent lenses over the code commits, plus a verification pass over the rewritten docs that checked every path, symbol, extension list and response shape against the source. Findings applied, including two test gaps, a one-shot listener, and ten stale doc claims.
+
+**Surprises:**
+- A Stryker `Survived` verdict is not evidence of a test gap on this repo's vitest lane: applying the mutant by hand is what settles it.
+- The docs sweep needed a second, independent pass — ~40 files rewritten by one agent still held a renamed interface, a diagram edge pointing at a node the diagram never defines, and paths under `src/compilers/`, which does not exist.
