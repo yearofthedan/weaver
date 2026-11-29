@@ -3,14 +3,13 @@ root:
     domain: { dir: src/domain, dependencies: [ports, 'node:*'], exposes: all }
     ports:
       dir: src/ports
+      dependencies: ['node:*']
       exposes: all
-      modules:
-        code: { files: '**/*.ts', dependencies: ['node:*'], exposes: all }
       test:
         provides: [npm:vitest]
         ruleset: [warp:test]
         modules:
-          helpers: { dir: __testHelpers__, dependencies: [code, domain] }
+          helpers: { files: '__testHelpers__/**/*.ts', dependencies: [domain] }
     utils: { dir: src/utils, dependencies: [domain, ports, 'node:*'], exposes: all }
     operations:
       dir: src/operations
@@ -18,17 +17,13 @@ root:
       exposes: all
     ts-engine:
       dir: src/ts-engine
+      dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:*']
       exposes: all
-      modules:
-        code:
-          files: '**/*.ts'
-          dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:*']
-          exposes: all
       test:
         provides: [npm:vitest]
         ruleset: [warp:test]
         modules:
-          helpers: { dir: __testHelpers__, dependencies: [code] }
+          helpers: { files: '__testHelpers__/**/*.ts' }
     daemon:
       dir: src/daemon
       dependencies: [adapters, domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod, 'node:*']
