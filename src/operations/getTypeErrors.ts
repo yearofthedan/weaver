@@ -20,8 +20,5 @@ export async function getTypeErrors(
     }
     return engine.getTypeErrors(absPath, scope);
   }
-  // tsconfig's own existence and workspace boundary are validated by the dispatcher
-  // before engine selection (see dispatchRequest's tsConfigParam handling) — engine
-  // selection reads the path directly, so it can't tolerate a miss the way discovery can.
   return engine.getTypeErrors(undefined, scope, tsconfig ? path.resolve(tsconfig) : undefined);
 }

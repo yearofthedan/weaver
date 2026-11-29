@@ -28,7 +28,11 @@ import { replaceText } from "../operations/replaceText.js";
 import { searchText } from "../operations/searchText.js";
 import { setExport } from "../operations/setExport.js";
 import type { Engine } from "../ts-engine/types.js";
-import { assertFileExists, assertSupportedSourceFile } from "../utils/assert-file.js";
+import {
+  assertFileExists,
+  assertSupportedSourceFile,
+  assertTsConfigFile,
+} from "../utils/assert-file.js";
 import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
 import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
@@ -357,10 +361,6 @@ export async function dispatchRequest(
 
     const scope = new WorkspaceScope(workspace, defaultFs);
     for (const [declaration] of descriptor.pathParams) {
-      // A declaration names one path, or one per element of an array (`edits[].file`). Every
-      // current caller supplies every pathParam it declares, except getTypeErrors's
-      // `file`/`tsconfig` — both optional, and mutually exclusive with each other, so either
-      // (or neither) can be absent from a given request; a missing value yields no paths.
       for (const value of declaredPathValues(req.params, declaration)) {
         const pathResult = validateFilePath(value);
         if (!pathResult.ok) {
@@ -384,26 +384,14 @@ export async function dispatchRequest(
     }
 
     for (const [declaration, role] of descriptor.pathParams) {
-      if (role === "opaque" || role === "tsconfig") continue;
+      if (role === "opaque") continue;
       for (const value of declaredPathValues(req.params, declaration)) {
+        if (role === "tsconfig") {
+          assertTsConfigFile(value, scope.fs);
+          continue;
+        }
         if (role === "source") assertFileExists(value, scope.fs);
         assertSupportedSourceFile(value);
-      }
-    }
-
-    const tsConfigDeclaration = descriptor.pathParams.find(([, role]) => role === "tsconfig")?.[0];
-    const explicitTsConfig =
-      tsConfigDeclaration && typeof req.params[tsConfigDeclaration] === "string"
-        ? (req.params[tsConfigDeclaration] as string)
-        : undefined;
-
-    if (explicitTsConfig !== undefined) {
-      // The engine reads this path directly rather than discovering a config from a file,
-      // so it doesn't tolerate a miss — checked here, before that read, so a missing or
-      // directory tsconfig comes back as FILE_NOT_FOUND rather than whatever
-      // ts-morph/TypeScript does when handed a path that isn't a file.
-      if (!defaultFs.exists(explicitTsConfig) || defaultFs.stat(explicitTsConfig).isDirectory()) {
-        throw new EngineError(`tsconfig not found: ${explicitTsConfig}`, "FILE_NOT_FOUND");
       }
     }
 
