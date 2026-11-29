@@ -26,10 +26,9 @@ root:
           helpers: { files: '__testHelpers__/**/*.ts' }
     daemon:
       dir: src/daemon
-      dependencies: [adapters, domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod, 'node:*']
+      dependencies: [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod, 'node:*']
       exposes: all
     adapters:
       dir: src/adapters
       dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:*']
-      exposes: all
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
