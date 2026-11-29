@@ -3,16 +3,16 @@ import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { PostWriteDiagnostics, TypeDiagnostic } from "../operations/types.js";
 import { MAX_DIAGNOSTICS } from "../operations/types.js";
 import type { Engine } from "../ts-engine/types.js";
+import { TYPECHECK_EXTENSIONS } from "../utils/extensions.js";
 
 /**
  * Check type errors only in the given files and return the three post-write
- * diagnostic fields. Queries cover the files whose extension the engine answers
- * for. Results are capped at MAX_DIAGNOSTICS total across all files;
+ * diagnostic fields. Queries cover the files weaver type-checks.
+ * Results are capped at MAX_DIAGNOSTICS total across all files;
  * typeErrorCount reflects the true total.
  *
- * Takes the project's own `Engine` (ts-morph or, in a Vue project, Volar) so a
- * write that touches a `.ts` file importing an SFC is answered by whichever
- * engine actually resolves `.vue` specifiers.
+ * Takes the project's own `Engine` so the check runs against the same
+ * compiler state the write did.
  */
 export async function getTypeErrorsForFiles(
   engine: Engine,
@@ -33,7 +33,7 @@ export async function getTypeErrorsForFiles(
     engine.refreshFile(file);
   }
 
-  const tsFiles = written.filter((f) => engine.handlesFileExtension(path.extname(f)));
+  const tsFiles = written.filter((f) => TYPECHECK_EXTENSIONS.has(path.extname(f)));
 
   let totalCount = 0;
   const allDiagnostics: TypeDiagnostic[] = [];

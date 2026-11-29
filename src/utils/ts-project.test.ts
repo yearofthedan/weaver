@@ -2,12 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  findTsConfig,
-  findTsConfigForFile,
-  isVueProject,
-  resetDiscoveryCaches,
-} from "./ts-project.js";
+import { findTsConfig, findTsConfigForFile, resetDiscoveryCaches } from "./ts-project.js";
 
 // The module-level caches in ts-project.ts persist for the process lifetime.
 // Each test uses a unique mkdtempSync directory to guarantee no cache collision
@@ -138,116 +133,29 @@ describe("findTsConfigForFile", () => {
   });
 });
 
-describe("isVueProject", () => {
+describe("resetDiscoveryCaches", () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ts-project-ivp-"));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ts-project-reset-"));
   });
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  function write(relPath: string, content = ""): string {
-    const full = path.join(tmpDir, relPath);
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content, "utf8");
-    return full;
-  }
+  it("drops the memo, so a tsconfig added since the cached lookup is found", () => {
+    expect(findTsConfig(tmpDir)).toBeNull();
 
-  it("returns true when .vue files are present in the project root", () => {
-    const tsconfig = write("tsconfig.json", "{}");
-    write("src/App.vue", "<template><div/></template>");
+    const tsconfig = path.join(tmpDir, "tsconfig.json");
+    fs.writeFileSync(tsconfig, "{}");
+    expect(findTsConfig(tmpDir)).toBeNull();
 
-    expect(isVueProject(tsconfig)).toBe(true);
-  });
-
-  it("returns false when no .vue files exist in the project", () => {
-    const tsconfig = write("tsconfig.json", "{}");
-    write("src/main.ts", "");
-    write("src/utils.ts", "");
-
-    expect(isVueProject(tsconfig)).toBe(false);
-  });
-
-  it("returns false for a TS-only project (not a Vue project)", () => {
-    const tsconfig = write("tsconfig.json", "{}");
-    write("src/index.ts", "export const x = 1;");
-
-    expect(isVueProject(tsconfig)).toBe(false);
-  });
-
-  it("caches a true result — second call returns true even after .vue file is deleted", () => {
-    const tsconfig = write("tsconfig.json", "{}");
-    const vueFile = write("src/App.vue", "<template/>");
-
-    const first = isVueProject(tsconfig);
-    expect(first).toBe(true);
-
-    // Delete the .vue file; cache must still return true
-    fs.rmSync(vueFile);
-    const second = isVueProject(tsconfig);
-    expect(second).toBe(true);
-  });
-
-  it("caches a false result — second call returns false even after .vue file is created", () => {
-    const tsconfig = write("tsconfig.json", "{}");
-    write("src/index.ts", "");
-
-    const first = isVueProject(tsconfig);
-    expect(first).toBe(false);
-
-    // Create a .vue file; cache must still return false
-    write("src/App.vue", "<template/>");
-    const second = isVueProject(tsconfig);
-    expect(second).toBe(false);
-  });
-
-  it("returns false when .vue files exist only outside tsconfig include patterns", () => {
-    const tsconfig = write(
-      "tsconfig.json",
-      JSON.stringify({
-        include: ["src/**/*.ts", "src/**/*.vue"],
-      }),
-    );
-    write("src/main.ts", "");
-    write("tests/fixtures/App.vue", "<template><div/></template>");
-
-    expect(isVueProject(tsconfig)).toBe(false);
-  });
-
-  it("returns false when .vue files are excluded by tsconfig exclude", () => {
-    const tsconfig = write(
-      "tsconfig.json",
-      JSON.stringify({
-        include: ["**/*.ts", "**/*.vue"],
-        exclude: ["vendor/**"],
-      }),
-    );
-    write("src/main.ts", "");
-    write("vendor/legacy/App.vue", "<template/>");
-
-    expect(isVueProject(tsconfig)).toBe(false);
-  });
-
-  it("reparses after resetDiscoveryCaches, reflecting a .vue file added since the cached call", () => {
-    const tsconfig = write("tsconfig.json", "{}");
-    write("src/index.ts", "");
-
-    const first = isVueProject(tsconfig);
-    expect(first).toBe(false);
-
-    write("src/App.vue", "<template/>");
     resetDiscoveryCaches();
-    const second = isVueProject(tsconfig);
-
-    expect(second).toBe(true);
+    expect(findTsConfig(tmpDir)).toBe(tsconfig);
   });
-});
 
-describe("resetDiscoveryCaches", () => {
-  it("is safe to call repeatedly, including when both caches are already empty", () => {
+  it("is safe to call repeatedly, including when the cache is already empty", () => {
     resetDiscoveryCaches();
     expect(() => resetDiscoveryCaches()).not.toThrow();
   });

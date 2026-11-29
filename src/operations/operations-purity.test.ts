@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
 // The operations core reads files only through the injected `FileSystem` port.
-// The compiler adapters (`ts-engine/`, `plugins/vue/`) and `utils/ts-project.ts`
+// The compiler adapters (`ts-engine/`) and `utils/ts-project.ts`
 // are deliberately out of scope — they legitimately touch real disk — so this
 // guard covers only `src/operations/**` and the shared `utils/file-walk.ts`.
 const OPERATIONS_DIR = path.resolve(import.meta.dirname, ".");

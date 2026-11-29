@@ -27,9 +27,9 @@ export function toDiagnostic(
 
 /**
  * Errors only, from one file's semantic diagnostics. Takes just the one
- * method it calls, not a full `ts.LanguageService` — both the ts-morph
- * engine's diagnostic service (whose `getProgram` never returns `undefined`)
- * and the Vue engine's real language service satisfy this shape.
+ * method it calls, not a full `ts.LanguageService` — the ts-morph engine's
+ * diagnostic service (whose `getProgram` never returns `undefined`) satisfies
+ * this shape.
  */
 export function semanticErrors(
   ls: Pick<ts.LanguageService, "getSemanticDiagnostics">,

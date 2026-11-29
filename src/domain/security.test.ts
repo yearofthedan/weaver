@@ -45,7 +45,7 @@ describe("isSensitiveFile", () => {
 
   it.each([
     "/workspace/src/utils.ts",
-    "/workspace/src/App.vue",
+    "/workspace/src/App.tsx",
     "/workspace/package.json",
     "/workspace/README.md",
     "/workspace/.gitignore",

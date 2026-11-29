@@ -47,8 +47,8 @@ export class ImportRewriter {
    * does not need to exist on disk. Returns the rewritten text, or `null`
    * if no matching declarations were found.
    *
-   * This is the public entry point for callers that handle SFC extraction
-   * themselves (e.g. Vue/Svelte plugins).
+   * This is the public entry point for callers that supply the file content
+   * themselves rather than reading it from disk.
    */
   rewriteScript(
     filePath: string,
@@ -73,31 +73,6 @@ export class ImportRewriter {
 
     if (!hasChanges) return null;
     return sf.getFullText();
-  }
-
-  /**
-   * Whether `content` imports or re-exports `symbolName` from `sourceFile`.
-   *
-   * Covers the same declaration forms `rewriteScript` rewrites — named imports
-   * and named re-exports. A namespace import is not inspected for member use,
-   * so a `.vue` script reaching the symbol that way is invisible here.
-   */
-  scriptReferencesSymbol(
-    filePath: string,
-    content: string,
-    symbolName: string,
-    sourceFile: string,
-    scope: WorkspaceScope,
-  ): boolean {
-    const fromDir = path.dirname(filePath);
-    const relBase = toRelBase(fromDir, sourceFile);
-    const sf = createThrowawaySourceFile("__scan__.ts", content);
-
-    for (const decl of this.declarationsResolvingTo(sf, relBase, fromDir, scope)) {
-      const named = "getNamedImports" in decl ? decl.getNamedImports() : decl.getNamedExports();
-      if (named.some((spec) => spec.getName() === symbolName)) return true;
-    }
-    return false;
   }
 
   /** Import and re-export declarations in `sf` whose specifier resolves to `sourceFile`. */

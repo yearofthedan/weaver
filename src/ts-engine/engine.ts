@@ -4,7 +4,7 @@ import type ts from "typescript";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
-import { TS_EXTENSIONS, TYPECHECK_EXTENSIONS } from "../utils/extensions.js";
+import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkFiles } from "../utils/file-walk.js";
 import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from "../utils/ts-project.js";
 import { tsDeleteFile } from "./delete-file.js";
@@ -128,7 +128,7 @@ export class TsMorphEngine implements Engine {
 
   /**
    * Full delete workflow: delegates to `tsDeleteFile` which handles importer
-   * removal, Vue SFC cleanup, physical deletion, and project cache invalidation.
+   * removal, physical deletion, and project cache invalidation.
    */
   async deleteFile(targetFile: string, scope: WorkspaceScope): Promise<DeleteFileActionResult> {
     return tsDeleteFile(this, targetFile, scope);
@@ -207,10 +207,6 @@ export class TsMorphEngine implements Engine {
     tsConfigPath?: string,
   ): Promise<GetTypeErrorsResult> {
     return tsGetTypeErrors(this, file, scope, tsConfigPath ?? null);
-  }
-
-  handlesFileExtension(ext: string): boolean {
-    return TYPECHECK_EXTENSIONS.has(ext);
   }
 
   /** Public accessor for the seed `addWorkspaceFiles` computed — `null` when there's no tsconfig. */

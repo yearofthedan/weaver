@@ -28,24 +28,6 @@ fixtures:
           "include": ["tests"]
         }
 
-  a-vue-scoped-project:
-    description: >
-      A Vue tsconfig scoping to src (.ts and .vue), with skipLibCheck off so a dependency's
-      own type declarations get checked the way tsc checks them.
-    files:
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "strict": true,
-            "skipLibCheck": false,
-            "target": "ESNext",
-            "module": "ESNext",
-            "moduleResolution": "bundler",
-            "jsx": "preserve"
-          },
-          "include": ["src/**/*.ts", "src/**/*.vue"]
-        }
-
   an-esm-nodenext-import-meta-project:
     description: >
       An ESM package (package.json "type": "module") under module/moduleResolution NodeNext,
@@ -119,141 +101,9 @@ fixtures:
       src/cjs.cts: |
         export const y = import.meta;
 
-  a-vue-nodenext-import-meta-project:
-    description: A Vue project under NodeNext, in an ESM package, whose SFC uses import.meta.
-    files:
-      package.json: '{ "name": "vue-meta", "type": "module" }'
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "target": "ES2022",
-            "module": "NodeNext",
-            "moduleResolution": "NodeNext",
-            "strict": true,
-            "jsx": "preserve",
-            "noEmit": true
-          },
-          "include": ["src/**/*.ts", "src/**/*.vue"]
-        }
-      src/App.vue: |
-        <script setup lang="ts">
-        const x = import.meta;
-        </script>
-        <template><div>App</div></template>
-
-  a-vue-nodenext-extensionless-import-project:
-    description: >
-      A Vue project under NodeNext, in an ESM package, where both a .ts file and an SFC import
-      the same sibling without a file extension.
-    files:
-      package.json: '{ "name": "vue-ext", "type": "module" }'
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "target": "ES2022",
-            "module": "NodeNext",
-            "moduleResolution": "NodeNext",
-            "strict": true,
-            "jsx": "preserve",
-            "noEmit": true
-          },
-          "include": ["src/**/*.ts", "src/**/*.vue"]
-        }
-      src/helper.ts: |
-        export const value = 1;
-      src/main.ts: |
-        import { value } from "./helper";
-        export const doubled = value * 2;
-      src/App.vue: |
-        <script setup lang="ts">
-        import { value } from "./helper";
-        const doubled = value * 2;
-        </script>
-        <template><div>{{ doubled }}</div></template>
-
-  a-vue-nodenext-mixed-case-dir-project:
-    description: >
-      A Vue project under NodeNext whose extensionless import names a sibling inside a
-      mixed-case directory, so the suggested extension can only be found by probing the
-      path with its casing intact.
-    files:
-      package.json: '{ "name": "vue-case", "type": "module" }'
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "target": "ES2022",
-            "module": "NodeNext",
-            "moduleResolution": "NodeNext",
-            "strict": true,
-            "jsx": "preserve",
-            "noEmit": true
-          },
-          "include": ["src/**/*.ts", "src/**/*.vue"]
-        }
-      src/Nested/helper.ts: |
-        export const value = 1;
-      src/main.ts: |
-        import { value } from "./Nested/helper";
-        export const doubled = value * 2;
-      src/App.vue: |
-        <template><div>App</div></template>
-
-  a-vue-nodenext-mts-project:
-    description: >
-      A Vue project with no package.json "type" field, containing an .mts file whose extension
-      pins it to ESM despite the CommonJS default, alongside an unrelated SFC.
-    files:
-      package.json: '{ "name": "vue-mts" }'
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "target": "ES2022",
-            "module": "NodeNext",
-            "moduleResolution": "NodeNext",
-            "strict": true,
-            "jsx": "preserve",
-            "noEmit": true
-          },
-          "include": ["src/**/*.ts", "src/**/*.mts", "src/**/*.vue"]
-        }
-      src/main.mts: |
-        export const x = import.meta;
-      src/App.vue: |
-        <script setup lang="ts">
-        </script>
-        <template><div>App</div></template>
-
-  a-vue-project-scoping-to-src:
-    description: >
-      A Vue tsconfig whose include reaches only src/, with an SFC under src/ making the workspace a
-      Vue project. A file under dist/ sits outside both seeds of the Volar program — the tsconfig's
-      own file set and the workspace walk, which skips dist/ — so nothing puts it in the program
-      until a check asks for it by name.
-    files:
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "strict": true,
-            "target": "ESNext",
-            "module": "ESNext",
-            "moduleResolution": "bundler",
-            "jsx": "preserve",
-            "noEmit": true
-          },
-          "include": ["src/**/*"]
-        }
-      src/App.vue: |
-        <script setup lang="ts">
-        </script>
-
-        <template>
-          <div>App</div>
-        </template>
-
   a-ts-only-project-scoping-to-src:
     description: >
-      The same tsconfig with no .vue file anywhere in the workspace, so an identical input routes
-      to the ts-morph engine instead of Volar.
+      A tsconfig scoping to src, with no source file under it.
     files:
       tsconfig.json: |
         {
@@ -268,175 +118,21 @@ fixtures:
           "include": ["src/**/*"]
         }
 
-  a-vue-project-with-an-out-of-program-ts-file:
-    description: a-vue-project-scoping-to-src plus a .ts file under dist/ whose declaration rejects its initializer
-    extends: a-vue-project-scoping-to-src
-    files:
-      dist/gen.ts: |
-        export const n: number = "not-a-number";
-
   a-ts-only-project-with-an-out-of-program-ts-file:
-    description: the same dist/ file in the workspace with no .vue file
+    description: a-ts-only-project-scoping-to-src plus a dist/ file whose declaration rejects its initializer
     extends: a-ts-only-project-scoping-to-src
     files:
       dist/gen.ts: |
         export const n: number = "not-a-number";
-
-  a-vue-project-checking-a-file-its-rootDir-excludes:
-    description: >
-      a-vue-project-scoping-to-src with rootDir/outDir naming a build layout the checked file sits
-      outside. ts-morph reports TS6059 among the compiler-option diagnostics for that shape; a
-      check that reads semantic diagnostics must carry the file's own error and no TS6059.
-    extends: a-vue-project-scoping-to-src
-    files:
-      tsconfig.json: |
-        {
-          "compilerOptions": {
-            "strict": true,
-            "target": "ESNext",
-            "module": "ESNext",
-            "moduleResolution": "bundler",
-            "jsx": "preserve",
-            "noEmit": true,
-            "rootDir": "src",
-            "outDir": "dist"
-          },
-          "include": ["src/**/*"]
-        }
-      dist/gen.ts: |
-        export const n: number = "not-a-number";
-
-  a-vue-project-with-an-out-of-program-sfc:
-    description: a-vue-project-scoping-to-src plus an SFC under dist/ whose script rejects its initializer
-    extends: a-vue-project-scoping-to-src
-    files:
-      dist/Broken.vue: |
-        <script setup lang="ts">
-        const x: number = "not a number";
-        </script>
-
-        <template>
-          <div>{{ x }}</div>
-        </template>
-
-  a-vue-project-with-an-in-program-sfc:
-    description: >
-      The same broken SFC as a-vue-project-with-an-out-of-program-sfc, placed under src/ so the
-      tsconfig's include puts it in the program before any check asks for it.
-    extends: a-vue-project-scoping-to-src
-    files:
-      src/Broken.vue: |
-        <script setup lang="ts">
-        const x: number = "not a number";
-        </script>
-
-        <template>
-          <div>{{ x }}</div>
-        </template>
-
-  a-vue-project-with-out-of-program-module-files:
-    description: >
-      a-vue-project-scoping-to-src plus one .mts and one .cts file under dist/, each rejecting its
-      initializer.
-    extends: a-vue-project-scoping-to-src
-    files:
-      dist/esm.mts: |
-        export const x: number = "not a number";
-      dist/cjs.cts: |
-        export const x: number = "not a number";
 
   a-ts-only-project-with-out-of-program-module-files:
-    description: the same two dist/ module files in the workspace with no .vue file
+    description: a-ts-only-project-scoping-to-src plus one .mts and one .cts file under dist/, each rejecting its initializer
     extends: a-ts-only-project-scoping-to-src
     files:
       dist/esm.mts: |
         export const x: number = "not a number";
       dist/cjs.cts: |
         export const x: number = "not a number";
-
-  a-vue-project-with-an-out-of-program-ts-file-importing-an-sfc:
-    description: >
-      a-vue-project-scoping-to-src plus a .ts file under dist/ that imports the SFC and has an
-      unrelated error of its own.
-    extends: a-vue-project-scoping-to-src
-    files:
-      dist/importsSfc.ts: |
-        import App from "../src/App.vue";
-
-        export const broken: number = "not a number";
-
-        console.log(App);
-
-  a-vue-project-with-an-in-program-ts-file-importing-an-sfc:
-    description: >
-      The same file as a-vue-project-with-an-out-of-program-ts-file-importing-an-sfc, placed under
-      src/ beside the SFC so both are already in the program.
-    extends: a-vue-project-scoping-to-src
-    files:
-      src/importsSfc.ts: |
-        import App from "./App.vue";
-
-        export const broken: number = "not a number";
-
-        console.log(App);
-
-  a-vue-project-importing-an-out-of-program-sfc:
-    description: >
-      a-vue-project-with-an-out-of-program-sfc plus an included file that imports it — the SFC is
-      in neither of the Volar program's seeds, but a real build reaches it through the compiler's
-      own module resolution.
-    extends: a-vue-project-with-an-out-of-program-sfc
-    files:
-      src/main.ts: |
-        import B from "../dist/Broken.vue";
-
-        export const b = B;
-
-  a-vue-project-importing-a-missing-sfc:
-    description: >
-      The same shape with no SFC at the imported path — a missing `.vue` specifier has to keep
-      reporting what a missing import always reported.
-    extends: a-vue-project-scoping-to-src
-    files:
-      src/main.ts: |
-        import B from "../dist/Missing.vue";
-
-        export const b = B;
-
-  a-vue-project-importing-a-dependency-sfc:
-    description: >
-      a-vue-project-scoping-to-src plus an included file importing an SFC shipped by a dependency.
-      node_modules is outside the workspace walk and the `.vue` scan skips it, so the SFC is in
-      neither seed.
-    extends: a-vue-project-scoping-to-src
-    files:
-      node_modules/comp/Comp.vue: |
-        <script setup lang="ts">
-        const x: number = "not a number";
-        </script>
-
-        <template>
-          <div>{{ x }}</div>
-        </template>
-      src/main.ts: |
-        import Comp from "comp/Comp.vue";
-
-        export const c = Comp;
-
-  a-vue-project-with-an-ignored-sfc:
-    description: >
-      a-vue-project-scoping-to-src plus a broken SFC in tests/, which the tsconfig's include leaves
-      out but the on-disk `.vue` scan reaches — tests/ is ignored, not skipped.
-    extends: a-vue-project-scoping-to-src
-    files:
-      tests/Broken.vue: |
-        <script setup lang="ts">
-        const x: number = "not a number";
-        </script>
-
-        <template>
-          <div>{{ x }}</div>
-        </template>
 
 scenarios:
   - name: a project-wide check reports nothing for an error outside the tsconfig's include
@@ -523,52 +219,6 @@ scenarios:
           reason: "no tsconfig"
           otherConfigs: []
 
-  - name: a Vue project-wide check still reports an error in a file outside include that an included file imports
-    description: >
-      Same shape as the ts-morph closure scenario above, but on a Vue project — lib/helper.ts sits
-      outside the tsconfig's include, but src/main.ts (inside include) imports it, so a real build
-      type-checks it too. Pins that the Vue engine follows the compiler's own module resolution the
-      same way the ts-morph engine does, rather than reporting a false clean bill of health.
-    given:
-      description: >
-        a Vue tsconfig scoping to src, with an SFC, and a .ts file that imports a broken sibling
-        outside that scope
-      extends: a-vue-scoped-project
-      files:
-        src/App.vue: |
-          <script setup lang="ts">
-          </script>
-
-          <template>
-            <div>App</div>
-          </template>
-        src/main.ts: |
-          import { helper } from "../lib/helper.js";
-
-          console.log(helper);
-        lib/helper.ts: |
-          export const helper: number = "SENTINEL";
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: lib/helper.ts
-            line: 1
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-        checked:
-          files: 3
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
   - name: a project-wide check reports an error in a dependency's own type declarations when skipLibCheck is off
     description: >
       badpkg ships a .d.ts with its own type error. tsc -p tsconfig.json checks it because
@@ -617,106 +267,6 @@ scenarios:
           tsconfig: tsconfig.json
         unchecked:
           files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a Vue project-wide check reports an error in a dependency's own type declarations when skipLibCheck is off
-    description: >
-      Same shape as the ts-morph dependency scenario above, but on a Vue project — pins that
-      the Vue engine's closure walk reaches node_modules the same way the ts-morph engine's
-      does, rather than only visiting the files the workspace walk already found.
-    given:
-      description: >
-        a Vue tsconfig with skipLibCheck off, and a workspace file importing a dependency
-        whose own .d.ts has a type error
-      extends: a-vue-scoped-project
-      files:
-        node_modules/badpkg/package.json: |
-          {"name":"badpkg","version":"1.0.0","types":"index.d.ts"}
-        node_modules/badpkg/index.d.ts: |
-          export declare const fromDependency: number = "SENTINEL";
-        src/App.vue: |
-          <script setup lang="ts">
-          </script>
-
-          <template>
-            <div>App</div>
-          </template>
-        src/main.ts: |
-          import { fromDependency } from "badpkg";
-
-          console.log(fromDependency);
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 2
-        truncated: false
-        diagnostics:
-          - file: node_modules/badpkg/index.d.ts
-            line: 1
-            col: 22
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-          - file: node_modules/badpkg/index.d.ts
-            line: 1
-            col: 47
-            code: 1039
-            message: "Initializers are not allowed in ambient contexts."
-        checked:
-          files: 2
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a project-wide check on a Vue workspace reports only the SFC error, not one outside include
-    given:
-      description: >
-        a Vue tsconfig scoping to src, a broken SFC inside it, and a broken test file the tsconfig
-        excludes
-      files:
-        tsconfig.json: |
-          {
-            "compilerOptions": {
-              "strict": true,
-              "target": "ESNext",
-              "module": "ESNext",
-              "moduleResolution": "bundler",
-              "jsx": "preserve"
-            },
-            "include": ["src"]
-          }
-        src/Broken.vue: |
-          <script setup lang="ts">
-          const x: number = "not a number";
-          </script>
-
-          <template>
-            <div>{{ x }}</div>
-          </template>
-        tests/broken.test.ts: |
-          const broken: number = "not a number";
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/Broken.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-        checked:
-          files: 1
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 1
           reason: "outside tsconfig.json"
           otherConfigs: []
 
@@ -840,63 +390,6 @@ scenarios:
       files:
         unchanged: [tsconfig.json, src/ok.ts, tests/broken.test.ts]
 
-  - name: a project-wide check on a named Vue tsconfig picks the Vue engine over the workspace default
-    description: >
-      The workspace's discovered tsconfig.json covers only .ts and would select the ts-morph
-      engine, which has no .vue support — naming tsconfig.app.json (the sibling that covers
-      the SFC) must select the Vue engine instead, following the named config rather than
-      whatever the workspace root would have picked.
-    given:
-      description: >
-        a root tsconfig covering only .ts, a sibling tsconfig covering only .vue, and a
-        broken SFC that only the sibling's include reaches
-      files:
-        tsconfig.json: |
-          {
-            "compilerOptions": { "strict": true },
-            "include": ["src/**/*.ts"]
-          }
-        tsconfig.app.json: |
-          {
-            "compilerOptions": {
-              "strict": true,
-              "target": "ESNext",
-              "module": "ESNext",
-              "moduleResolution": "bundler",
-              "jsx": "preserve"
-            },
-            "include": ["src/**/*.vue"]
-          }
-        src/Broken.vue: |
-          <script setup lang="ts">
-          const x: number = "not a number";
-          </script>
-
-          <template>
-            <div>{{ x }}</div>
-          </template>
-    when:
-      - getTypeErrors: { tsconfig: tsconfig.app.json }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/Broken.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-        checked:
-          files: 1
-          tsconfig: tsconfig.app.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.app.json"
-          otherConfigs:
-            - tsconfig.json
-
   - name: a project-wide check under NodeNext does not report import.meta as an error in an ESM package
     given: an-esm-nodenext-import-meta-project
     when:
@@ -945,27 +438,6 @@ scenarios:
           src/main.ts: |
             export const renamedMeta = import.meta;
         unchanged: [tsconfig.json, package.json]
-
-  - name: a Vue project-wide check under NodeNext does not report import.meta as an error in an ESM package
-    description: >
-      Pins that the fix brings the ts-morph engine to the same import.meta verdict the Volar
-      engine already gives, on a Vue project under the same NodeNext settings.
-    given: a-vue-nodenext-import-meta-project
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 0
-        diagnostics: []
-        truncated: false
-        checked:
-          files: 1
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
 
   - name: a project-wide check under NodeNext still reports import.meta as an error in a CommonJS package
     description: >
@@ -1036,60 +508,6 @@ scenarios:
             export const renamedMeta = import.meta;
         unchanged: [tsconfig.json, package.json]
 
-  - name: a Vue project-wide check under NodeNext still reports import.meta as an error in a CommonJS package
-    given:
-      description: a-vue-nodenext-import-meta-project's tsconfig and SFC, but no package.json "type" field
-      extends: a-vue-nodenext-import-meta-project
-      files:
-        package.json: '{ "name": "vue-meta" }'
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/App.vue
-            line: 2
-            col: 11
-            code: 1470
-            message: "The 'import.meta' meta-property is not allowed in files which will build into CommonJS output."
-        checked:
-          files: 1
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a project-wide check under NodeNext reports an extensionless relative import as an error in an ESM package
-    description: >
-      This is the false clean the fix exists to remove — ts-morph's own diagnostics used to
-      answer errorCount 0 here, where a real build (and the Volar engine, on the same input)
-      reports TS2835.
-    given: an-esm-nodenext-extensionless-import-project
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/main.ts
-            line: 1
-            col: 23
-            code: 2835
-            message: "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './helper.js'?"
-        checked:
-          files: 2
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
   - name: a single-file check under NodeNext reports an extensionless relative import as an error in an ESM package
     given: an-esm-nodenext-extensionless-import-project
     when:
@@ -1135,66 +553,6 @@ scenarios:
             import { renamedValue } from "./helper";
             export const doubled = renamedValue * 2;
         unchanged: [tsconfig.json, package.json]
-
-  - name: a Vue project-wide check under NodeNext reports an extensionless relative import in both a .ts file and an SFC
-    description: >
-      Same shape as the root-cause example that motivated this fix — adding an SFC importing the
-      same extensionless sibling routes the project to the Volar engine, which already answers
-      correctly for both files. Pins that the ts-morph-engine fix does not move this engine's answer.
-    given: a-vue-nodenext-extensionless-import-project
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 2
-        truncated: false
-        diagnostics:
-          - file: src/main.ts
-            line: 1
-            col: 23
-            code: 2835
-            message: "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './helper.js'?"
-          - file: src/App.vue
-            line: 2
-            col: 23
-            code: 2835
-            message: "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './helper.js'?"
-        checked:
-          files: 3
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a Vue project-wide check keeps path casing when suggesting an extension for a relative import
-    description: >
-      The Volar host must canonicalise paths verbatim. Lowercased canonical paths still resolve
-      on a case-insensitive filesystem, so only a mixed-case directory in the import path makes
-      the loss visible everywhere: the checker probes the canonical path for the file it would
-      suggest, and a lowercased probe misses it and drops the "Did you mean" suggestion (2834).
-    given: a-vue-nodenext-mixed-case-dir-project
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/main.ts
-            line: 1
-            col: 23
-            code: 2835
-            message: "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './Nested/helper.js'?"
-        checked:
-          files: 3
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
 
   - name: a project-wide check under NodeNext pins format by file extension rather than package.json "type"
     description: >
@@ -1250,24 +608,6 @@ scenarios:
             code: 1470
             message: "The 'import.meta' meta-property is not allowed in files which will build into CommonJS output."
 
-  - name: a Vue project-wide check under NodeNext treats an .mts file as ESM regardless of package.json "type"
-    given: a-vue-nodenext-mts-project
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 0
-        diagnostics: []
-        truncated: false
-        checked:
-          files: 2
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
   - name: a single-file check with no tsconfig.json in the workspace still reports the file's own error
     description: >
       Companion to the existing project-wide no-tsconfig scenario above — pins that switching
@@ -1292,33 +632,36 @@ scenarios:
             code: 2322
             message: "Type 'string' is not assignable to type 'number'."
 
-  - name: a single-file check reports an out-of-program .ts file's error instead of answering clean
+  - name: a project-wide check under NodeNext reports an extensionless relative import as an error in an ESM package
     description: >
-      dist/gen.ts is outside the tsconfig's include and inside dist/, which the workspace walk
-      skips, so it is in neither of the Volar program's seeds. A caller cannot tell the resulting
-      errorCount 0 apart from a file that was checked and found clean, so the check has to add the
-      file on demand and report the error the file actually has.
-    given: a-vue-project-with-an-out-of-program-ts-file
+      ts-morph's own diagnostics used to answer errorCount 0 here, where a real build reports
+      TS2835.
+    given: an-esm-nodenext-extensionless-import-project
     when:
-      - getTypeErrors: { file: dist/gen.ts }
+      - getTypeErrors: {}
     then:
       response:
         status: success
         errorCount: 1
         truncated: false
         diagnostics:
-          - file: dist/gen.ts
+          - file: src/main.ts
             line: 1
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
+            col: 23
+            code: 2835
+            message: "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './helper.js'?"
+        checked:
+          files: 2
+          tsconfig: tsconfig.json
+        unchecked:
+          files: 0
+          reason: "outside tsconfig.json"
+          otherConfigs: []
 
-  - name: a single-file check on the same out-of-program .ts file reports the same error in a TS-only workspace
+  - name: a single-file check reports an out-of-program .ts file's error
     description: >
-      The identical file and tsconfig with no .vue file anywhere, so the ts-morph engine answers
-      instead of Volar. Same diagnostic as the Vue case above: the ts-morph engine already adds
-      the file to its program on demand, so this pins that the Volar answer converges on the
-      ts-morph one rather than being behaviour only Vue projects have.
+      The tsconfig's include does not reach dist/, but a single-file check adds the named file to
+      its program on demand and reports its own error rather than a clean answer.
     given: a-ts-only-project-with-an-out-of-program-ts-file
     when:
       - getTypeErrors: { file: dist/gen.ts }
@@ -1334,97 +677,10 @@ scenarios:
             code: 2322
             message: "Type 'string' is not assignable to type 'number'."
 
-  - name: a single-file check reports the file's own error when the tsconfig's rootDir excludes it
-    description: >
-      rootDir names src and outDir names dist, so the checked file sits outside both the build
-      layout and the include. ts-morph answers this shape with TS6059 ("not under rootDir")
-      among its compiler-option diagnostics; the check reads semantic diagnostics, which carry
-      the file's own TS2322 and no TS6059.
-    given: a-vue-project-checking-a-file-its-rootDir-excludes
-    when:
-      - getTypeErrors: { file: dist/gen.ts }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: dist/gen.ts
-            line: 1
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a single-file check reports an out-of-program SFC's error at its position in the real .vue source
-    description: >
-      dist/Broken.vue is outside the tsconfig's include and inside dist/, which the .vue scan
-      filters out the same way, so the Volar service holds no virtual file for it. The check has
-      to add it on demand and report line 2, col 7 — the position in the real SFC — where the
-      virtual .ts Volar compiles the script into would put the same error at a different offset.
-    given: a-vue-project-with-an-out-of-program-sfc
-    when:
-      - getTypeErrors: { file: dist/Broken.vue }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: dist/Broken.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a single-file check on the same SFC reports the same diagnostics when the SFC is already in the program
-    description: >
-      The identical SFC content under src/, which the tsconfig includes, so the Volar service
-      already holds it — same line, same column, same code. This is the control for the cell above:
-      the out-of-program answer has to match the one the program already gave, which is what makes
-      the on-demand add transparent rather than a second, differently-positioned result. There is
-      no TS-only control for this cell to compare against, because a .vue path has no ts-morph
-      answer at all — with no .vue file in the workspace the ts-morph engine is selected and
-      reports the path as an internal error rather than a diagnostic.
-    given: a-vue-project-with-an-in-program-sfc
-    when:
-      - getTypeErrors: { file: src/Broken.vue }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/Broken.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
   - name: a single-file check reports an out-of-program .mts file's error
     description: >
-      dist/esm.mts is out of the program for the same two reasons as dist/gen.ts. The extension
-      matters on its own: it is outside the .ts set the add could have been narrowed to, so a check
-      that only recognised .ts would answer clean here.
-    given: a-vue-project-with-out-of-program-module-files
-    when:
-      - getTypeErrors: { file: dist/esm.mts }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: dist/esm.mts
-            line: 1
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a single-file check on the same out-of-program .mts file reports the same error in a TS-only workspace
-    description: >
-      The identical file and tsconfig with no .vue file anywhere, so the ts-morph engine answers.
-      Same diagnostic as the Vue case above, pinning that the widened extension set is honoured by
-      both engines rather than only by Volar.
+      The .mts file sits outside include; a check that admitted the extension but never added the
+      file would answer clean.
     given: a-ts-only-project-with-out-of-program-module-files
     when:
       - getTypeErrors: { file: dist/esm.mts }
@@ -1442,29 +698,9 @@ scenarios:
 
   - name: a single-file check reports an out-of-program .cts file's error
     description: >
-      dist/cjs.cts is the other extension the widened set exposed, and it is checked by a separate
-      scenario from the .mts file because one call answers for one file: a check that admitted one
-      of the two extensions and not the other would still pass a case that only exercised one.
-    given: a-vue-project-with-out-of-program-module-files
-    when:
-      - getTypeErrors: { file: dist/cjs.cts }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: dist/cjs.cts
-            line: 1
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a single-file check on the same out-of-program .cts file reports the same error in a TS-only workspace
-    description: >
-      The identical file and tsconfig with no .vue file anywhere, so the ts-morph engine answers.
-      Same diagnostic as the Vue case above, so the .cts extension converges between the engines
-      exactly as the .mts one does.
+      dist/cjs.cts is checked by a scenario of its own: one call answers for one file, so a check
+      that admitted one of the two module extensions and not the other would still pass a case
+      that only exercised one.
     given: a-ts-only-project-with-out-of-program-module-files
     when:
       - getTypeErrors: { file: dist/cjs.cts }
@@ -1479,161 +715,3 @@ scenarios:
             col: 14
             code: 2322
             message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a single-file check reports only the real error for an out-of-program .ts file that imports an SFC
-    description: >
-      The cell that separates adding the file to the Volar program from routing it to ts-morph: the
-      ts-morph project has no .vue language support, so the same import would come back with a
-      fabricated TS2307 for the .vue specifier beside the real TS2322. errorCount 1 with only the
-      TS2322 is what says the file was checked by the engine that can resolve the SFC.
-    given: a-vue-project-with-an-out-of-program-ts-file-importing-an-sfc
-    when:
-      - getTypeErrors: { file: dist/importsSfc.ts }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: dist/importsSfc.ts
-            line: 3
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a single-file check on the same SFC-importing .ts file reports the same diagnostics when the file is already in the program
-    description: >
-      The identical file under src/, importing the SFC as a sibling, so both are in the program
-      before any check asks for them. Same single diagnostic as the out-of-program case above — no
-      TS2307, same position — which pins that adding the file on demand resolves the .vue specifier
-      the way the program's own module resolution does. There is no TS-only control for this cell to
-      compare against: with no .vue file the import has no target, so the ts-morph answer carries
-      the fabricated TS2307 this cell exists to rule out, not the same diagnostics.
-    given: a-vue-project-with-an-in-program-ts-file-importing-an-sfc
-    when:
-      - getTypeErrors: { file: src/importsSfc.ts }
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/importsSfc.ts
-            line: 3
-            col: 14
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-
-  - name: a project-wide check resolves an import of an SFC outside the seeds and reports that SFC
-    description: >
-      dist/Broken.vue is outside the tsconfig's include and inside dist/, which the `.vue` scan
-      skips, so the service holds no virtual file for it — and src/main.ts (inside include) imports
-      it, so a real build type-checks it. The import has to resolve, the SFC's own error has to be
-      reported at its position in the real .vue source, and checked.files has to count it: three
-      files in the closure, and a file counted as checked must be a file that was diagnosed.
-    given: a-vue-project-importing-an-out-of-program-sfc
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: dist/Broken.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-        checked:
-          files: 3
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a project-wide check still reports TS2307 for an import of an SFC that does not exist
-    description: >
-      Guards the other side of the cell above: only a `.vue` file that exists on disk may register,
-      so a specifier naming one that does not stays the missing-module error it always was. This
-      case passes against the pre-change code too — it is here to catch a fix that resolves
-      specifiers by extension rather than by what the filesystem holds.
-    given: a-vue-project-importing-a-missing-sfc
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: src/main.ts
-            line: 1
-            col: 15
-            code: 2307
-            message: "Cannot find module '../dist/Missing.vue' or its corresponding type declarations."
-        checked:
-          files: 2
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a project-wide check reports a dependency's SFC error without counting the dependency
-    description: >
-      node_modules is outside the workspace walk and the `.vue` scan skips it, so the SFC resolves
-      only through registration. It is then diagnosed like any other file in the program — what tsc
-      does for a non-declaration file it holds — while checked.files counts only the caller's own
-      files, exactly as the ts-morph engine answers for a dependency's own .ts file in the same
-      position.
-    given: a-vue-project-importing-a-dependency-sfc
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: node_modules/comp/Comp.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-        checked:
-          files: 2
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []
-
-  - name: a project-wide check reports an SFC in an ignored directory the .vue scan still reaches
-    description: >
-      tests/ is outside the tsconfig's include but is not a skipped directory, so the on-disk `.vue`
-      scan seeds the SFC — the report here does not depend on registration at all. This case passes
-      against the pre-change code too: it is the guard that keeps the scope a closure over the
-      seeds rather than over what an import happens to pull in.
-    given: a-vue-project-with-an-ignored-sfc
-    when:
-      - getTypeErrors: {}
-    then:
-      response:
-        status: success
-        errorCount: 1
-        truncated: false
-        diagnostics:
-          - file: tests/Broken.vue
-            line: 2
-            col: 7
-            code: 2322
-            message: "Type 'string' is not assignable to type 'number'."
-        checked:
-          files: 2
-          tsconfig: tsconfig.json
-        unchecked:
-          files: 0
-          reason: "outside tsconfig.json"
-          otherConfigs: []

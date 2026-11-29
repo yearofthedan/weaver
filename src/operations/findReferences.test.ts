@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { VolarEngine } from "../plugins/vue/engine.js";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { makeMockCompiler } from "../ts-engine/__testHelpers__/mock-compiler.js";
@@ -63,45 +62,6 @@ describe("findReferences action", () => {
       ).rejects.toMatchObject({
         code: "SYMBOL_NOT_FOUND",
       });
-    });
-  });
-
-  describe("with VolarEngine", () => {
-    test("finds references to a composable across .ts and .vue files", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.vueProject.name);
-      const compiler = new VolarEngine(new TsMorphEngine());
-
-      const result = await findReferences(
-        compiler,
-        `${dir}/src/composables/useCounter.ts`,
-        1,
-        17,
-        nodeFs,
-      );
-
-      expect(result.symbolName).toBe("useCounter");
-      expect(result.references.length).toBeGreaterThanOrEqual(2);
-
-      const files = result.references.map((r) => r.file);
-      expect(files.some((f) => f.endsWith("useCounter.ts"))).toBe(true);
-      expect(files.some((f) => f.endsWith(".vue"))).toBe(true);
-
-      for (const ref of result.references) {
-        expect(ref.line).toBeGreaterThan(0);
-        expect(ref.col).toBeGreaterThan(0);
-        expect(ref.length).toBeGreaterThan(0);
-      }
-    });
-
-    test("throws FILE_NOT_FOUND for a non-existent file", async ({ seedNamedFixture }) => {
-      const dir = await seedNamedFixture(FIXTURES.vueProject.name);
-      const compiler = new VolarEngine(new TsMorphEngine());
-
-      await expect(
-        findReferences(compiler, `${dir}/src/doesNotExist.ts`, 1, 1, nodeFs),
-      ).rejects.toMatchObject({ code: "FILE_NOT_FOUND" });
     });
   });
 

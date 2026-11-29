@@ -26,7 +26,7 @@ describe("computeRelativeImportPath", () => {
 
   describe("non-TS extensions → left untouched", () => {
     it.each([
-      { src: "App.vue", expected: "./App.vue", desc: ".vue unchanged" },
+      { src: "App.css", expected: "./App.css", desc: ".css unchanged" },
       { src: "data.json", expected: "./data.json", desc: ".json unchanged" },
     ])("$desc", ({ src, expected }) => {
       expect(computeRelativeImportPath("/project/src/a.ts", `/project/src/${src}`)).toBe(expected);

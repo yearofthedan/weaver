@@ -48,10 +48,9 @@ interface Target {
  * unguarded un-export would break importers invisibly.
  *
  * Precondition: `file` must exist (validated by the operation layer).
- * TS/TSX only — `.vue` paths are rejected by `VolarEngine` before reaching here.
  *
  * `knownReferences` carries referencing files a caller found outside the
- * ts-morph project graph (Vue SFC scripts), so one message names them all.
+ * ts-morph project graph, so one message names them all.
  */
 export async function tsSetExport(
   engine: TsMorphEngine,
