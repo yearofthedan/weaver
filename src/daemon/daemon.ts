@@ -184,7 +184,62 @@ function resolveVerbose(opts: { verbose?: boolean }): boolean {
   return process.env.WEAVER_VERBOSE === "1";
 }
 
-export async function runDaemon(opts: { workspace: string; verbose?: boolean }): Promise<void> {
+function logSocketError(logger: DaemonLogger | null, err: Error): void {
+  if (!logger) return;
+  const code = (err as NodeJS.ErrnoException).code ?? "UNKNOWN";
+  logger.log({
+    ts: new Date().toISOString(),
+    method: "socket.error",
+    durationMs: 0,
+    status: "error",
+    error: code,
+    message: err.message,
+  });
+}
+
+function createRequestQueue(
+  absWorkspace: string,
+  logger: DaemonLogger | null,
+  resetIdle: () => void,
+): (socket: net.Socket, line: string) => void {
+  let queue: Promise<void> = Promise.resolve();
+  return (socket, line) => {
+    queue = queue.then(() => handleSocketRequest(socket, line, absWorkspace, logger, resetIdle));
+  };
+}
+
+function createRequestServer(
+  enqueue: (socket: net.Socket, line: string) => void,
+  logError: (err: Error) => void,
+): net.Server {
+  return net.createServer((socket) => {
+    let buf = "";
+    socket.on("data", (chunk: Buffer) => {
+      buf += chunk.toString();
+      const lines = buf.split("\n");
+      buf = lines.pop() ?? "";
+      for (const line of lines) {
+        if (line.trim()) enqueue(socket, line.trim());
+      }
+    });
+    socket.on("error", (err) => logError(err));
+  });
+}
+
+function daemonWatcherCallbacks(): WatcherCallbacks {
+  return buildWatcherCallbacks({
+    shouldSuppress: shouldSuppressSelfWrite,
+    invalidateFile,
+    invalidateAll,
+  });
+}
+
+function prepareDaemonWorkspace(opts: { workspace: string; verbose?: boolean }): {
+  absWorkspace: string;
+  sockPath: string;
+  pidPath: string;
+  logger: DaemonLogger | null;
+} {
   const wsResult = validateWorkspace(opts.workspace, new NodeFileSystem());
   if (!wsResult.ok) {
     process.stdout.write(
@@ -203,22 +258,23 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
 
   removeDaemonFiles(absWorkspace);
 
+  return { absWorkspace, sockPath, pidPath, logger };
+}
+
+export async function runDaemon(opts: { workspace: string; verbose?: boolean }): Promise<void> {
+  const { absWorkspace, sockPath, pidPath, logger } = prepareDaemonWorkspace(opts);
+
   const nodeFs = new NodeFileSystem();
   const host: DaemonHost = {
     onSignal: (signal, handler) => process.on(signal, handler),
     exit: (code) => process.exit(code),
   };
 
-  // Serialise all incoming requests with a promise-chain mutex so that
-  // concurrent connections never interleave file writes.
-  let queue: Promise<void> = Promise.resolve();
-
-  // Only ever runs inside a spawned daemon, so the whole of `runDaemon` is outside the
-  // mutation lane's reach (it excludes subprocess-spawning tests).
   const idleTimer = startIdleTimer({
     now: Date.now,
     evict: evictAllDiagnosticParses,
   });
+  const enqueue = createRequestQueue(absWorkspace, logger, idleTimer.reset);
 
   await runLifecycle({
     sockPath,
@@ -229,49 +285,8 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     onShutdown: () => {
       idleTimer.stop();
     },
-    startServer: () => {
-      const server = net.createServer((socket) => {
-        let buf = "";
-        socket.on("data", (chunk: Buffer) => {
-          buf += chunk.toString();
-          const lines = buf.split("\n");
-          buf = lines.pop() ?? "";
-          for (const line of lines) {
-            if (line.trim()) {
-              const trimmed = line.trim();
-              queue = queue.then(() =>
-                handleSocketRequest(socket, trimmed, absWorkspace, logger, idleTimer.reset),
-              );
-            }
-          }
-        });
-        socket.on("error", (err) => {
-          if (logger) {
-            const code = (err as NodeJS.ErrnoException).code ?? "UNKNOWN";
-            logger.log({
-              ts: new Date().toISOString(),
-              method: "socket.error",
-              durationMs: 0,
-              status: "error",
-              error: code,
-              message: err.message,
-            });
-          }
-        });
-      });
-      return server;
-    },
-    startWatcher: () => {
-      return startWatcher(
-        absWorkspace,
-        TS_EXTENSIONS,
-        buildWatcherCallbacks({
-          shouldSuppress: shouldSuppressSelfWrite,
-          invalidateFile,
-          invalidateAll,
-        }),
-      );
-    },
+    startServer: () => createRequestServer(enqueue, (err) => logSocketError(logger, err)),
+    startWatcher: () => startWatcher(absWorkspace, TS_EXTENSIONS, daemonWatcherCallbacks()),
     signalReady: () => {
       process.stderr.write(`${JSON.stringify({ status: "ready", workspace: absWorkspace })}\n`);
     },
