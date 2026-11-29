@@ -1,10 +1,6 @@
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  declaredPathValues,
-  isTopLevelPathParam,
-  resolveRelativePaths,
-} from "./resolve-path-params.js";
+import { declaredPathValues, resolveRelativePaths } from "./resolve-path-params.js";
 
 describe("resolveRelativePaths", () => {
   it("resolves relative path params to absolute using workspace", () => {
@@ -138,15 +134,5 @@ describe("declaredPathValues", () => {
   it("returns nothing when the nested array is missing or not an array", () => {
     expect(declaredPathValues({}, "edits[].file")).toEqual([]);
     expect(declaredPathValues({ edits: "src/a.ts" }, "edits[].file")).toEqual([]);
-  });
-});
-
-describe("isTopLevelPathParam", () => {
-  it("is true for a top-level declaration", () => {
-    expect(isTopLevelPathParam("file")).toBe(true);
-  });
-
-  it("is false for a nested declaration", () => {
-    expect(isTopLevelPathParam("edits[].file")).toBe(false);
   });
 });

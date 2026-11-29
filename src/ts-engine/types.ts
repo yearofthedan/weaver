@@ -148,14 +148,6 @@ export interface Engine {
   refreshFile(path: string): void;
 
   /**
-   * Re-read `path` into the compiler state the engine already holds for it,
-   * without discarding that state — the per-path repair a dispatch applies to
-   * everything it wrote. No-op when the engine has not loaded `path`; an engine
-   * that cannot repair the path in place may fall back to `refreshFile`.
-   */
-  refreshWrittenFile(path: string): void;
-
-  /**
    * Add or remove the `export` keyword on the top-level declaration named
    * `symbolName` in `file`. Returns empty `filesModified` when the declaration
    * is already in the asked-for state.
