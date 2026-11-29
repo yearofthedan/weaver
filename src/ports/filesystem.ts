@@ -29,6 +29,3 @@ export interface FileSystem {
   /** Immediate child entries (basenames + no-follow type). Throws on a missing path or a file. */
   readdir(path: string): DirEntry[];
 }
-
-export { InMemoryFileSystem } from "./in-memory-filesystem.js";
-export { NodeFileSystem } from "./node-filesystem.js";

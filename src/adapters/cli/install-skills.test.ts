@@ -1,6 +1,6 @@
 import * as nodePath from "node:path";
 import { describe, expect, it } from "vitest";
-import { InMemoryFileSystem } from "../../ports/filesystem.js";
+import { InMemoryFileSystem } from "../../ports/in-memory-filesystem.js";
 import { type InstallSkillsContext, runInstallSkills } from "./install-skills.js";
 
 const PKG_ROOT = "/pkg";

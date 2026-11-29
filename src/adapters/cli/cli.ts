@@ -4,7 +4,7 @@ import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command, type CommanderError } from "commander";
 import { runDaemon, runStop } from "../../daemon/daemon.js";
-import { NodeFileSystem } from "../../ports/filesystem.js";
+import { NodeFileSystem } from "../../ports/node-filesystem.js";
 import { runInstallSkills } from "./install-skills.js";
 import { registerOperationSubcommands } from "./operations.js";
 
