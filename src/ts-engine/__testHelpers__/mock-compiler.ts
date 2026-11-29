@@ -37,7 +37,6 @@ export function makeMockCompiler(overrides: Partial<Engine> = {}): Engine {
       truncated: false,
     }),
     refreshFile: vi.fn(),
-    refreshWrittenFile: vi.fn(),
     ...overrides,
   };
 }

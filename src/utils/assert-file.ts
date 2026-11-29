@@ -3,8 +3,6 @@ import { EngineError } from "../domain/errors.js";
 import type { FileSystem } from "../ports/filesystem.js";
 import { TS_EXTENSIONS } from "./extensions.js";
 
-const UNSUPPORTED_EXTENSION = ".vue";
-
 /**
  * Resolve `filePath` to an absolute path and assert it exists.
  * Throws FILE_NOT_FOUND if the file is missing.
@@ -27,7 +25,7 @@ export function assertFileExists(filePath: string, fs: FileSystem): string {
  * handles.
  */
 export function assertSupportedSourceFile(filePath: string): void {
-  if (path.extname(filePath).toLowerCase() !== UNSUPPORTED_EXTENSION) return;
+  if (TS_EXTENSIONS.has(path.extname(filePath).toLowerCase())) return;
   throw new EngineError(
     `Not a supported source file: ${filePath} — weaver handles ${[...TS_EXTENSIONS].join(", ")}`,
     "NOT_SUPPORTED",

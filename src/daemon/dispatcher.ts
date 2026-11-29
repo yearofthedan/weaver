@@ -47,25 +47,10 @@ export { shouldSuppressSelfWrite } from "./self-write-state.js";
 
 // ─── Operation descriptor table ───────────────────────────────────────────
 
+type PathParamRole = "source" | "destination" | "opaque" | "tsconfig";
+
 interface OperationDescriptor {
-  /** Param keys that hold file paths requiring workspace validation. */
-  pathParams: string[];
-  /**
-   * Name of a param that, when present, names a tsconfig directly rather than a file to
-   * discover one from — engine selection must consult it as-is instead of walking up from
-   * `pathParams[0]`. Only `getTypeErrors`'s `tsconfig` needs this today; it also must exist
-   * (and not be a directory) before it's handed to engine selection, since that's a raw
-   * filesystem read rather than a discovery walk that tolerates a miss.
-   */
-  tsConfigParam?: string;
-  /**
-   * Param keys naming files weaver can analyse that must already exist: existence and
-   * extension are both asserted before the operation runs, so a `.vue` path never reaches a
-   * compiler and a missing one still answers FILE_NOT_FOUND.
-   */
-  sourceFileParams?: string[];
-  /** Param keys naming a file weaver analyses that need not exist yet (a move destination): extension only. */
-  targetFileParams?: string[];
+  pathParams: ReadonlyArray<readonly [string, PathParamRole]>;
   /** Zod schema used to validate incoming params at the socket boundary. */
   schema: {
     safeParse(
@@ -84,8 +69,7 @@ interface OperationDescriptor {
 
 const OPERATIONS: Record<string, OperationDescriptor> = {
   rename: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: RenameArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { file, line, col, newName } = params as {
@@ -101,9 +85,10 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   moveFile: {
-    pathParams: ["oldPath", "newPath"],
-    sourceFileParams: ["oldPath"],
-    targetFileParams: ["newPath"],
+    pathParams: [
+      ["oldPath", "source"],
+      ["newPath", "destination"],
+    ],
     schema: MoveArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { oldPath, newPath } = params as { oldPath: string; newPath: string };
@@ -114,7 +99,10 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   moveDirectory: {
-    pathParams: ["oldPath", "newPath"],
+    pathParams: [
+      ["oldPath", "opaque"],
+      ["newPath", "opaque"],
+    ],
     schema: MoveDirectoryArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { oldPath, newPath } = params as { oldPath: string; newPath: string };
@@ -125,9 +113,10 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   moveSymbol: {
-    pathParams: ["sourceFile", "destFile"],
-    sourceFileParams: ["sourceFile"],
-    targetFileParams: ["destFile"],
+    pathParams: [
+      ["sourceFile", "source"],
+      ["destFile", "destination"],
+    ],
     schema: MoveSymbolArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { sourceFile, symbolName, destFile, force } = params as {
@@ -144,8 +133,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   extractFunction: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: ExtractFunctionArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { file, startLine, startCol, endLine, endCol, functionName } = params as {
@@ -172,8 +160,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   setExport: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: SetExportArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { file, symbolName, exported } = params as {
@@ -188,8 +175,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   findImporters: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: FindImportersArgsSchema,
     async invoke(getEngine, params) {
       const { file } = params as { file: string };
@@ -199,8 +185,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   findReferences: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: FindReferencesArgsSchema,
     async invoke(getEngine, params) {
       const { file, line, col } = params as { file: string; line: number; col: number };
@@ -210,8 +195,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   getDefinition: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: GetDefinitionArgsSchema,
     async invoke(getEngine, params) {
       const { file, line, col } = params as { file: string; line: number; col: number };
@@ -221,9 +205,10 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   getTypeErrors: {
-    pathParams: ["file", "tsconfig"],
-    sourceFileParams: ["file"],
-    tsConfigParam: "tsconfig",
+    pathParams: [
+      ["file", "source"],
+      ["tsconfig", "tsconfig"],
+    ],
     schema: GetTypeErrorsArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { file, tsconfig } = params as { file?: string; tsconfig?: string };
@@ -250,8 +235,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   deleteFile: {
-    pathParams: ["file"],
-    sourceFileParams: ["file"],
+    pathParams: [["file", "source"]],
     schema: DeleteFileArgsSchema,
     async invoke(getEngine, params, workspace) {
       const { file } = params as { file: string };
@@ -263,7 +247,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   replaceText: {
-    pathParams: ["edits[].file"],
+    pathParams: [["edits[].file", "opaque"]],
     schema: ReplaceTextArgsSchema,
     async invoke(_getEngine, params, workspace) {
       const { pattern, replacement, glob, excludeGlob, edits } = params as {
@@ -290,7 +274,7 @@ export const OPERATION_NAMES: string[] = Object.keys(OPERATIONS);
 
 /** The param keys a method declares as file paths; empty for methods with none. */
 export function pathParamsFor(method: string): string[] {
-  return OPERATIONS[method]?.pathParams ?? [];
+  return OPERATIONS[method]?.pathParams.map(([key]) => key) ?? [];
 }
 
 // ─── Response types ────────────────────────────────────────────────────────
@@ -372,7 +356,7 @@ export async function dispatchRequest(
     }
 
     const scope = new WorkspaceScope(workspace, defaultFs);
-    for (const declaration of descriptor.pathParams) {
+    for (const [declaration] of descriptor.pathParams) {
       // A declaration names one path, or one per element of an array (`edits[].file`). Every
       // current caller supplies every pathParam it declares, except getTypeErrors's
       // `file`/`tsconfig` — both optional, and mutually exclusive with each other, so either
@@ -399,20 +383,18 @@ export async function dispatchRequest(
       }
     }
 
-    for (const key of descriptor.sourceFileParams ?? []) {
-      const value = req.params[key];
-      if (typeof value !== "string") continue;
-      assertFileExists(value, scope.fs);
-      assertSupportedSourceFile(value);
-    }
-    for (const key of descriptor.targetFileParams ?? []) {
-      const value = req.params[key];
-      if (typeof value === "string") assertSupportedSourceFile(value);
+    for (const [declaration, role] of descriptor.pathParams) {
+      if (role === "opaque" || role === "tsconfig") continue;
+      for (const value of declaredPathValues(req.params, declaration)) {
+        if (role === "source") assertFileExists(value, scope.fs);
+        assertSupportedSourceFile(value);
+      }
     }
 
+    const tsConfigDeclaration = descriptor.pathParams.find(([, role]) => role === "tsconfig")?.[0];
     const explicitTsConfig =
-      descriptor.tsConfigParam && typeof req.params[descriptor.tsConfigParam] === "string"
-        ? (req.params[descriptor.tsConfigParam] as string)
+      tsConfigDeclaration && typeof req.params[tsConfigDeclaration] === "string"
+        ? (req.params[tsConfigDeclaration] as string)
         : undefined;
 
     if (explicitTsConfig !== undefined) {
@@ -421,11 +403,7 @@ export async function dispatchRequest(
       // directory tsconfig comes back as FILE_NOT_FOUND rather than whatever
       // ts-morph/TypeScript does when handed a path that isn't a file.
       if (!defaultFs.exists(explicitTsConfig) || defaultFs.stat(explicitTsConfig).isDirectory()) {
-        return {
-          status: "error" as const,
-          error: "FILE_NOT_FOUND",
-          message: `tsconfig not found: ${explicitTsConfig}`,
-        };
+        throw new EngineError(`tsconfig not found: ${explicitTsConfig}`, "FILE_NOT_FOUND");
       }
     }
 

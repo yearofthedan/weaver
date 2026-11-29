@@ -78,8 +78,3 @@ export function declaredPathValues(params: Record<string, unknown>, declaration:
   }
   return values;
 }
-
-/** Whether a declaration names a top-level key (`"file"`) rather than an array element. */
-export function isTopLevelPathParam(declaration: string): boolean {
-  return parsePathParam(declaration).container === null;
-}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EngineError } from "../domain/errors.js";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
 import { assertFileExists, assertSupportedSourceFile } from "./assert-file.js";
+import { TS_EXTENSIONS } from "./extensions.js";
 
 describe("assertFileExists", () => {
   it("returns the resolved absolute path for an existing file", () => {
@@ -45,7 +46,7 @@ describe("assertFileExists", () => {
 });
 
 describe("assertSupportedSourceFile", () => {
-  it.each([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx"])("accepts %s", (ext) => {
+  it.each([...TS_EXTENSIONS])("accepts %s", (ext) => {
     expect(() => assertSupportedSourceFile(`/ws/src/file${ext}`)).not.toThrow();
   });
 
@@ -69,7 +70,9 @@ describe("assertSupportedSourceFile", () => {
     expect(() => assertSupportedSourceFile("/ws/src/vue.ts")).not.toThrow();
   });
 
-  it("accepts a path with no extension", () => {
-    expect(() => assertSupportedSourceFile("/ws/src/Makefile")).not.toThrow();
+  it("rejects a path with no extension", () => {
+    expect(() => assertSupportedSourceFile("/ws/src/Makefile")).toThrow(
+      expect.objectContaining({ code: "NOT_SUPPORTED" }),
+    );
   });
 });

@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
+import { readTree } from "../__testHelpers__/scenarios/scenario-runner.js";
 import { dispatchRequest, pathParamsFor } from "./dispatcher.js";
 
 const APP_VUE = "src/App.vue";
@@ -62,16 +63,6 @@ function paramsWithVue(method: string, vueParam: string, dir: string): Record<st
   return params;
 }
 
-function snapshot(root: string): Record<string, string> {
-  const tree: Record<string, string> = {};
-  for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const abs = path.join(entry.parentPath, entry.name);
-    tree[path.relative(root, abs)] = fs.readFileSync(abs, "utf8");
-  }
-  return tree;
-}
-
 describe("compiler-backed commands reject a .vue path", () => {
   for (const method of Object.keys(EXTRA_PARAMS)) {
     for (const param of analysableParams(method)) {
@@ -83,7 +74,7 @@ describe("compiler-backed commands reject a .vue path", () => {
           [UTILS_TS]: UTILS_CONTENT,
           [APP_VUE]: APP_VUE_CONTENT,
         });
-        const before = snapshot(dir);
+        const before = readTree(dir);
         const vuePath = path.join(dir, DESTINATION_PARAMS.has(param) ? "src/Target.vue" : APP_VUE);
 
         const result = await dispatchRequest(
@@ -97,7 +88,7 @@ describe("compiler-backed commands reject a .vue path", () => {
           message: expect.stringContaining(vuePath),
         });
         expect(result).not.toHaveProperty("stack");
-        expect(snapshot(dir)).toEqual(before);
+        expect(readTree(dir)).toEqual(before);
       });
     }
   }
