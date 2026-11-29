@@ -10,7 +10,7 @@ import { evictAllDiagnosticParses, invalidateAll, invalidateFile } from "./engin
 import { startIdleTimer } from "./idle-eviction.js";
 import type { DaemonHost } from "./lifecycle.js";
 import { runLifecycle } from "./lifecycle.js";
-import type { DaemonLogger } from "./logger.js";
+import type { DaemonLogger, LogEntry } from "./logger.js";
 import { createLogger } from "./logger.js";
 import { ensureCacheDir, lockfilePath, socketPath } from "./paths.js";
 import { shouldSuppressSelfWrite } from "./self-write-state.js";
@@ -350,32 +350,39 @@ async function handleSocketRequest(
   socket.write(serialiseResponse(response));
 
   if (logger && method !== "ping") {
-    const durationMs = Date.now() - start;
-    const res = response as Record<string, unknown>;
-    const status =
-      typeof res.status === "string" ? (res.status as "success" | "warn" | "error") : "error";
-    const entry: import("./logger.js").LogEntry = {
-      ts: new Date().toISOString(),
-      method,
-      durationMs,
-      status,
-    };
-
-    if (status === "error") {
-      if (typeof res.error === "string") entry.error = res.error;
-      if (typeof res.message === "string") entry.message = res.message;
-      if (typeof res.stack === "string") entry.stack = res.stack;
-    }
-
-    if (status !== "error" && WRITE_METHODS.has(method)) {
-      const modified = res.filesModified;
-      if (Array.isArray(modified)) {
-        entry.filesModified = modified.length;
-      } else if (typeof modified === "number") {
-        entry.filesModified = modified;
-      }
-    }
-
-    logger.log(entry);
+    logger.log(buildLogEntry(method, Date.now() - start, response));
   }
+}
+
+function buildLogEntry(
+  method: string,
+  durationMs: number,
+  response: DispatchResponse | { status: "success"; buildId: number },
+): LogEntry {
+  const res = response as Record<string, unknown>;
+  const status =
+    typeof res.status === "string" ? (res.status as "success" | "warn" | "error") : "error";
+  const entry: LogEntry = {
+    ts: new Date().toISOString(),
+    method,
+    durationMs,
+    status,
+  };
+
+  if (status === "error") {
+    if (typeof res.error === "string") entry.error = res.error;
+    if (typeof res.message === "string") entry.message = res.message;
+    if (typeof res.stack === "string") entry.stack = res.stack;
+  }
+
+  if (status !== "error" && WRITE_METHODS.has(method)) {
+    const modified = res.filesModified;
+    if (Array.isArray(modified)) {
+      entry.filesModified = modified.length;
+    } else if (typeof modified === "number") {
+      entry.filesModified = modified;
+    }
+  }
+
+  return entry;
 }
