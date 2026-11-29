@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { dispatchRequest } from "./dispatcher.js";
+import { dispatchRequest, pathParamsFor } from "./dispatcher.js";
 
 const mockMoveFile = vi.hoisted(() =>
   vi.fn<typeof import("../operations/moveFile.js")["moveFile"]>(),
@@ -528,5 +528,11 @@ describe("idle activity signal", () => {
 
     expect(result.status).toBe("error");
     expect(activity).toHaveBeenCalledOnce();
+  });
+});
+
+describe("pathParamsFor", () => {
+  it("returns no paths for a method that is not an operation", () => {
+    expect(pathParamsFor("noSuchMethod")).toEqual([]);
   });
 });
