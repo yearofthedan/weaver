@@ -325,6 +325,51 @@ function toDispatchError(err: unknown, method: string, workspace: string): Dispa
   return { status: "error", error: "INTERNAL_ERROR", message: String(err) };
 }
 
+function validatePathParams(
+  descriptor: OperationDescriptor,
+  params: Record<string, unknown>,
+  workspace: string,
+): DispatchError | null {
+  const scope = new WorkspaceScope(workspace, defaultFs);
+
+  for (const [declaration] of descriptor.pathParams) {
+    for (const value of declaredPathValues(params, declaration)) {
+      const pathResult = validateFilePath(value);
+      if (!pathResult.ok) {
+        return {
+          status: "error",
+          error: "INVALID_PATH",
+          message:
+            pathResult.reason === "CONTROL_CHARS"
+              ? `path contains control characters: ${declaration}`
+              : `path contains URI fragment or query character: ${declaration}`,
+        };
+      }
+      if (!scope.contains(value)) {
+        return {
+          status: "error",
+          error: "WORKSPACE_VIOLATION",
+          message: `${declaration} is outside the workspace: ${value}`,
+        };
+      }
+    }
+  }
+
+  for (const [declaration, role] of descriptor.pathParams) {
+    if (role === "opaque") continue;
+    for (const value of declaredPathValues(params, declaration)) {
+      if (role === "tsconfig") {
+        assertTsConfigFile(value, scope.fs);
+        continue;
+      }
+      if (role === "source") assertFileExists(value, scope.fs);
+      assertSupportedSourceFile(value);
+    }
+  }
+
+  return null;
+}
+
 // ─── Dispatcher ────────────────────────────────────────────────────────────
 
 export async function dispatchRequest(
@@ -357,41 +402,8 @@ export async function dispatchRequest(
       return { status: "error" as const, error: "VALIDATION_ERROR", message };
     }
 
-    const scope = new WorkspaceScope(workspace, defaultFs);
-    for (const [declaration] of descriptor.pathParams) {
-      for (const value of declaredPathValues(req.params, declaration)) {
-        const pathResult = validateFilePath(value);
-        if (!pathResult.ok) {
-          return {
-            status: "error" as const,
-            error: "INVALID_PATH",
-            message:
-              pathResult.reason === "CONTROL_CHARS"
-                ? `path contains control characters: ${declaration}`
-                : `path contains URI fragment or query character: ${declaration}`,
-          };
-        }
-        if (!scope.contains(value)) {
-          return {
-            status: "error" as const,
-            error: "WORKSPACE_VIOLATION",
-            message: `${declaration} is outside the workspace: ${value}`,
-          };
-        }
-      }
-    }
-
-    for (const [declaration, role] of descriptor.pathParams) {
-      if (role === "opaque") continue;
-      for (const value of declaredPathValues(req.params, declaration)) {
-        if (role === "tsconfig") {
-          assertTsConfigFile(value, scope.fs);
-          continue;
-        }
-        if (role === "source") assertFileExists(value, scope.fs);
-        assertSupportedSourceFile(value);
-      }
-    }
+    const pathError = validatePathParams(descriptor, req.params, workspace);
+    if (pathError) return pathError;
 
     const result = (await descriptor.invoke(
       () => getProjectEngine(workspace),
