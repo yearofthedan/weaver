@@ -32,7 +32,7 @@ weaver find-references '{"file": "src/utils.ts", "line": 5, "col": 10}'
   "status": "success",
   "references": [
     { "file": "/repo/src/utils.ts", "line": 5, "col": 10 },
-    { "file": "/repo/src/App.vue", "line": 12, "col": 3 }
+    { "file": "/repo/src/api.ts", "line": 12, "col": 3 }
   ],
   "message": "Found 2 references"
 }

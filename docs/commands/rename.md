@@ -1,6 +1,6 @@
 # rename
 
-Scope-aware symbol rename across the project. Updates imports, call sites, type annotations, and Vue SFC bindings using the compiler's reference graph — only references that bind to the same symbol are touched.
+Scope-aware symbol rename across the project. Updates imports, call sites, and type annotations using the compiler's reference graph — only references that bind to the same symbol are touched.
 
 ## When to use
 
@@ -55,7 +55,7 @@ See [response format](../reference/response-format.md) for `status`, `typeErrors
 
 ## Examples
 
-Rename a function across `.ts` and `.vue` files:
+Rename a function across the project:
 
 ```bash
 weaver rename '{"file": "/repo/src/math.ts", "line": 8, "col": 17, "newName": "add"}'
@@ -66,6 +66,5 @@ weaver rename '{"file": "/repo/src/math.ts", "line": 8, "col": 17, "newName": "a
 - The symbol must be at a renameable position. Built-in identifiers, string literals, and template expressions are not renameable.
 - Does not detect naming collisions with existing symbols in scope.
 - `.js`/`.jsx` files are updated only when included in the project graph (`tsconfig allowJs`).
-- Cross-type tracking (a `.ts` rename updating `.vue` references) requires the Vue engine — both files must be in the same Volar project.
 
 → Internals: [docs/internals/rename.md](../internals/rename.md)

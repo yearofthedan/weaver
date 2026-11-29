@@ -12,15 +12,15 @@
 ### Strategy
 
 - **Unit tests** — primary coverage at the engine layer. Each engine operation (rename, move) is tested in isolation against known inputs and expected outputs.
-- **Integration tests** — run against realistic fixture projects that mirror real-world TS/Vue structures. Fixtures should include cross-file dependencies, shared utilities, composables, and Vue components importing TypeScript modules.
+- **Integration tests** — run against realistic fixture projects that mirror real-world TypeScript structures. Fixtures should include cross-file dependencies, shared utilities, and modules importing across directory boundaries.
 - **Scenario tests** — declarative YAML cases in `src/operations/<operation>.scenarios.yaml`, run through the daemon dispatcher by a shared runner. Each case names a fixture, a sequence of calls, and two contracts: the exact response a consumer receives, and the complete set of file effects. Any file changed without being named fails the case, so the assertion cannot be narrowed to the part the author happened to think of — which is the mistake a `toContain` invites. Prefer a scenario for an operation's observable behaviour; see [`.claude/skills/scenario-tests`](../.claude/skills/scenario-tests/SKILL.md) for when a focused test is still the right layer.
 
 ### Fixtures
 
 Fixtures should be minimal but realistic — a small app with enough complexity to exercise edge cases:
 - Shared TypeScript utilities imported by multiple files
-- Vue components with `<script setup>` importing from `.ts` files
-- Composables used across multiple Vue components
+- Modules importing across directory boundaries
+- Shared helpers used from several entry points
 - Barrel files and re-exports
 
 ### Eval suite
@@ -40,7 +40,7 @@ The pure parts of the harness (command matching, prompt assembly, the case-table
 ### What must be covered
 
 - All engine operations covered by unit tests
-- Cross-boundary scenarios (`.ts` ↔ `.vue`) covered by integration tests
+- Cross-module scenarios (imports rewritten across directories) covered by integration tests
 - Error paths (symbol not found, file not found, invalid path) explicitly tested
 
 ### Reading coverage numbers

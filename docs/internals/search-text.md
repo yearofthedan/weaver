@@ -16,7 +16,7 @@ tool call
   │   │     apply glob filter, then excludeGlob filter
   │   │     skip sensitive files via isSensitiveFile(), then skip binary files (null-byte check on first 512 bytes)
   │   └─ per-file: split into lines, apply regex per line, collect matches + optional surroundingText
-  ▼ result { ok, matches[], truncated }
+  ▼ result { status, matches[], truncated }
 ```
 
 ## Technical decisions

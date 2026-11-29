@@ -1,11 +1,11 @@
 ---
 name: weaver-refactor
-description: Rename, move, or restructure a symbol or file across the codebase — rename a symbol everywhere, move a file/directory/export, delete a file with importers, extract a function, add or remove an export. If you don't have the symbol's line/col, it locates it for you first. Rewrites every import, re-export, and reference that mv, rm, sed, or manual edits miss — including across Vue SFCs.
+description: Rename, move, or restructure a symbol or file across the codebase — rename a symbol everywhere, move a file/directory/export, delete a file with importers, extract a function, add or remove an export. If you don't have the symbol's line/col, it locates it for you first. Rewrites every import, re-export, and reference that mv, rm, sed, or manual edits miss.
 ---
 
 # Refactor Across Files
 
-**STOP.** If you're about to `mv` a file, `rm` a file that has importers, rename a symbol used in other files, or extract a function by hand — use these commands instead. They rewrite every import, re-export, and barrel-file reference — including across Vue SFCs — that grep, sed, and Edit miss.
+**STOP.** If you're about to `mv` a file, `rm` a file that has importers, rename a symbol used in other files, or extract a function by hand — use these commands instead. They rewrite every import, re-export, and barrel-file reference that grep, sed, and Edit miss.
 
 ## Running weaver
 
@@ -39,7 +39,7 @@ Run the command in the middle — never the shell tool in the "Never" column, ev
 | Rename a symbol everywhere it's used | `rename` | `sed` / manual edits |
 | Move a file and rewrite every importer | `move-file` | `mv` |
 | Move a whole directory and rewrite nested imports | `move-directory` | `mkdir` + `mv` |
-| Move an export to a different file (incl. across `.vue`) | `move-symbol` | cut/paste + fix imports |
+| Move an export to a different file | `move-symbol` | cut/paste + fix imports |
 | Delete a file and clean up everything that imported it | `delete-file` | `rm` |
 | Pull a block of code into its own function | `extract-function` | manual cut/paste |
 | Add or remove `export` on a declaration | `set-export` | `sed` / manual edits |
@@ -78,8 +78,6 @@ Moves the declaration and updates every importer. `destFile` is created automati
 
 Only top-level exported declarations (`export function`, `export const`, `export class`, …) — not class methods, and not re-exports via `export { }`. If `destFile` already exports a symbol with the same name, the call returns `SYMBOL_EXISTS`; pass `"force": true` to replace the destination's declaration with the source version and rewrite importers.
 
-Works for symbols declared in a `.vue` SFC's `<script setup>` block as well: pass the `.vue` file as `sourceFile`. The destination can be `.ts` (extract to a shared module) or `.vue` (move into another component's `<script setup>`). Transitive imports used by the moved symbol are not copied — `typeErrors` in the destination will tell you what to add.
-
 ## Delete a file
 
 ```bash
@@ -110,8 +108,6 @@ One call covers every declaration form — `function`, `const`, `class`, `interf
 
 A declaration already in the requested state returns `filesModified: []` with no `typeErrors` fields — a success, not an error, which is what distinguishes it from `SYMBOL_NOT_FOUND` on a retry.
 
-`.vue` targets return `NOT_SUPPORTED`, since a top-level `export` is not valid inside an SFC script block. `.ts` files in a Vue project are fully supported, and `.vue` files importing the symbol are counted when un-exporting.
-
 ## Response fields
 
 All write operations return:
@@ -132,5 +128,5 @@ Pass `"checkTypeErrors": false` when batching changes to check errors once at th
 - **`SYMBOL_NOT_FOUND`** / **`FILE_NOT_FOUND`** — check coordinates or path
 - **`SYMBOL_EXISTS`** — `move-symbol` destination already exports that name; pass `"force": true` to replace it
 - **`SYMBOL_IN_USE`** — `set-export` was asked to un-export a symbol other files still reference; the message names them
-- **`NOT_SUPPORTED`** — operation doesn't support this target (e.g. `extract-function` on a `.vue` file without a `<script setup>` block)
+- **`NOT_SUPPORTED`** — operation doesn't support this target (e.g. a source path whose extension weaver does not handle, `move-symbol` on a re-export)
 - **`WORKSPACE_VIOLATION`** — path is outside the workspace

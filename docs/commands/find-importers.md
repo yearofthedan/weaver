@@ -1,6 +1,6 @@
 # find-importers
 
-Every file that imports a given file. Uses the compiler's project graph rather than text matching — sees through path aliases, barrel re-exports, extensionless imports, and Vue SFCs.
+Every file that imports a given file. Uses the compiler's project graph rather than text matching — sees through path aliases, barrel re-exports, and extensionless imports.
 
 Read-only.
 
@@ -33,7 +33,7 @@ No `line`/`col` — the file itself is the target.
   "fileName": "utils.ts",
   "references": [
     { "file": "/repo/src/main.ts", "line": 1, "col": 10, "length": 9 },
-    { "file": "/repo/src/App.vue", "line": 2, "col": 9, "length": 9 }
+    { "file": "/repo/src/other.ts", "line": 2, "col": 9, "length": 9 }
   ]
 }
 ```
@@ -52,7 +52,7 @@ No `line`/`col` — the file itself is the target.
 ## Examples
 
 ```bash
-weaver find-importers '{"file": "/repo/src/Button.vue"}'
+weaver find-importers '{"file": "/repo/src/utils.ts"}'
 ```
 
 ## Limitations

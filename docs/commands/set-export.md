@@ -51,7 +51,7 @@ See [response format](../reference/response-format.md).
 
 `SYMBOL_IN_USE` means `exported: false` was asked for while other files reference the symbol. The message names them, capped at 10 with the true total. Remove those references first, then retry.
 
-`NOT_SUPPORTED` covers: a `.vue` target file; a name that resolves only through a re-export (`export { foo } from "./other"`); a declaration exported only by a trailing `export { foo }` statement; a default export; a name shared by several top-level declarations, such as function overloads; and a name that is one declarator of a multi-declarator statement (`const a = 1, foo = 2`).
+`NOT_SUPPORTED` covers: a name that resolves only through a re-export (`export { foo } from "./other"`); a declaration exported only by a trailing `export { foo }` statement; a default export; a name shared by several top-level declarations, such as function overloads; and a name that is one declarator of a multi-declarator statement (`const a = 1, foo = 2`).
 
 ## Examples
 
@@ -81,8 +81,7 @@ Refused, because two files still import it:
 
 - Supported declaration forms are `function`, `const`/`let`/`var`, `class`, `interface`, and `type`. An `enum` name reports `SYMBOL_NOT_FOUND`.
 - Top-level declarations only. Function-locals, class members, and namespace members are invisible and report `SYMBOL_NOT_FOUND`.
-- `.vue` targets return `NOT_SUPPORTED` — a top-level `export` is not valid inside an SFC script block. `.ts` files in a Vue project are fully supported, including detection of `.vue` files that import the symbol.
-- A `.vue` script that reaches the symbol through a namespace import (`import * as u from "./utils"` then `u.pad()`) is **not** detected, so un-exporting will not be refused for it. Named imports and named re-exports from `.vue` scripts are detected. TypeScript files are covered for all three.
+- A file that reaches the symbol through a namespace import (`import * as u from "./utils"` then `u.pad()`) is detected, because the language service resolves the property access.
 - References inside the declaring file never block removal; an unused named import in another file does.
 - Removing an export does not remove now-dead imports elsewhere — that is what the refusal exists to prevent.
 

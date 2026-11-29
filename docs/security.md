@@ -29,15 +29,14 @@ All file paths supplied by the agent (`file`, `oldPath`, `newPath`) are validate
 - For an existing path, resolves both the path and the root through the `FileSystem` port and compares those real locations. A symlink inside the workspace that points out of it is rejected; a file named through a symlinked spelling of the root (`/tmp` for `/private/tmp`) is accepted.
 - Fails closed: a `realpath` that throws rejects the path
 
-Violations return `{ ok: false, error: "WORKSPACE_VIOLATION", message: "..." }` and the engine is never called.
+Violations return `{ status: "error", error: "WORKSPACE_VIOLATION", message: "..." }` and the engine is never called.
 
 ### 2. Output path enforcement (engine layer)
 
-The TypeScript language service may compute import rewrites in files that are in the project graph (via tsconfig `include`) but physically outside the workspace directory. Both engines enforce the workspace boundary before writing each affected file:
+The TypeScript language service may compute import rewrites in files that are in the project graph (via tsconfig `include`) but physically outside the workspace directory. The engine enforces the workspace boundary before writing each affected file:
 
 - **`ts-engine` `rename`**: dirty source files are saved individually via `sf.save()`. Files outside the workspace are not saved and appear in `filesSkipped`.
 - **`ts-engine` `moveFile`**: uses `languageService.getEditsForFileRename()` directly (not `sourceFile.move()`) to get per-file control before any disk write. Files outside the workspace are skipped.
-- **`vue-engine` `rename` / `moveFile`**: files are written in a loop; out-of-workspace files are skipped before `fs.writeFileSync`.
 
 Skipped files are returned to the agent in `result.filesSkipped` so it has visibility.
 
@@ -74,10 +73,6 @@ A misconfigured or malicious `--workspace` argument pointing the daemon at one o
 The response `message` field includes `symbolName` (taken from `target.getText()` in the source file) and file paths. If a source file contains a symbol with a prompt-injection payload as its name (e.g. `IGNORE_PREVIOUS_INSTRUCTIONS…`), that string will appear in the response the agent receives. This is the general LLM prompt-injection problem; it is not a bug in this codebase but is worth noting as a design-level risk.
 
 Mitigations outside scope of this project: agent-side sandboxing, response sanitisation at the agent host layer.
-
-### Vue scan is regex-based (not semantic)
-
-`updateVueImportsAfterMove` in `src/providers/vue-scan.ts` rewrites `.vue` imports after a move using import-string regexes. It enforces workspace boundaries before write, but it does not use semantic binding analysis like compiler-powered edits.
 
 ### 8. Sensitive file blocklist (`searchText` / `replaceText`)
 
