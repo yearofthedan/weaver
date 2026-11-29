@@ -1,8 +1,7 @@
 import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { TsMorphEngine } from "../ts-engine/engine.js";
-import { dispatchRequest, makeRegistry } from "./dispatcher.js";
+import { dispatchRequest } from "./dispatcher.js";
 
 const mockMoveFile = vi.hoisted(() =>
   vi.fn<typeof import("../operations/moveFile.js")["moveFile"]>(),
@@ -14,22 +13,6 @@ vi.mock("../operations/moveFile.js", async (importOriginal) => {
   return {
     moveFile: (...args: Parameters<typeof actual.moveFile>) => mockMoveFile(...args),
   };
-});
-
-describe("makeRegistry", () => {
-  it("returns an object with a projectEngine function", () => {
-    const registry = makeRegistry("/any/file.ts", "/any");
-    expect(typeof registry.projectEngine).toBe("function");
-  });
-
-  test("projectEngine resolves to a TsMorphEngine for a TS-only project", async ({
-    seedNamedFixture,
-  }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const registry = makeRegistry(path.join(dir, "src/utils.ts"), dir);
-    const engine = await registry.projectEngine();
-    expect(engine).toBeInstanceOf(TsMorphEngine);
-  }, 10_000);
 });
 
 describe("dispatchRequest param validation", () => {
@@ -181,9 +164,9 @@ describe("dispatchRequest per-operation dispatch", () => {
 
   // Kept deliberately alongside the operation-level cases in getTypeErrors.test.ts, which cover
   // the same guard. Those build the engine by hand, so they only pin the behaviour for as long as
-  // that construction stays right; this one goes through the registry and cannot drift. Dropping
+  // that construction stays right; this one goes through the dispatcher and cannot drift. Dropping
   // it because the branch looks covered puts the file back where the bug hid.
-  test("wires a project-wide getTypeErrors through the registry against a workspace holding an excluded JS file", async ({
+  test("wires a project-wide getTypeErrors through the dispatcher against a workspace holding an excluded JS file", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({

@@ -11,7 +11,7 @@ describe("buildWatcherCallbacks", () => {
 
   describe.each([
     ["a .ts file", "/workspace/src/utils.ts"],
-    ["a .vue file", "/workspace/src/App.vue"],
+    ["a .tsx file", "/workspace/src/App.tsx"],
   ])("for %s", (_label, filePath) => {
     describe("onFileChanged", () => {
       it("skips invalidateFile when the ledger marks the write as the daemon's own", () => {

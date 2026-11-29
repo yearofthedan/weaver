@@ -12,8 +12,8 @@ export const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".nuxt", ".out
 
 /**
  * Filesystem reads go through the injected `FileSystem` port so the operations
- * core is testable in memory. Adapters (`ts-engine/`, `plugins/vue/`) that
- * legitimately touch real disk rely on this production default.
+ * core is testable in memory. Adapters (`ts-engine/`) that legitimately touch
+ * real disk rely on this production default.
  */
 const defaultFs = new NodeFileSystem();
 

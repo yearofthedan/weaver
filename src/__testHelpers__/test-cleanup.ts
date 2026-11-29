@@ -1,5 +1,5 @@
 import { afterEach } from "vitest";
-import { invalidateAll } from "../daemon/language-plugin-registry.js";
+import { invalidateAll } from "../daemon/engine-provider.js";
 
 /**
  * Make the test process hermetic against an inherited git environment.

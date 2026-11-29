@@ -28,11 +28,6 @@ export const FIXTURES = {
     name: "multi-importer",
     desc: "One symbol (add) imported by two independent consumers (featureA, featureB)",
   },
-  vueProject: {
-    name: "vue-project",
-    desc: "Vue SFC + composable (useCounter) + cross-boundary test",
-  },
-  vueTsBoundary: { name: "vue-ts-boundary", desc: "Minimal Vue SFC importing a single TS utility" },
   moveDirTs: {
     name: "move-dir-ts",
     desc: "Nested utils/{a,b,nested/c} with sibling imports, no ESM extensions",
@@ -41,21 +36,9 @@ export const FIXTURES = {
     name: "move-dir-ts-esm",
     desc: "Same topology as moveDirTs but with .js ESM extensions and nodenext resolution",
   },
-  moveDirVue: {
-    name: "move-dir-vue",
-    desc: "Vue components (App, Button) importing sibling .ts and child .vue files",
-  },
   moveDirSubproject: {
     name: "move-dir-subproject",
     desc: "Subproject (pkg/) with own tsconfig, root tsconfig excludes it",
-  },
-  moveDirVueExternal: {
-    name: "move-dir-vue-external",
-    desc: "Vue project with components/ and composables/ dirs; .ts and .vue files import across boundaries for moveDirectory Volar tests",
-  },
-  vueErrors: {
-    name: "vue-errors",
-    desc: "Vue SFC with deliberate type errors in script setup (Broken.vue) and a clean SFC (Clean.vue) for getTypeErrors integration tests",
   },
 } as const satisfies Record<string, { name: string; desc: string }>;
 

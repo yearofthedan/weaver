@@ -75,7 +75,7 @@ export interface Engine {
    * Full moveSymbol workflow: performs AST surgery on in-project files via the
    * TypeScript language service, then scans all workspace files for any import
    * of `symbolName` from `sourceFile` that the language service missed
-   * (e.g. files outside `tsconfig.include`, Vue SFC script blocks).
+   * (e.g. files outside `tsconfig.include`).
    *
    * `sourceFile` must be an absolute path that exists. `destFile` is created
    * if it doesn't exist. All side effects are recorded into `scope`.
@@ -106,7 +106,7 @@ export interface Engine {
 
   /**
    * Full delete workflow: remove all import references to `targetFile` from
-   * TS/JS and Vue SFC files within the workspace, physically delete the file,
+   * TS/JS files within the workspace, physically delete the file,
    * and invalidate the project cache.
    *
    * `targetFile` must be an absolute path that has already been validated by
@@ -114,13 +114,6 @@ export interface Engine {
    * boundary enforcement and file write tracking.
    */
   deleteFile(targetFile: string, scope: WorkspaceScope): Promise<DeleteFileActionResult>;
-
-  /**
-   * Whether this engine can produce meaningful diagnostics for the given file extension
-   * (leading dot, e.g. ".vue"). Called by post-write diagnostics to decide which files
-   * in `filesModified` to query.
-   */
-  handlesFileExtension(ext: string): boolean;
 
   /**
    * Return type errors for a single file or the whole project.
@@ -170,7 +163,7 @@ export interface Engine {
    * Throws `SYMBOL_NOT_FOUND` when no top-level declaration carries the name,
    * `NOT_SUPPORTED` for declaration forms the keyword alone cannot express
    * (default exports, re-exports, `export { }` statements, overloads,
-   * multi-declarator statements, `.vue` targets), and `SYMBOL_IN_USE` when
+   * multi-declarator statements), and `SYMBOL_IN_USE` when
    * `exported` is false while other files still reference the symbol.
    *
    * Precondition: `file` must exist (validated by the operation layer).
@@ -187,8 +180,7 @@ export interface Engine {
    * language service, substitute the caller-provided name for the compiler's
    * generated name, write the result, and return the function metadata.
    *
-   * `.vue` paths throw `NOT_SUPPORTED`. Precondition: `file` must exist
-   * (validated by the operation layer).
+   * Precondition: `file` must exist (validated by the operation layer).
    */
   extractFunction(
     file: string,
@@ -201,25 +193,6 @@ export interface Engine {
   ): Promise<ExtractFunctionResult>;
 }
 
-export interface LanguagePlugin {
-  /** Stable identifier, e.g. `"vue-volar"`. Unique among registered plugins. */
-  id: string;
-  /** Project-level detection. Receives the resolved tsconfig path. */
-  supportsProject(tsconfigPath: string): boolean;
-  /**
-   * Lazy factory — called once per plugin lifetime, result cached by the registry.
-   * Receives the TsMorphEngine so the plugin can delegate TS operations to it.
-   */
-  createEngine(
-    tsEngine: import("./engine.js").TsMorphEngine,
-    workspaceRoot?: string,
-  ): Promise<Engine>;
-  /** Selective cache refresh (watcher `change` events). */
-  invalidateFile?(filePath: string): void;
-  /** Full cache drop (watcher `add`/`unlink` events). */
-  invalidateAll?(): void;
-}
-
 export interface DeleteFileActionResult {
   importRefsRemoved: number;
 }
@@ -227,9 +200,4 @@ export interface DeleteFileActionResult {
 export interface MoveFileActionResult {
   oldPath: string;
   newPath: string;
-}
-
-export interface EngineRegistry {
-  /** Returns the project engine — Vue plugin if detected, TsMorphEngine otherwise. */
-  projectEngine(): Promise<Engine>;
 }

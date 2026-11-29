@@ -37,7 +37,7 @@ describe("walkFiles", () => {
     it("returns files matching extensions", () => {
       write("a.ts");
       write("b.tsx");
-      write("c.vue");
+      write("c.md");
       write("d.js"); // not requested
 
       const result = walkFiles(tmpDir, [".ts", ".tsx"]);
@@ -66,13 +66,13 @@ describe("walkFiles", () => {
       expect(walkFiles(tmpDir, [".ts"])).toHaveLength(1);
     });
 
-    it("returns .vue files when requested", () => {
-      write("src/Comp.vue");
+    it("returns .md files when requested", () => {
+      write("src/Comp.md");
       write("src/utils.ts");
 
-      const result = walkFiles(tmpDir, [".vue"]);
+      const result = walkFiles(tmpDir, [".md"]);
       expect(result).toHaveLength(1);
-      expect(path.basename(result[0])).toBe("Comp.vue");
+      expect(path.basename(result[0])).toBe("Comp.md");
     });
 
     it("returns empty array when no matching files", () => {
@@ -175,13 +175,13 @@ describe("walkFiles", () => {
       // extSet.has(path.extname(line)) must exclude non-requested extensions.
       initGit();
       write("src/a.ts");
-      write("src/b.vue"); // added to git but not requested
+      write("src/b.css"); // added to git but not requested
       execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
 
       const result = walkFiles(tmpDir, [".ts"]);
       const names = result.map((f) => path.basename(f));
       expect(names).toContain("a.ts");
-      expect(names).not.toContain("b.vue");
+      expect(names).not.toContain("b.css");
       expect(result).toHaveLength(1);
     });
 
@@ -254,13 +254,13 @@ describe("walkWorkspaceFiles", () => {
     it("filters by glob pattern", () => {
       write("src/a.ts");
       write("src/b.js");
-      write("src/c.vue");
+      write("src/c.css");
 
       const result = walkWorkspaceFiles(tmpDir, { glob: "**/*.ts" });
       const names = result.map((f) => path.basename(f));
       expect(names).toContain("a.ts");
       expect(names).not.toContain("b.js");
-      expect(names).not.toContain("c.vue");
+      expect(names).not.toContain("c.css");
     });
 
     it("skips SKIP_DIRS", () => {

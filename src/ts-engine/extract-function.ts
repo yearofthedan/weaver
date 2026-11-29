@@ -14,7 +14,6 @@ import type { ExtractFunctionResult } from "./types.js";
  * the auto-generated name is replaced in the edits before writing to disk.
  *
  * Precondition: `file` must exist (validated by the operation layer).
- * TS/TSX only — `.vue` paths are rejected by `VolarEngine` before reaching here.
  */
 export async function tsExtractFunction(
   engine: TsMorphEngine,

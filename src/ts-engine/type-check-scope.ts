@@ -67,8 +67,8 @@ function closeOverImports(roots: Iterable<string>, program: ts.Program): Set<str
  * build would type-check, taken before that caller's workspace walk widens
  * the project for cross-file operations like rename — what exactly the
  * snapshot holds is the caller's own contract (see `TsMorphEngine`'s
- * `ProjectEntry.seed` and `CachedService.seedFileNames`). That walk is not a
- * wider type check. `seedFiles` is `null` when there is no tsconfig — no
+ * `ProjectEntry.seed`). That walk is not a wider type check. `seedFiles` is
+ * `null` when there is no tsconfig — no
  * program to defer to, so `walkedFiles` is the only file set there is.
  */
 export function typeCheckedFiles(
@@ -130,15 +130,13 @@ function findOtherConfigs(
 
 /**
  * Describes how much of the caller's own code `checkedFiles` covers, for a project-wide
- * type check's `checked`/`unchecked` response fields. `walkedFiles` is each engine's full
- * workspace file set (the diagnostic program's own source files on the ts-morph side,
- * `CachedService.builtFileNames` on the Volar side), and `unchecked` is what it holds and
- * `checkedFiles` does not — the files a tsconfig-scoped check left out.
+ * type check's `checked`/`unchecked` response fields. `walkedFiles` is the diagnostic
+ * program's full workspace file set, and `unchecked` is what it holds and `checkedFiles`
+ * does not — the files a tsconfig-scoped check left out.
  *
  * The two sets are counted independently, so `checkedFiles` may hold a file the walk never
  * reached and `checked` counts it: `typeCheckedFiles` closes over the program, which reaches
- * whatever an included file imports. The Volar engine's out-of-seed SFCs arrive that way
- * (`docs/internals/get-type-errors.md`). What each caller owes is that every file it counts
+ * whatever an included file imports (`docs/internals/get-type-errors.md`). What each caller owes is that every file it counts
  * here is a file it diagnoses — a file reported as checked and never asked for diagnostics
  * answers `errorCount: 0` for a reason the caller cannot see.
  */
