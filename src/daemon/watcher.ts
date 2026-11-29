@@ -12,7 +12,10 @@ export interface WatcherCallbacks {
 }
 
 export interface WatcherHandle {
-  /** Resolves once chokidar's initial scan has finished, so callers need not guess with a delay. */
+  /**
+   * Resolves once chokidar's initial scan has finished. Awaiting it after `stop()` never
+   * settles, because closing the watcher drops the listener before `ready` can fire.
+   */
   ready: Promise<void>;
   stop: () => Promise<void>;
 }
@@ -69,7 +72,7 @@ export function startWatcher(
 
   // shortcut: executor form, the project targets lib ES2022 which has no Promise.withResolvers
   const ready = new Promise<void>((resolve) => {
-    watcher.on("ready", resolve);
+    watcher.once("ready", resolve);
   });
 
   return {
