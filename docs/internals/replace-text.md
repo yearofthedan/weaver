@@ -24,7 +24,7 @@ tool call
         apply edits; write changed files
   │
   ▼ dispatcher appends type errors for filesModified (unless checkTypeErrors: false)
-  ▼ result { ok, filesModified, filesSkipped, replacementCount, typeErrors }
+  ▼ result { status, filesModified, filesSkipped, replacementCount, typeErrors }
 ```
 
 ## Technical decisions
@@ -42,4 +42,4 @@ Position-only edits are brittle — if the file changed between `searchText` and
 Applying an edit shifts all byte offsets after it. Applying the last edit first keeps all earlier offsets valid for subsequent edits in the same file.
 
 **Why is `edits[].file` declared as a nested path param?**
-Path params live in one declaration per operation (`pathParams` in the dispatcher, mirrored in the CLI's `SUBCOMMANDS`), and every consumer reads that declaration: the CLI and the scenario runner resolve the paths it names, and the dispatcher validates them. `edits[].file` names a key inside an array, so the declaration carries that shape — `"edits[].file"` — and each element's `file` is resolved and validated like any other path. Engine discovery is the exception: it seeds from top-level rows only, which name a path on the request directly.
+Path params live in one declaration per operation (`pathParams` in the dispatcher, mirrored in the CLI's `SUBCOMMANDS`), and every consumer reads that declaration: the CLI and the scenario runner resolve the paths it names, and the dispatcher validates them. `edits[].file` names a key inside an array, so the declaration carries that shape — `"edits[].file"` — and each element's `file` is resolved and validated like any other path.

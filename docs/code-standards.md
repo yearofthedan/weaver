@@ -88,13 +88,13 @@ A large test file is usually a symptom — diagnose the cause before splitting. 
 
 1. **Push integration tests down.** If an integration test is large because it exercises lots of internal logic, extract that logic into units with their own tests. Keep the integration test narrow — it should verify the integration point, not re-test the units.
 2. **Decompose the source.** If a unit test is large because the unit under test is complex, the source itself probably needs decomposition. Split the source; tests follow naturally.
-3. **Extract shared fixtures and setup.** Repeated project scaffolding (`mkdirSync`, `writeFileSync`, tsconfig boilerplate) belongs in shared helpers. Co-locate in `tests/helpers/` or a `__helpers__` file next to the tests.
+3. **Extract shared fixtures and setup.** Repeated project scaffolding (`mkdirSync`, `writeFileSync`, tsconfig boilerplate) belongs in shared helpers. Co-locate in `src/__testHelpers__/` or a `__testHelpers__/` folder next to the tests.
 4. **Use parameterised tests.** When multiple cases test the same behaviour with different inputs, use `it.each` / `describe.each` rather than duplicating test bodies.
 5. **Split by feature area (last resort).** If the above steps aren't enough, split the file along feature boundaries. This is a last resort because it can obscure which tests cover which code paths.
 
 ### Colocate test helpers with their domain
 
-Test doubles belong near the concept they mock, not in a generic folder. `makeMockCompiler` mocks the `Compiler` interface — it belongs in `tests/compilers/__helpers__/`, not `tests/helpers/`. Use `__helpers__/` subfolders per domain area.
+Test doubles belong near the concept they mock, not in a generic folder. `makeMockCompiler` mocks the `Engine` interface — it belongs in `src/ts-engine/__testHelpers__/`, not a shared folder. Use a `__testHelpers__/` subfolder per domain area.
 
 ### Test layer must match code layer
 
