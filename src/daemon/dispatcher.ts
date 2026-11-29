@@ -47,8 +47,6 @@ import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.j
  */
 const defaultFs = getSharedFileSystem();
 
-export { shouldSuppressSelfWrite } from "./self-write-state.js";
-
 // ─── Operation descriptor table ───────────────────────────────────────────
 
 type PathParamRole = "source" | "destination" | "opaque" | "tsconfig";
