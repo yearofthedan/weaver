@@ -8,9 +8,6 @@ export const TS_EXTENSIONS: ReadonlySet<string> = new Set([
   ".jsx",
 ]);
 
-/** Source file extensions for a Vue project (superset of TS_EXTENSIONS). */
-export const VUE_EXTENSIONS: ReadonlySet<string> = new Set([...TS_EXTENSIONS, ".vue"]);
-
 /**
  * Extensions an engine can answer a type-error query for. `.js`/`.jsx` are
  * excluded because whether they are checkable depends on `allowJs`.

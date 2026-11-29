@@ -82,7 +82,7 @@ describe("moveSymbol operation (thin orchestrator)", () => {
       const source = path.join(dir, SOURCE_REL);
       const dest = path.join(dir, DEST_REL);
       const scope = new WorkspaceScope(dir, new NodeFileSystem());
-      const skippedFile = "/outside/workspace/file.vue";
+      const skippedFile = "/outside/workspace/file.ts";
       const engine = makeMockCompiler({
         moveSymbol: vi
           .fn()

@@ -188,120 +188,6 @@ describe("moveDirectory", () => {
     });
   });
 
-  describe("Vue import specifiers", () => {
-    test("physically moves .vue files to the destination when the directory moves", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.moveDirVue.name);
-      const compiler = new TsMorphEngine();
-
-      await moveDirectory(
-        compiler,
-        `${dir}/src/components`,
-        `${dir}/src/ui/widgets`,
-        makeScope(dir),
-      );
-
-      // .vue files must be physically present at the new path
-      expect(fileExists(dir, "src/ui/widgets/Button.vue")).toBe(true);
-      // Old location must be gone
-      expect(fileExists(dir, "src/components/Button.vue")).toBe(false);
-    });
-
-    test("preserves .vue extension in moved file content — no .vue.ts artifact introduced", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.moveDirVue.name);
-      const compiler = new TsMorphEngine();
-
-      await moveDirectory(
-        compiler,
-        `${dir}/src/components`,
-        `${dir}/src/ui/widgets`,
-        makeScope(dir),
-      );
-
-      // The moved Button.vue must not have been corrupted by ts-morph's virtual .vue.ts mapping
-      const buttonContent = readFile(dir, "src/ui/widgets/Button.vue");
-      expect(buttonContent).not.toContain(".vue.ts");
-      // Script content must be intact (defineProps is present in the original)
-      expect(buttonContent).toContain("defineProps");
-    });
-
-    test("preserves .vue extension in moved file content for moduleResolution bundler", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.moveDirVue.name);
-      // The fixture uses moduleResolution: bundler — verify no extension stripping occurs
-      const compiler = new TsMorphEngine();
-
-      await moveDirectory(
-        compiler,
-        `${dir}/src/components`,
-        `${dir}/src/ui/widgets`,
-        makeScope(dir),
-      );
-
-      const buttonContent = readFile(dir, "src/ui/widgets/Button.vue");
-      // The .vue extension must not be stripped from file contents
-      expect(buttonContent).not.toContain(".vue.ts");
-      expect(buttonContent).toContain("<template>");
-    });
-
-    test("preserves intra-directory .ts imports within the moved directory", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.moveDirVue.name);
-      const compiler = new TsMorphEngine();
-
-      await moveDirectory(
-        compiler,
-        `${dir}/src/components`,
-        `${dir}/src/ui/widgets`,
-        makeScope(dir),
-      );
-
-      // Button.vue's import of ./utils should stay ./utils (both files moved together)
-      const buttonContent = readFile(dir, "src/ui/widgets/Button.vue");
-      expect(buttonContent).toContain("./utils");
-      expect(buttonContent).not.toContain("components");
-    });
-
-    test("includes moved .vue files in filesMoved result", async ({ seedNamedFixture }) => {
-      const dir = await seedNamedFixture(FIXTURES.moveDirVue.name);
-      const compiler = new TsMorphEngine();
-
-      const result = await moveDirectory(
-        compiler,
-        `${dir}/src/components`,
-        `${dir}/src/ui/widgets`,
-        makeScope(dir),
-      );
-
-      // .vue files must appear in filesMoved even though the compiler doesn't track them
-      expect(result.filesMoved).toContain(`${dir}/src/ui/widgets/Button.vue`);
-    });
-
-    test("does not introduce .vue.ts artifacts in any file after move", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.moveDirVue.name);
-      // ts-morph uses virtual .vue.ts stubs internally — these must never leak to disk
-      const compiler = new TsMorphEngine();
-
-      await moveDirectory(
-        compiler,
-        `${dir}/src/components`,
-        `${dir}/src/ui/widgets`,
-        makeScope(dir),
-      );
-
-      // No .vue.ts file should exist anywhere in the fixture
-      expect(fileExists(dir, "src/ui/widgets/Button.vue.ts")).toBe(false);
-      expect(fileExists(dir, "src/components/Button.vue.ts")).toBe(false);
-    });
-  });
-
   describe("empty directory", () => {
     test("returns empty arrays and no error for a directory with no files", async ({
       seedNamedFixture,
@@ -398,7 +284,7 @@ describe("moveDirectory", () => {
         const destDir = path.join(tmpRoot, "dest");
         fs.mkdirSync(srcDir);
         fs.writeFileSync(path.join(srcDir, "plain.ts"), "export const x = 1;");
-        fs.writeFileSync(path.join(srcDir, "Component.vue"), "<template><div/></template>");
+        fs.writeFileSync(path.join(srcDir, "Component.css"), ".widget {}");
 
         const compiler = makeMockCompiler({
           moveDirectory: () => Promise.reject(new Error("compiler exploded")),
@@ -409,7 +295,7 @@ describe("moveDirectory", () => {
         );
 
         expect(fs.existsSync(path.join(srcDir, "plain.ts"))).toBe(true);
-        expect(fs.existsSync(path.join(srcDir, "Component.vue"))).toBe(true);
+        expect(fs.existsSync(path.join(srcDir, "Component.css"))).toBe(true);
         expect(fs.existsSync(destDir)).toBe(false);
       } finally {
         fs.rmSync(tmpRoot, { recursive: true, force: true });

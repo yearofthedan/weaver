@@ -2,7 +2,7 @@ import * as nodeFs from "node:fs";
 import * as path from "node:path";
 import { afterEach, describe, expect, vi } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { VUE_EXTENSIONS } from "../utils/extensions.js";
+import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { buildWatcherCallbacks } from "./daemon.js";
 import { getSharedFileSystem, shouldSuppressSelfWrite } from "./self-write-state.js";
 import type { WatcherHandle } from "./watcher.js";
@@ -25,7 +25,7 @@ function watchWithSpies(dir: string) {
   const invalidateAll = vi.fn();
   const handle = startWatcher(
     dir,
-    VUE_EXTENSIONS,
+    TS_EXTENSIONS,
     buildWatcherCallbacks({
       shouldSuppress: shouldSuppressSelfWrite,
       invalidateFile,
@@ -44,7 +44,7 @@ describe("daemon self-write invalidation", () => {
 
   describe.each([
     ["a .ts file", "src/util.ts"],
-    ["a .vue file", "src/App.vue"],
+    ["a .tsx file", "src/App.tsx"],
   ])("for %s", (_label, relativePath) => {
     test("suppresses invalidateFile for a change the daemon itself wrote", async ({ dir }) => {
       const file = path.join(dir, relativePath);

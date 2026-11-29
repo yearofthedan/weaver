@@ -1,6 +1,6 @@
 import type { FileSystem } from "../ports/filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { evictDiagnosticParse } from "./language-plugin-registry.js";
+import { evictDiagnosticParse } from "./engine-provider.js";
 import { RecordingFileSystem } from "./recording-filesystem.js";
 import { createSelfWriteLedger } from "./self-write-ledger.js";
 

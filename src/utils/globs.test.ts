@@ -172,7 +172,7 @@ describe("compileGlob", () => {
       // wrong directory
       expect(pred("test/a.ts")).toBe(false);
       // wrong extension — valid directory but wrong extension
-      expect(pred("src/a.vue")).toBe(false);
+      expect(pred("src/a.md")).toBe(false);
     });
   });
 

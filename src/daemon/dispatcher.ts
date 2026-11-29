@@ -27,10 +27,10 @@ import { rename } from "../operations/rename.js";
 import { replaceText } from "../operations/replaceText.js";
 import { searchText } from "../operations/searchText.js";
 import { setExport } from "../operations/setExport.js";
-import type { EngineRegistry } from "../ts-engine/types.js";
-import { declaredPathValues, isTopLevelPathParam } from "../utils/resolve-path-params.js";
+import type { Engine } from "../ts-engine/types.js";
+import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
-import { makeRegistry, refreshWrittenFile } from "./language-plugin-registry.js";
+import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
 import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
 import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.js";
 
@@ -42,15 +42,6 @@ import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.j
  */
 const defaultFs = getSharedFileSystem();
 
-export { createVueLanguagePlugin } from "../plugins/vue/plugin.js";
-export type { LanguagePlugin } from "../ts-engine/types.js";
-export {
-  clearLanguagePlugins,
-  invalidateAll,
-  invalidateFile,
-  makeRegistry,
-  registerLanguagePlugin,
-} from "./language-plugin-registry.js";
 export { shouldSuppressSelfWrite } from "./self-write-state.js";
 
 // ─── Operation descriptor table ───────────────────────────────────────────
@@ -76,7 +67,7 @@ interface OperationDescriptor {
   };
   /** Call the appropriate compiler method and return the raw result. */
   invoke(
-    registry: EngineRegistry,
+    getEngine: () => Promise<Engine>,
     params: Record<string, unknown>,
     workspace: string,
   ): Promise<unknown>;
@@ -86,14 +77,14 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   rename: {
     pathParams: ["file"],
     schema: RenameArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { file, line, col, newName } = params as {
         file: string;
         line: number;
         col: number;
         newName: string;
       };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       return rename(engine, file, line, col, newName, scope);
     },
@@ -102,9 +93,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   moveFile: {
     pathParams: ["oldPath", "newPath"],
     schema: MoveArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { oldPath, newPath } = params as { oldPath: string; newPath: string };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       return moveFile(engine, oldPath, newPath, scope);
     },
@@ -113,9 +104,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   moveDirectory: {
     pathParams: ["oldPath", "newPath"],
     schema: MoveDirectoryArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { oldPath, newPath } = params as { oldPath: string; newPath: string };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       return moveDirectory(engine, oldPath, newPath, scope);
     },
@@ -124,14 +115,14 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   moveSymbol: {
     pathParams: ["sourceFile", "destFile"],
     schema: MoveSymbolArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { sourceFile, symbolName, destFile, force } = params as {
         sourceFile: string;
         symbolName: string;
         destFile: string;
         force?: boolean;
       };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       const { moveSymbol } = await import("../operations/moveSymbol.js");
       return moveSymbol(engine, sourceFile, symbolName, destFile, scope, { force });
@@ -141,7 +132,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   extractFunction: {
     pathParams: ["file"],
     schema: ExtractFunctionArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { file, startLine, startCol, endLine, endCol, functionName } = params as {
         file: string;
         startLine: number;
@@ -150,7 +141,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
         endCol: number;
         functionName: string;
       };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       return extractFunction(
         engine,
@@ -168,13 +159,13 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   setExport: {
     pathParams: ["file"],
     schema: SetExportArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { file, symbolName, exported } = params as {
         file: string;
         symbolName: string;
         exported: boolean;
       };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       return setExport(engine, file, symbolName, exported, scope);
     },
@@ -183,9 +174,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   findImporters: {
     pathParams: ["file"],
     schema: FindImportersArgsSchema,
-    async invoke(registry, params) {
+    async invoke(getEngine, params) {
       const { file } = params as { file: string };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       return findImporters(engine, file, defaultFs);
     },
   },
@@ -193,9 +184,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   findReferences: {
     pathParams: ["file"],
     schema: FindReferencesArgsSchema,
-    async invoke(registry, params) {
+    async invoke(getEngine, params) {
       const { file, line, col } = params as { file: string; line: number; col: number };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       return findReferences(engine, file, line, col, defaultFs);
     },
   },
@@ -203,9 +194,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   getDefinition: {
     pathParams: ["file"],
     schema: GetDefinitionArgsSchema,
-    async invoke(registry, params) {
+    async invoke(getEngine, params) {
       const { file, line, col } = params as { file: string; line: number; col: number };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       return getDefinition(engine, file, line, col, defaultFs);
     },
   },
@@ -214,9 +205,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
     pathParams: ["file", "tsconfig"],
     tsConfigParam: "tsconfig",
     schema: GetTypeErrorsArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { file, tsconfig } = params as { file?: string; tsconfig?: string };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       return getTypeErrors(engine, file, scope, tsconfig);
     },
@@ -225,7 +216,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   searchText: {
     pathParams: [],
     schema: SearchTextArgsSchema,
-    async invoke(_registry, params, workspace) {
+    async invoke(_getEngine, params, workspace) {
       const { pattern, glob, excludeGlob, context, maxResults } = params as {
         pattern: string;
         glob?: string;
@@ -241,9 +232,9 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   deleteFile: {
     pathParams: ["file"],
     schema: DeleteFileArgsSchema,
-    async invoke(registry, params, workspace) {
+    async invoke(getEngine, params, workspace) {
       const { file } = params as { file: string };
-      const engine = await registry.projectEngine();
+      const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
       const { deleteFile } = await import("../operations/deleteFile.js");
       return deleteFile(engine, file, scope);
@@ -253,7 +244,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   replaceText: {
     pathParams: ["edits[].file"],
     schema: ReplaceTextArgsSchema,
-    async invoke(_registry, params, workspace) {
+    async invoke(_getEngine, params, workspace) {
       const { pattern, replacement, glob, excludeGlob, edits } = params as {
         pattern?: string;
         replacement?: string;
@@ -340,8 +331,8 @@ export async function dispatchRequest(
   onActivity?: () => void,
 ): Promise<DispatchResponse> {
   try {
-    // Fresh per dispatch so a tsconfig.json or the workspace's first .vue file added
-    // since the last request is picked up before engine selection or project discovery.
+    // Fresh per dispatch so a tsconfig.json added since the last request is picked up
+    // before project discovery.
     resetDiscoveryCaches();
 
     const descriptor = OPERATIONS[req.method];
@@ -393,9 +384,9 @@ export async function dispatchRequest(
         : undefined;
 
     if (explicitTsConfig !== undefined) {
-      // Engine selection reads this path directly (isVueProject), unlike the discovery
-      // routes above it doesn't tolerate a miss — checked here, before that read, so a
-      // missing or directory tsconfig comes back as FILE_NOT_FOUND rather than whatever
+      // The engine reads this path directly rather than discovering a config from a file,
+      // so it doesn't tolerate a miss — checked here, before that read, so a missing or
+      // directory tsconfig comes back as FILE_NOT_FOUND rather than whatever
       // ts-morph/TypeScript does when handed a path that isn't a file.
       if (!defaultFs.exists(explicitTsConfig) || defaultFs.stat(explicitTsConfig).isDirectory()) {
         return {
@@ -406,26 +397,18 @@ export async function dispatchRequest(
       }
     }
 
-    // Engine discovery walks up from a real file, so only a top-level row seeds it: a nested row
-    // (`edits[].file`) names a key inside an array.
-    const engineSeed = descriptor.pathParams.find(isTopLevelPathParam);
-    const registry = makeRegistry(
-      engineSeed === undefined ? undefined : declaredPathValues(req.params, engineSeed)[0],
+    const result = (await descriptor.invoke(
+      () => getProjectEngine(workspace),
+      parsed.data,
       workspace,
-      explicitTsConfig,
-    );
-
-    const result = (await descriptor.invoke(registry, parsed.data, workspace)) as Record<
-      string,
-      unknown
-    >;
+    )) as Record<string, unknown>;
 
     if (
       parsed.data.checkTypeErrors !== false &&
       Array.isArray(result.filesModified) &&
       (result.filesModified as string[]).length > 0
     ) {
-      const engine = await registry.projectEngine();
+      const engine = await getProjectEngine(workspace);
       const diagnostics = await getTypeErrorsForFiles(
         engine,
         result.filesModified as string[],

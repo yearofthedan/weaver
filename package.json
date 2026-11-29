@@ -11,10 +11,8 @@
   "keywords": [
     "refactoring",
     "typescript",
-    "vue",
     "ai",
     "ts-morph",
-    "volar",
     "rename",
     "move",
     "code-tools",
@@ -66,8 +64,6 @@
     "session:start": "bash scripts/session-start.sh"
   },
   "dependencies": {
-    "@volar/typescript": "2.4.28",
-    "@vue/language-core": "3.3.11",
     "chokidar": "6.0.0",
     "commander": "15.1.0",
     "safe-regex2": "5.1.2",
@@ -85,7 +81,6 @@
     "@types/node": "26.6.11",
     "@types/tmp": "0.2.6",
     "@vitest/coverage-v8": "4.1.12",
-    "@volar/language-core": "2.4.28",
     "@yearofthedan/weaver": "link:.",
     "husky": "9.1.7",
     "tmp": "0.2.7",

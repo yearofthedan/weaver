@@ -385,7 +385,7 @@ describe("replaceText operation", () => {
       const dir = await seedInlineFixture({
         "src/app.ts": "const MARKER = 1;\n",
         "src/app.js": "const MARKER = 2;\n",
-        "src/app.vue": "// MARKER\n",
+        "src/app.md": "MARKER\n",
       });
 
       const result = await replaceText(makeScope(dir), {
@@ -396,7 +396,7 @@ describe("replaceText operation", () => {
 
       // Only .ts and .js files should be modified
       expect(result.filesModified.every((f) => f.endsWith(".ts") || f.endsWith(".js"))).toBe(true);
-      expect(result.filesModified.every((f) => !f.endsWith(".vue"))).toBe(true);
+      expect(result.filesModified.every((f) => !f.endsWith(".md"))).toBe(true);
       expect(result.replacementCount).toBe(2);
     });
 

@@ -8,10 +8,6 @@ import type { DeleteFileActionResult } from "./types.js";
  * TS/JS files within the workspace, physically delete the file,
  * and invalidate the engine project cache.
  *
- * Vue SFC cleanup is NOT done here — that is the responsibility of the
- * caller (e.g. VolarEngine.deleteFile) so that the core engine does not
- * depend on the Vue plugin layer.
- *
  * `targetFile` must be an absolute path. `scope` controls workspace boundary
  * enforcement and file write tracking.
  */

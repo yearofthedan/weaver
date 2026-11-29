@@ -2,17 +2,12 @@ import * as net from "node:net";
 import { z } from "zod";
 import type { FileSystem } from "../ports/filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { VUE_EXTENSIONS } from "../utils/extensions.js";
+import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { readBuildId } from "./build-id.js";
 import type { DispatchResponse } from "./dispatcher.js";
-import {
-  dispatchRequest,
-  invalidateAll,
-  invalidateFile,
-  shouldSuppressSelfWrite,
-} from "./dispatcher.js";
+import { dispatchRequest, shouldSuppressSelfWrite } from "./dispatcher.js";
+import { evictAllDiagnosticParses, invalidateAll, invalidateFile } from "./engine-provider.js";
 import { startIdleTimer } from "./idle-eviction.js";
-import { evictAllDiagnosticParses } from "./language-plugin-registry.js";
 import type { DaemonHost } from "./lifecycle.js";
 import { runLifecycle } from "./lifecycle.js";
 import type { DaemonLogger } from "./logger.js";
@@ -266,14 +261,9 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
       return server;
     },
     startWatcher: () => {
-      // Watch VUE_EXTENSIONS unconditionally rather than choosing based on the
-      // project's structure at startup: a TS-only project that gains its first
-      // .vue file mid-session needs edits to that file observed too, and engine
-      // selection (see resetDiscoveryCaches) is already re-evaluated per dispatch
-      // regardless of what the watcher reports.
       return startWatcher(
         absWorkspace,
-        VUE_EXTENSIONS,
+        TS_EXTENSIONS,
         buildWatcherCallbacks({
           shouldSuppress: shouldSuppressSelfWrite,
           invalidateFile,
