@@ -49,6 +49,16 @@ scenarios:
 
 A single-step scenario **must** state a response; a multi-step scenario **must not**. A top-level response on a sequence could only approve the last call, leaving the earlier ones unasserted while looking total — so sequences assert net file effects instead, and the runner requires every step to have succeeded.
 
+## Recording a response
+
+`then.response` is compared by deep equality, so writing it by hand means writing what you think the tool returned. `pnpm test:approve <test file>` records what it actually returned:
+
+```sh
+pnpm test:approve src/operations/moveFile.scenarios.test.ts
+```
+
+The run skips the response comparison, keeps the file-effect contract, and writes each response that differs back into the YAML, leaving the rest of the file byte-for-byte — so the diff is the review. A scenario the run agreed with is not rewritten, the clean type-check triple comes back as the `typeErrors: none` sugar, and a sequence, which states net effects rather than a step's response, is left alone. Name the test files to scope the run; approving writes only the scenario files those files play.
+
 ## Choosing the layer
 
 Write a scenario for observable behaviour. Keep a focused test when the case needs an input the format refuses to build — the current examples are a symlinked workspace root, a git index holding a path a prior move deleted, a file written between project load and the call, and a direct engine call with no operation around it.
