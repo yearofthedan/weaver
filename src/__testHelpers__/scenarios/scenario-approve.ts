@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import { isMap, type Node, parseDocument, stringify, type YAMLMap, type YAMLSeq } from "yaml";
+import { isMap, isSeq, type Node, parseDocument, stringify, type YAMLMap } from "yaml";
+import { caseFiles } from "./scenario-runner.js";
 import { expandResponseSugar } from "./scenario-schema.js";
 
 function collapseSugar(response: Record<string, unknown>): Record<string, unknown> {
@@ -29,48 +30,57 @@ function indentedBlock(value: unknown, valueIndent: string): string {
   return `${block}\n`;
 }
 
-export function writeApprovedResponses(filePath: string, observed: Map<string, unknown>): string[] {
-  const text = fs.readFileSync(filePath, "utf8");
-  const scenarios = parseDocument(text).get("scenarios") as YAMLSeq<Node> | undefined;
-  if (scenarios === undefined) throw new Error(`${filePath}: has no scenarios`);
-
-  const edits: { start: number; end: number; text: string }[] = [];
+export function writeApprovedResponses(target: string, observed: Map<string, unknown>): string[] {
+  const files = fs.statSync(target).isDirectory() ? caseFiles(target) : [target];
   const written: string[] = [];
 
-  for (const node of scenarios.items as YAMLMap[]) {
-    const name = String(node.get("name"));
-    if (!observed.has(name)) continue;
+  for (const file of files) {
+    const text = fs.readFileSync(file, "utf8");
+    const doc = parseDocument(text);
+    const scenarios = doc.get("scenarios");
+    const cases = isSeq(scenarios)
+      ? (scenarios.items as YAMLMap[])
+      : isMap(doc.contents)
+        ? [doc.contents]
+        : [];
+    const edits: { start: number; end: number; text: string }[] = [];
 
-    const block = node.getIn(["then", "response"], true) as Node | undefined;
-    const blockRange = block?.range;
-    const then = node.get("then", true);
-    const firstKey = isMap(then) ? (then.items[0]?.key as Node | undefined) : undefined;
-    const firstKeyRange = firstKey?.range;
-    if (!blockRange || !firstKeyRange) continue;
+    for (const node of cases) {
+      const name = String(node.get("name"));
+      if (!observed.has(name)) continue;
 
-    const response = observed.get(name) as Record<string, unknown>;
-    const stated = block?.toJSON() as Record<string, unknown> | undefined;
-    if (stated !== undefined && isDeepStrictEqual(expandResponseSugar(stated), response)) {
-      continue;
+      const block = node.getIn(["then", "response"], true) as Node | undefined;
+      const blockRange = block?.range;
+      const then = node.get("then", true);
+      const firstKey = isMap(then) ? (then.items[0]?.key as Node | undefined) : undefined;
+      const firstKeyRange = firstKey?.range;
+      if (!blockRange || !firstKeyRange) continue;
+
+      const response = observed.get(name) as Record<string, unknown>;
+      const stated = block?.toJSON() as Record<string, unknown> | undefined;
+      if (stated !== undefined && isDeepStrictEqual(expandResponseSugar(stated), response)) {
+        continue;
+      }
+
+      const lineStart = text.lastIndexOf("\n", firstKeyRange[0] - 1) + 1;
+      const valueIndent = `${text.slice(lineStart, firstKeyRange[0])}  `;
+
+      edits.push({
+        start: blockRange[0],
+        end: blockRange[1],
+        text: indentedBlock(collapseSugar(response), valueIndent),
+      });
+      written.push(name);
     }
 
-    const lineStart = text.lastIndexOf("\n", firstKeyRange[0] - 1) + 1;
-    const valueIndent = `${text.slice(lineStart, firstKeyRange[0])}  `;
+    if (edits.length === 0) continue;
 
-    edits.push({
-      start: blockRange[0],
-      end: blockRange[1],
-      text: indentedBlock(collapseSugar(response), valueIndent),
-    });
-    written.push(name);
+    let out = text;
+    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+      out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+    }
+    fs.writeFileSync(file, out);
   }
 
-  if (edits.length === 0) return [];
-
-  let out = text;
-  for (const edit of edits.sort((a, b) => b.start - a.start)) {
-    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
-  }
-  fs.writeFileSync(filePath, out);
   return written;
 }

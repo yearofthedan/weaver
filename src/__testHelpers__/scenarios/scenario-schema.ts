@@ -76,7 +76,7 @@ const step = z
       `a step declares exactly one method, got: ${Object.keys(issue.input as object).join(", ")}`,
   });
 
-const scenario = z
+export const scenario = z
   .object({
     name: z.string(),
     /** Why the expectation below is what it is. Reaches a failure message, nothing else. */
@@ -101,6 +101,10 @@ export const scenarioFile = z.object({
 });
 
 export type ScenarioFile = z.infer<typeof scenarioFile>;
+
+export const fixturesFile = z.object({
+  fixtures: z.record(z.string(), fixtureBody).default({}),
+});
 
 /** Flatten an `extends` chain into one set of files, later layers overwriting earlier. */
 export function resolveFixture(

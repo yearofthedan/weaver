@@ -11,9 +11,11 @@ import {
   type Tree,
 } from "./scenario-oracle.js";
 import {
+  fixturesFile,
   resolveFixture,
   type Scenario,
   type ScenarioFile,
+  scenario,
   scenarioFile,
 } from "./scenario-schema.js";
 
@@ -21,8 +23,27 @@ function parseScenarios(text: string): ScenarioFile {
   return scenarioFile.parse(parseYaml(text));
 }
 
-export function loadScenarios(absPath: string): ScenarioFile {
-  return parseScenarios(fs.readFileSync(absPath, "utf8"));
+export function caseFiles(dir: string): string[] {
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.endsWith(".yaml") && name !== "fixtures.yaml")
+    .sort()
+    .map((name) => path.join(dir, name));
+}
+
+export function loadScenarios(target: string): ScenarioFile {
+  if (!fs.statSync(target).isDirectory()) {
+    return parseScenarios(fs.readFileSync(target, "utf8"));
+  }
+  const fixtures = path.join(target, "fixtures.yaml");
+  return {
+    fixtures: fs.existsSync(fixtures)
+      ? fixturesFile.parse(parseYaml(fs.readFileSync(fixtures, "utf8"))).fixtures
+      : {},
+    scenarios: caseFiles(target).map((file) =>
+      scenario.parse(parseYaml(fs.readFileSync(file, "utf8"))),
+    ),
+  };
 }
 
 export function readTree(root: string): Tree {

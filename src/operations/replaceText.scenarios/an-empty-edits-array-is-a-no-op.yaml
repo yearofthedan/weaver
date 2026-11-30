@@ -1,0 +1,11 @@
+name: an empty edits array is a no-op
+given: a-marker-file
+when:
+  - replaceText: { edits: [] }
+then:
+  response:
+    status: success
+    filesModified: []
+    replacementCount: 0
+  files:
+    unchanged: [tsconfig.json, src/lib.ts]
