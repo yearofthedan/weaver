@@ -65,7 +65,8 @@ export async function executeScenario(
   scenario: Scenario,
   file: ScenarioFile,
   root: string,
-): Promise<void> {
+  { approve = false }: { approve?: boolean } = {},
+): Promise<unknown> {
   seed(root, resolveFixture(scenario.given, file.fixtures));
   const before = readTree(root);
 
@@ -84,13 +85,15 @@ export async function executeScenario(
     }
   }
 
+  const response = scrubRoot(root, last);
   try {
     assertEffects(before, readTree(root), scenario.then.files);
 
-    if (scenario.then.response !== undefined) {
-      assertResponseMatches(scenario.then.response, scrubRoot(root, last));
+    if (scenario.then.response !== undefined && !approve) {
+      assertResponseMatches(scenario.then.response, response);
     }
   } catch (error) {
     throw describeFailure(error, scenario.description);
   }
+  return response;
 }
