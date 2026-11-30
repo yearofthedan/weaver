@@ -1,0 +1,21 @@
+name: resolves a relative edit path against the workspace root
+description: >
+  `edits[].file` is a path param nested inside an array, so it is resolved against the
+  workspace root: `src/lib.ts` names `<root>/src/lib.ts`, whatever the process cwd is, and
+  the write lands on that file.
+given: a-marker-file
+when:
+  - replaceText:
+      edits:
+        - { file: src/lib.ts, line: 1, col: 15, oldText: MARKER, newText: "1" }
+then:
+  response:
+    status: success
+    filesModified: [src/lib.ts]
+    replacementCount: 1
+    typeErrors: none
+  files:
+    changed:
+      src/lib.ts: |
+        const value = 1;
+    unchanged: [tsconfig.json]
