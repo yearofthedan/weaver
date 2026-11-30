@@ -38,6 +38,23 @@ scenarios:
         unchanged: [tsconfig.json]
 ```
 
+### One file per case
+
+An operation whose cases outgrow one file puts them in a directory instead, `src/operations/<operation>.scenarios/`: one file per case, and the fixtures they share in `fixtures.yaml`. The case file is the scenario itself, not a wrapper around it — `fixtures.yaml` holds the fixture map the single-file form puts at the top.
+
+```yaml
+# src/operations/replaceText.scenarios/resolves-a-relative-edit-path.yaml
+name: resolves a relative edit path against the workspace root
+given: a-marker-file
+when:
+  - replaceText: { edits: [{ file: src/lib.ts, line: 1, col: 15, oldText: MARKER, newText: "1" }] }
+then:
+  response: { status: success }
+  files: { changed: { src/lib.ts: "const value = 1;\n" } }
+```
+
+The file's name says what the case shows; the `name` inside is the test name. The runner takes either shape — a `<operation>.scenarios.yaml` file or a `<operation>.scenarios/` directory — and a case in a directory still reads `given` against the same fixture map, so an inline body can `extends: a-marker-file` from `fixtures.yaml`.
+
 `given` accepts a fixture name or an inline body; `extends` chains one onto another, later layers overwriting earlier. A permutation scenario — where the tsconfig *is* the subject — should inline its whole project rather than reach for a named fixture. `extends` merges files and cannot remove one, so two bases that differ by a file's absence stay separate fixtures: a project with a `tsconfig.json` and one without differ by that file, and no `extends` chain can take it away.
 
 `moved` takes a destination string when the file arrives byte-identical, or `{ to, content }` when the move rewrites the file's own imports on the way.

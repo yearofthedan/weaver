@@ -15,12 +15,14 @@ if (args.length === 0) {
 
 const testFiles = args.map((arg) => path.resolve(arg));
 const scenarioFiles = testFiles.map((test) => {
-  const scenario = test.replace(/\.scenarios\.test\.ts$/, ".scenarios.yaml");
-  if (scenario === test || !fs.existsSync(scenario)) {
+  const base = test.replace(/\.test\.ts$/, "");
+  const directory = fs.existsSync(base) && fs.statSync(base).isDirectory();
+  const target = directory ? base : `${base}.yaml`;
+  if (!base.endsWith(".scenarios") || !fs.existsSync(target)) {
     console.error(`not a scenario test file: ${test}\n${usage}`);
     process.exit(2);
   }
-  return scenario;
+  return target;
 });
 
 const run = spawnSync("pnpm", ["exec", "vitest", "run", ...testFiles], {
