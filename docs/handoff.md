@@ -302,6 +302,8 @@ Cheap and unblocked first — none of these needs a spec session.
 
 - **CLI human-friendly flag interface** `[needs design]` — add `--flag` aliases for JSON params on CLI subcommands (e.g. `weaver rename --file src/a.ts --line 5 --col 3 --new-name bar`). Syntactic sugar that constructs the same JSON. Layers on top of the JSON interface without breaking it.
 
+- **A `./do` task runner for weaver** `[needs design]` — warp and working-title run every check through a shell `do` script (`./do check`, `./do approve <file>`); weaver has only `package.json` scripts, so the same tasks read `pnpm check` and `pnpm test:approve <test file>`. Raised 2026-11-30 while adding response recording; deferred by the builder. Decide whether weaver adopts a `do` runner — every check becomes a task and the Commands section of `CLAUDE.md` changes with it — or keeps pnpm scripts.
+
 ---
 
 ## Technical context

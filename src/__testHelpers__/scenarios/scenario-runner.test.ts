@@ -351,7 +351,7 @@ describe("executor wiring", () => {
       }),
     );
 
-    await expect(executeScenario(file.scenarios[0], file, dir)).resolves.toBeUndefined();
+    await expect(executeScenario(file.scenarios[0], file, dir)).resolves.toEqual(SCRUBBED_RESPONSE);
   });
 
   test("puts the description in front of the failure, so a deliberate expectation reads as one", async ({
@@ -401,7 +401,9 @@ console.log(greetUser("World"));
       }),
     );
 
-    await expect(executeScenario(file.scenarios[0], file, dir)).resolves.toBeUndefined();
+    await expect(executeScenario(file.scenarios[0], file, dir)).resolves.toMatchObject({
+      status: "success",
+    });
   });
 
   test("stops a sequence at the first step that fails, naming it", async ({ dir }) => {
