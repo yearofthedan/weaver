@@ -340,4 +340,21 @@ console.log(greetUser("World"));
       },
     ]);
   });
+
+  test("records a run the case has not caught up with, when approving", async ({ dir }) => {
+    const file = scenarioFileOf(
+      scenarioOf({
+        name: "a move whose recorded tree is stale",
+        when: [{ moveFile: { oldPath: "src/utils.ts", newPath: "lib/utils.ts" } }],
+        outcome: { response: WRITTEN_RESPONSE, files: BEFORE },
+      }),
+    );
+
+    // Approving records what the run did, so neither half of `## Then` is compared.
+    await expect(executeScenario(file.scenarios[0], dir, { approve: true })).resolves.toMatchObject(
+      {
+        tree: AFTER,
+      },
+    );
+  });
 });
