@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { type DispatchResponse, dispatchRequest, pathParamsFor } from "../../daemon/dispatcher.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
+import { readFixturesMarkdown, readScenarioMarkdown } from "./scenario-markdown.js";
 import {
   assertEffects,
   assertResponseMatches,
@@ -26,7 +27,7 @@ function parseScenarios(text: string): ScenarioFile {
 export function caseFiles(dir: string): string[] {
   return fs
     .readdirSync(dir)
-    .filter((name) => name.endsWith(".yaml") && name !== "fixtures.yaml")
+    .filter((name) => name.endsWith(".md") && name !== "fixtures.md")
     .sort()
     .map((name) => path.join(dir, name));
 }
@@ -35,13 +36,14 @@ export function loadScenarios(target: string): ScenarioFile {
   if (!fs.statSync(target).isDirectory()) {
     return parseScenarios(fs.readFileSync(target, "utf8"));
   }
-  const fixtures = path.join(target, "fixtures.yaml");
+  const fixtures = path.join(target, "fixtures.md");
   return {
     fixtures: fs.existsSync(fixtures)
-      ? fixturesFile.parse(parseYaml(fs.readFileSync(fixtures, "utf8"))).fixtures
+      ? fixturesFile.parse(readFixturesMarkdown(fs.readFileSync(fixtures, "utf8"), fixtures))
+          .fixtures
       : {},
     scenarios: caseFiles(target).map((file) =>
-      scenario.parse(parseYaml(fs.readFileSync(file, "utf8"))),
+      scenario.parse(readScenarioMarkdown(fs.readFileSync(file, "utf8"), file)),
     ),
   };
 }
