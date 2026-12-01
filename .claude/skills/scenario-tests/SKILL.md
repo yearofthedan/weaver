@@ -7,42 +7,15 @@ metadata:
 
 # Scenario tests
 
-Declarative cases in `src/operations/<operation>.scenarios.yaml`, run through the daemon dispatcher by the shared runner in `src/__testHelpers__/scenarios/`. One vitest file per operation loads the file and runs each case. An operation whose cases outgrow one file puts them in `src/operations/<operation>.scenarios/` instead: one markdown file per case.
+Declarative cases in `src/operations/<operation>.scenarios/`, one markdown file per case, run through the daemon dispatcher by the shared runner in `src/__testHelpers__/scenarios/`. One vitest file per operation loads the directory and runs each case.
 
 The format exists to remove one authoring mistake. A hand-written test picks its own assertion, and `toContain("utils/useCounter")` looks reasonable while passing against a specifier that gained a `.js` and now names a different module. The runner compares whole file content and the whole response because it has no way to do less.
 
 ## The shape
 
-```yaml
-fixtures:
-  a-utils-module:
-    description: an exported utility at src/utils.ts, with no importers of its own
-    files:
-      tsconfig.json: '{ "include": ["src"] }'
-      src/utils.ts: export const one = 1;
+The case file is the scenario itself, not a wrapper around it, and it carries its own given rather than reaching for a named fixture.
 
-scenarios:
-  - name: moves a file and repoints every importer
-    description: why the expectation below is what it is — optional, shown on failure
-    given: a-utils-module          # a fixture name, or an inline body with the same keys
-    when:
-      - moveFile: { oldPath: src/utils.ts, newPath: lib/utils.ts }
-    then:
-      response:
-        status: success
-        filesModified: [lib/utils.ts]
-        typeErrors: none           # sugar: expands to the three fields a clean check returns
-      files:
-        moved:
-          src/utils.ts: lib/utils.ts
-        unchanged: [tsconfig.json]
-```
-
-### One file per case
-
-An operation whose cases outgrow one file puts them in a directory instead, `src/operations/<operation>.scenarios/`: one markdown file per case. The case file is the scenario itself, not a wrapper around it, and it carries its own given rather than reaching for a named fixture.
-
-A case is a `# <name>` heading, its description, then `## Given`, `## When` and `## Then`. `## Given` holds the fixture: a description, and one block per file with the path after the language. `## When` holds one `sh` block per call, each a `weaver <subcommand> '<params>'` command — the words the CLI itself takes. `## Then` holds the response as a bare `json` block when the case states one, then a block per changed file, an `Unchanged: <paths>` line for the files the operation was right to leave alone, and either a `lang <from> -> <to>` block or a `Moved: <from> -> <to>` line for a move.
+A case is a `# <name>` heading, its description, then `## Given`, `## When` and `## Then`. `## Given` holds the fixture: a description, and one block per file with the path after the language. `## When` holds one `sh` block per call, each a `weaver <subcommand> '<params>'` command — the words the CLI itself takes. `## Then` holds the response as a bare `json` block when the case states one, then a move — a `Moved: <from> -> <to>` line, or a `lang <from> -> <to>` block when the move rewrites the file on the way — then a block per changed file, and an `Unchanged: <paths>` line for the files the operation was right to leave alone.
 
 ````md
 # resolves a relative edit path against the workspace root
@@ -86,9 +59,9 @@ const value = 1;
 Unchanged: tsconfig.json
 ````
 
-The file's name says what the case shows; the `# ` heading is the test name. The runner takes either shape — a `<operation>.scenarios.yaml` file or a `<operation>.scenarios/` directory — and a case in a directory reads its given against the same fixture map.
+The file's name says what the case shows; the `# ` heading is the test name. The runner reads every `*.md` in the directory, and a case's given is whatever its own `## Given` holds.
 
-In the single-file form a fixture's `extends` chains one onto another, later layers overwriting earlier. A permutation scenario — where the tsconfig *is* the subject — should inline its whole project rather than reach for a named fixture. `extends` merges files and cannot remove one, so two bases that differ by a file's absence stay separate fixtures: a project with a `tsconfig.json` and one without differ by that file, and no `extends` chain can take it away.
+A permutation case — where the tsconfig *is* the subject — writes its whole project out, like every other case. Two cases that differ by one file write out their own trees rather than sharing a base: the tree a case runs against is read in the case, not assembled from elsewhere.
 
 A move arrives byte-identical with a `Moved:` line, or rewritten by a `lang <from> -> <to>` block.
 

@@ -1,0 +1,41 @@
+# leaves the moved file's imports alone when the rename stays at the same depth
+
+## Given
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```
+
+```ts src/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```ts tests/renamed.test.ts
+import { greetUser } from "../src/utils";
+```
+
+## When
+
+```sh
+weaver move-file '{"oldPath": "tests/renamed.test.ts", "newPath": "tests/other.test.ts"}'
+```
+
+## Then
+
+```json
+{
+  "status": "success",
+  "typeErrors": "none",
+  "filesModified": ["tests/other.test.ts"],
+  "filesSkipped": [],
+  "oldPath": "tests/renamed.test.ts",
+  "newPath": "tests/other.test.ts"
+}
+```
+
+Moved: tests/renamed.test.ts -> tests/other.test.ts

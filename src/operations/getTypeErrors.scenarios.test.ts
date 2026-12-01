@@ -3,5 +3,5 @@ import { runScenarioFile } from "../__testHelpers__/scenarios/scenario-suite.js"
 
 runScenarioFile(
   "getTypeErrors scenarios",
-  fileURLToPath(new URL("./getTypeErrors.scenarios.yaml", import.meta.url)),
+  fileURLToPath(new URL("./getTypeErrors.scenarios", import.meta.url)),
 );
