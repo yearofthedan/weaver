@@ -73,6 +73,41 @@ const WARN_BLOCK = `        status: warn
         typeErrorCount: 1
         typeErrorsTruncated: false`;
 
+const MARKDOWN_NAME = "the move whose response the run disagreed with";
+
+function markdownCase(response: Record<string, unknown>): string {
+  return `# ${MARKDOWN_NAME}
+
+## Given
+
+a project with one file
+
+\`\`\`ts src/a.ts
+const a = 1;
+\`\`\`
+
+## When
+
+\`\`\`sh
+weaver move-file '{"oldPath": "src/a.ts", "newPath": "lib/a.ts"}'
+\`\`\`
+
+## Then
+
+\`\`\`json
+${JSON.stringify(response, null, 2)}
+\`\`\`
+
+\`\`\`ts src/a.ts
+const a = 1;
+\`\`\`
+
+Unchanged: tsconfig.json
+`;
+}
+
+const MARKDOWN_STATED = { status: "success", filesModified: ["src/a.ts"], typeErrors: "none" };
+
 function seed(dir: string): string {
   const file = path.join(dir, "x.scenarios.yaml");
   fs.writeFileSync(file, FILE);
@@ -136,5 +171,33 @@ describe("response approval", () => {
 
     expect(writeApprovedResponses(file, new Map())).toEqual([]);
     expect(fs.readFileSync(file, "utf8")).toBe(FILE);
+  });
+
+  test("records a response into a markdown case, leaving the rest of the file as it was", async ({
+    dir,
+  }) => {
+    const file = path.join(dir, "a-case.md");
+    fs.writeFileSync(file, markdownCase(MARKDOWN_STATED));
+
+    expect(writeApprovedResponses(file, new Map([[MARKDOWN_NAME, WARN_RESPONSE]]))).toEqual([
+      MARKDOWN_NAME,
+    ]);
+
+    const after = fs.readFileSync(file, "utf8");
+    expect(after).toBe(markdownCase(WARN_RESPONSE));
+    expect(after).toContain("Unchanged: tsconfig.json");
+  });
+
+  test("leaves a markdown case alone when the response it states is what the run observed", async ({
+    dir,
+  }) => {
+    const file = path.join(dir, "a-case.md");
+    fs.writeFileSync(file, markdownCase(MARKDOWN_STATED));
+    const observed = new Map<string, unknown>([
+      [MARKDOWN_NAME, expandResponseSugar(MARKDOWN_STATED)],
+    ]);
+
+    expect(writeApprovedResponses(file, observed)).toEqual([]);
+    expect(fs.readFileSync(file, "utf8")).toBe(markdownCase(MARKDOWN_STATED));
   });
 });
