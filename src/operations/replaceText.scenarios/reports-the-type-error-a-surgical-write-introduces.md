@@ -5,7 +5,23 @@ written file to its program on demand to see the TS2322 the edit introduced.
 
 ## Given
 
-Extends: a-ts-only-project-scoping-to-src-with-an-out-of-program-marker-file
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
+```
+
+```ts dist/gen.ts
+export const n: number = MARKER;
+```
 
 ## When
 
