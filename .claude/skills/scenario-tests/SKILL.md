@@ -73,7 +73,7 @@ A permutation case — where the tsconfig *is* the subject — writes its whole 
 - **`then.response`** is compared by deep equality, so a renamed, dropped, added or retyped field fails here. Paths are workspace-relative; the runner scrubs the temp root before comparing.
 - **`then.files`** is the whole workspace the run left behind, compared as a map of path to content. A file the run created, deleted or rewrote appears here or the case fails, and a deletion is a path the map no longer holds — so what the author did not think of cannot pass.
 
-A single-step scenario **must** state a response; a multi-step scenario **must not**. A top-level response on a sequence could only approve the last call, leaving the earlier ones unasserted while looking total — so sequences assert net file effects instead, and the runner requires every step to have succeeded.
+A single-step scenario **must** state a response; a multi-step scenario **must not**. A top-level response on a sequence could only approve the last call, leaving the earlier ones unasserted while looking total — so a sequence records the workspace it left and no response, and the runner requires every step to have succeeded.
 
 ## Recording `## Then`
 

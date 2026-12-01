@@ -27,7 +27,7 @@ const files = z.record(z.string(), z.string()).default({});
  * A multi-step scenario states no response. Each step is its own call with its own
  * response, so a top-level block could only approve the last one — leaving the earlier
  * calls unasserted while looking total. Those scenarios exist to prove state carried
- * between calls is correct, which the net file effects show; the runner still requires
+ * between calls is correct, which the recorded workspace shows; the runner still requires
  * every step to have succeeded.
  *
  * Field names are the ones a consumer receives, deliberately: renaming them here would put
@@ -67,7 +67,7 @@ export const scenario = z
     error: "a single-step scenario must state the response a consumer receives",
   })
   .refine((value) => value.when.length === 1 || value.then.response === undefined, {
-    error: "a multi-step scenario asserts the net file effects, not one step's response",
+    error: "a multi-step scenario records the workspace, not one step's response",
   });
 
 export type Scenario = z.infer<typeof scenario>;

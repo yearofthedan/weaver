@@ -49,7 +49,7 @@ describe("scenarioFile", () => {
         scenarios: [scenarioOf({ when: [{ moveFile: {} }, { moveFile: {} }] })],
       });
 
-    expect(parse).toThrow(/net file effects, not one step's response/);
+    expect(parse).toThrow(/records the workspace, not one step's response/);
   });
 
   it("reads the workspace the case records, keyed by path", () => {
