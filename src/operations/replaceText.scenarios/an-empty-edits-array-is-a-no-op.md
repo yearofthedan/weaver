@@ -29,4 +29,13 @@ weaver replace-text '{"edits": []}'
 }
 ```
 
-Unchanged: tsconfig.json, src/lib.ts
+```ts src/lib.ts
+const value = MARKER;
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

@@ -3,42 +3,19 @@ import { z } from "zod";
 /** A fixture is setup, so every entry is file content — assertion modes belong in `then`. */
 const fixtureBody = z.object({
   description: z.string().optional(),
-  extends: z.string().optional(),
   files: z.record(z.string(), z.string()).default({}),
 });
 
 export type FixtureBody = z.infer<typeof fixtureBody>;
 
 /**
- * Where a moved file landed. The string form asserts the destination is byte-identical to
- * what the source held; the object form states new content, for a move that rewrites the
- * file's own imports on the way.
- */
-const moveTarget = z
-  .union([z.string(), z.object({ to: z.string(), content: z.string() })])
-  .transform((value): { to: string; content?: string } =>
-    typeof value === "string" ? { to: value } : value,
-  );
-
-/**
- * The effect contract: what the operation did to the workspace, grouped by outcome.
+ * The workspace the operation must leave behind: every file, with its content.
  *
- * Any file not named here must be untouched — the runner fails on a change it was not
- * told to expect, which is what makes the contract total rather than a set of probes.
- *
- * `unchanged` is therefore not bookkeeping: it names a file the tool was *right* to
- * leave alone, so the non-change reads as the point of the scenario rather than as
- * something nobody got around to asserting.
+ * Recorded rather than written, so the whole result is the expectation and nothing an
+ * author omits goes unchecked. A file the run creates, deletes or rewrites appears here
+ * or the comparison fails, and a deletion is a path this map no longer holds.
  */
-const effects = z
-  .object({
-    moved: z.record(z.string(), moveTarget).default({}),
-    changed: z.record(z.string(), z.string()).default({}),
-    unchanged: z.array(z.string()).default([]),
-  })
-  .prefault({});
-
-export type Effects = z.infer<typeof effects>;
+const files = z.record(z.string(), z.string()).default({});
 
 /**
  * The response contract: the JSON the daemon returns, which the CLI passes through to
@@ -81,10 +58,10 @@ export const scenario = z
     name: z.string(),
     /** Why the expectation below is what it is. Reaches a failure message, nothing else. */
     description: z.string().optional(),
-    given: z.union([z.string(), fixtureBody]),
+    given: fixtureBody,
     when: z.array(step).min(1),
-    // biome-ignore lint/suspicious/noThenProperty: `then` is the Given/When/Then vocabulary these files are written in; renaming it internally would put a mapping layer between the YAML and the parsed object, and a scenario is never awaited so being thenable is inert.
-    then: z.object({ response: response.optional(), files: effects }),
+    // biome-ignore lint/suspicious/noThenProperty: `then` is the Given/When/Then vocabulary these files are written in; renaming it internally would put a mapping layer between the case file and the parsed object, and a scenario is never awaited so being thenable is inert.
+    then: z.object({ response: response.optional(), files }),
   })
   .refine((value) => value.when.length > 1 || value.then.response !== undefined, {
     error: "a single-step scenario must state the response a consumer receives",
@@ -96,47 +73,7 @@ export const scenario = z
 export type Scenario = z.infer<typeof scenario>;
 
 export const scenarioFile = z.object({
-  fixtures: z.record(z.string(), fixtureBody).default({}),
   scenarios: z.array(scenario).min(1),
 });
 
 export type ScenarioFile = z.infer<typeof scenarioFile>;
-
-export const fixturesFile = z.object({
-  fixtures: z.record(z.string(), fixtureBody).default({}),
-});
-
-/** Flatten an `extends` chain into one set of files, later layers overwriting earlier. */
-export function resolveFixture(
-  given: string | FixtureBody,
-  fixtures: Record<string, FixtureBody>,
-): Record<string, string> {
-  const chain: FixtureBody[] = [];
-  const seen: string[] = [];
-
-  let current: string | FixtureBody | undefined = given;
-  while (current !== undefined) {
-    let body: FixtureBody;
-    if (typeof current === "string") {
-      if (seen.includes(current)) {
-        throw new Error(`Circular fixture extends: ${[...seen, current].join(" -> ")}`);
-      }
-      seen.push(current);
-      const named = fixtures[current];
-      if (named === undefined) {
-        throw new Error(`Unknown fixture "${current}"`);
-      }
-      body = named;
-    } else {
-      body = current;
-    }
-    chain.unshift(body);
-    current = body.extends;
-  }
-
-  const files: Record<string, string> = {};
-  for (const body of chain) {
-    Object.assign(files, body.files);
-  }
-  return files;
-}

@@ -43,8 +43,6 @@ weaver get-type-errors '{}'
 ```json
 {
   "status": "success",
-  "errorCount": 2,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "node_modules/badpkg/index.d.ts",
@@ -61,6 +59,8 @@ weaver get-type-errors '{}'
       "message": "Initializers are not allowed in ambient contexts."
     }
   ],
+  "errorCount": 2,
+  "truncated": false,
   "checked": {
     "files": 1,
     "tsconfig": "tsconfig.json"
@@ -70,5 +70,26 @@ weaver get-type-errors '{}'
     "reason": "outside tsconfig.json",
     "otherConfigs": []
   }
+}
+```
+
+```ts node_modules/badpkg/index.d.ts
+export declare const fromDependency: number = "SENTINEL";
+```
+
+```json node_modules/badpkg/package.json
+{ "name": "badpkg", "version": "1.0.0", "types": "index.d.ts" }
+```
+
+```ts src/main.ts
+import { fromDependency } from "badpkg";
+
+console.log(fromDependency);
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true, "skipLibCheck": false },
+  "include": ["src"]
 }
 ```

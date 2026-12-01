@@ -34,7 +34,9 @@ weaver replace-text '{"edits": [{"file": "dist/gen.ts", "line": 1, "col": 26, "o
 ```json
 {
   "status": "warn",
-  "filesModified": ["dist/gen.ts"],
+  "filesModified": [
+    "dist/gen.ts"
+  ],
   "replacementCount": 1,
   "typeErrors": [
     {
@@ -54,4 +56,16 @@ weaver replace-text '{"edits": [{"file": "dist/gen.ts", "line": 1, "col": 26, "o
 export const n: number = "x";
 ```
 
-Unchanged: tsconfig.json
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
+```

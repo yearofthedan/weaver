@@ -25,7 +25,9 @@ weaver replace-text '{"edits": [{"file": "src/lib.ts", "line": 1, "col": 15, "ol
 ```json
 {
   "status": "success",
-  "filesModified": ["src/lib.ts"],
+  "filesModified": [
+    "src/lib.ts"
+  ],
   "replacementCount": 2,
   "typeErrors": "none"
 }
@@ -36,4 +38,9 @@ const first = 1;
 const second = 2;
 ```
 
-Unchanged: tsconfig.json
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

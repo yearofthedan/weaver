@@ -6,8 +6,8 @@ surfaces, and checked.tsconfig names the config that actually answered.
 
 ## Given
 
-a-scoped-ts-project plus a sibling tsconfig.test.json covering the tests/ directory
-the root tsconfig excludes, so a check can be pointed at either one by name.
+a tsconfig scoping to src, with a clean file inside it and a type error in a test file
+that scope excludes, plus a sibling tsconfig.test.json covering the tests/ directory
 
 ```json tsconfig.json
 {
@@ -42,8 +42,6 @@ weaver get-type-errors '{"tsconfig": "tsconfig.test.json"}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "tests/broken.test.ts",
@@ -53,6 +51,8 @@ weaver get-type-errors '{"tsconfig": "tsconfig.test.json"}'
       "message": "Type 'string' is not assignable to type 'number'."
     }
   ],
+  "errorCount": 1,
+  "truncated": false,
   "checked": {
     "files": 1,
     "tsconfig": "tsconfig.test.json"
@@ -60,7 +60,31 @@ weaver get-type-errors '{"tsconfig": "tsconfig.test.json"}'
   "unchecked": {
     "files": 1,
     "reason": "outside tsconfig.test.json",
-    "otherConfigs": ["tsconfig.json"]
+    "otherConfigs": [
+      "tsconfig.json"
+    ]
   }
+}
+```
+
+```ts src/ok.ts
+export const value: number = 1;
+```
+
+```ts tests/broken.test.ts
+const broken: number = "not a number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src"]
+}
+```
+
+```json tsconfig.test.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["tests"]
 }
 ```

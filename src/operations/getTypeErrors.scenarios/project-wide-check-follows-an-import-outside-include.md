@@ -44,8 +44,6 @@ weaver get-type-errors '{}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "lib/helper.ts",
@@ -55,6 +53,8 @@ weaver get-type-errors '{}'
       "message": "Type 'string' is not assignable to type 'number'."
     }
   ],
+  "errorCount": 1,
+  "truncated": false,
   "checked": {
     "files": 3,
     "tsconfig": "tsconfig.json"
@@ -64,5 +64,30 @@ weaver get-type-errors '{}'
     "reason": "outside tsconfig.json",
     "otherConfigs": []
   }
+}
+```
+
+```ts lib/helper.ts
+export const broken: number = "not a number";
+```
+
+```ts src/main.ts
+import { broken } from "../lib/helper";
+
+console.log(broken);
+```
+
+```ts src/ok.ts
+export const value: number = 1;
+```
+
+```ts tests/broken.test.ts
+const broken: number = "not a number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src"]
 }
 ```

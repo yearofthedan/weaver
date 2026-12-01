@@ -31,4 +31,15 @@ weaver set-export '{"file": "src/a.ts", "symbolName": "foo", "exported": false}'
 }
 ```
 
-Unchanged: tsconfig.json, src/a.ts
+```ts src/a.ts
+export default function foo() {
+  return 1;
+}
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

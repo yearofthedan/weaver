@@ -9,6 +9,7 @@
     "includes": [
       "src/**",
       "!src/__testHelpers__/fixtures",
+      "!src/operations/*.scenarios",
       "tests/**",
       "eval/**",
       "scripts/**",

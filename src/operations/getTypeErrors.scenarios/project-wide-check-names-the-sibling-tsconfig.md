@@ -6,8 +6,8 @@ than silently checked too.
 
 ## Given
 
-a-scoped-ts-project plus a sibling tsconfig.test.json covering the tests/ directory
-the root tsconfig excludes, so a check can be pointed at either one by name.
+a tsconfig scoping to src, with a clean file inside it and a type error in a test file
+that scope excludes, plus a sibling tsconfig.test.json covering the tests/ directory
 
 ```json tsconfig.json
 {
@@ -42,8 +42,8 @@ weaver get-type-errors '{}'
 ```json
 {
   "status": "success",
-  "errorCount": 0,
   "diagnostics": [],
+  "errorCount": 0,
   "truncated": false,
   "checked": {
     "files": 1,
@@ -52,7 +52,31 @@ weaver get-type-errors '{}'
   "unchecked": {
     "files": 1,
     "reason": "outside tsconfig.json",
-    "otherConfigs": ["tsconfig.test.json"]
+    "otherConfigs": [
+      "tsconfig.test.json"
+    ]
   }
+}
+```
+
+```ts src/ok.ts
+export const value: number = 1;
+```
+
+```ts tests/broken.test.ts
+const broken: number = "not a number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src"]
+}
+```
+
+```json tsconfig.test.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["tests"]
 }
 ```

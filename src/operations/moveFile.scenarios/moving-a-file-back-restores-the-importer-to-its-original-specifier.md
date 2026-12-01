@@ -41,4 +41,27 @@ weaver move-file '{"oldPath": "lib/utils.ts", "newPath": "src/utils.ts"}'
 
 ## Then
 
-Unchanged: tsconfig.json, src/utils.ts, src/main.ts, tests/utils.test.ts
+```ts src/main.ts
+import { greetUser } from "./utils";
+
+console.log(greetUser("World"));
+```
+
+```ts src/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```ts tests/utils.test.ts
+import { greetUser } from "../src/utils";
+
+console.log(greetUser("Test"));
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

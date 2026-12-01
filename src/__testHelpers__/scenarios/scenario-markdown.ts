@@ -1,11 +1,5 @@
 import type { FixtureBody } from "./scenario-schema.js";
 
-type EffectsInput = {
-  moved: Record<string, string | { to: string; content: string }>;
-  changed: Record<string, string>;
-  unchanged: string[];
-};
-
 interface Fence {
   info: string;
   body: string;
@@ -20,8 +14,6 @@ interface Section {
 
 const FENCE = /^```(.*)$/;
 const HEADING = /^(#{1,6})[ \t]+(.*)$/;
-const UNCHANGED = /^Unchanged:[ \t]*(.*)$/;
-const MOVED = /^Moved:[ \t]*(\S+) -> (\S+)[ \t]*$/;
 const RESPONSE_FENCE = "json";
 
 function sectionsIn(text: string, path: string): Section[] {
@@ -116,8 +108,11 @@ function stepsIn(section: Section, path: string): Record<string, Record<string, 
   });
 }
 
-function outcomeIn(section: Section, path: string): { response?: unknown; files: EffectsInput } {
-  const files: EffectsInput = { moved: {}, changed: {}, unchanged: [] };
+function outcomeIn(
+  section: Section,
+  path: string,
+): { response?: unknown; files: Record<string, string> } {
+  const files: Record<string, string> = {};
   let response: unknown;
 
   for (const fence of section.fences) {
@@ -134,26 +129,8 @@ function outcomeIn(section: Section, path: string): { response?: unknown; files:
         `${path}: a \`## Then\` block holds the response as a bare \`json\` block, or names its file after the language`,
       );
     }
-    const moved = /^(\S+) -> (\S+)$/.exec(name);
-    if (moved === null) {
-      files.changed[name] = `${fence.body}\n`;
-    } else {
-      files.moved[moved[1]] = { to: moved[2], content: `${fence.body}\n` };
-    }
-  }
-
-  for (const line of section.prose) {
-    const unchanged = UNCHANGED.exec(line);
-    if (unchanged !== null) {
-      files.unchanged.push(
-        ...unchanged[1]
-          .split(",")
-          .map((name) => name.trim())
-          .filter((name) => name !== ""),
-      );
-    }
-    const moved = MOVED.exec(line);
-    if (moved !== null) files.moved[moved[1]] = moved[2];
+    if (files[name] !== undefined) throw new Error(`${path}: ${name} is given twice`);
+    files[name] = `${fence.body}\n`;
   }
 
   return response === undefined ? { files } : { response, files };
@@ -173,23 +150,35 @@ export function readScenarioMarkdown(text: string, path: string): unknown {
   };
 }
 
-export function writeResponse(
+function fenced(info: string, body: string): string {
+  return `\`\`\`${info}\n${body}\n\`\`\``;
+}
+
+function languageOf(name: string): string {
+  const extension = name.split(".").pop() ?? "";
+  return extension === "" || extension === name ? "text" : extension;
+}
+
+export function writeThen(
   text: string,
   path: string,
-  response: Record<string, unknown>,
+  then: { response?: unknown; files: Record<string, string> },
 ): string {
   const lines = text.split("\n");
   const heading = lines.findIndex((line) => /^##[ \t]+Then[ \t]*$/.test(line));
   if (heading === -1) throw new Error(`${path}: has no \`## Then\` section`);
-  const body = JSON.stringify(response, null, 2).split("\n");
 
-  const opening = lines.findIndex((line, index) => index > heading && line === "```json");
-  if (opening === -1) {
-    lines.splice(heading + 1, 0, "", "```json", ...body, "```");
-    return lines.join("\n");
+  const blocks: string[] = [];
+  if (then.response !== undefined) {
+    blocks.push(fenced(RESPONSE_FENCE, JSON.stringify(then.response, null, 2)));
   }
-  const closing = lines.findIndex((line, index) => index > opening && line === "```");
-  if (closing === -1) throw new Error(`${path}:${opening + 1}: a code block is never closed`);
-  lines.splice(opening + 1, closing - opening - 1, ...body);
-  return lines.join("\n");
+  for (const [name, content] of Object.entries(then.files).sort(([a], [b]) => a.localeCompare(b))) {
+    blocks.push(fenced(`${languageOf(name)} ${name}`, content.replace(/\n$/, "")));
+  }
+
+  const stated = lines
+    .slice(0, heading + 1)
+    .join("\n")
+    .replace(/\n+$/, "");
+  return `${stated}\n\n${blocks.join("\n\n")}\n`;
 }

@@ -5,7 +5,7 @@ file would answer clean.
 
 ## Given
 
-a-ts-only-project-scoping-to-src plus one .mts and one .cts file under dist/, each rejecting its initializer
+a tsconfig scoping to src with no source file under it, plus one .mts and one .cts file under dist/, each rejecting its initializer
 
 ```json tsconfig.json
 {
@@ -40,8 +40,6 @@ weaver get-type-errors '{"file": "dist/esm.mts"}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "dist/esm.mts",
@@ -50,6 +48,30 @@ weaver get-type-errors '{"file": "dist/esm.mts"}'
       "code": 2322,
       "message": "Type 'string' is not assignable to type 'number'."
     }
-  ]
+  ],
+  "errorCount": 1,
+  "truncated": false
+}
+```
+
+```cts dist/cjs.cts
+export const x: number = "not a number";
+```
+
+```mts dist/esm.mts
+export const x: number = "not a number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
 }
 ```

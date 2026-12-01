@@ -31,12 +31,13 @@ weaver move-file '{"oldPath": "tests/mixed.test.ts", "newPath": "tests/unit/mixe
 ```json
 {
   "status": "warn",
-  "filesModified": ["tests/mixed.test.ts", "tests/unit/mixed.test.ts"],
+  "filesModified": [
+    "tests/mixed.test.ts",
+    "tests/unit/mixed.test.ts"
+  ],
   "filesSkipped": [],
   "oldPath": "tests/mixed.test.ts",
   "newPath": "tests/unit/mixed.test.ts",
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false,
   "typeErrors": [
     {
       "file": "tests/unit/mixed.test.ts",
@@ -45,11 +46,26 @@ weaver move-file '{"oldPath": "tests/mixed.test.ts", "newPath": "tests/unit/mixe
       "code": 2307,
       "message": "Cannot find module 'vitest' or its corresponding type declarations."
     }
-  ]
+  ],
+  "typeErrorCount": 1,
+  "typeErrorsTruncated": false
 }
 ```
 
-```ts tests/mixed.test.ts -> tests/unit/mixed.test.ts
+```ts src/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```ts tests/unit/mixed.test.ts
 import { describe } from "vitest";
 import { greetUser } from "../../src/utils";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
 ```

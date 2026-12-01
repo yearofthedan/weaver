@@ -44,13 +44,6 @@ weaver rename '{"file": "src/lib.ts", "line": 2, "col": 17, "newName": "salute"}
 
 ## Then
 
-```ts src/lib.ts
-// banner
-export function salute(name: string): string {
-  return `hi ${name}`;
-}
-```
-
 ```ts src/a.ts
 import { salute } from "./lib";
 
@@ -58,4 +51,16 @@ console.log(salute("one"));
 console.log(salute("two"));
 ```
 
-Unchanged: tsconfig.json
+```ts src/lib.ts
+// banner
+export function salute(name: string): string {
+  return `hi ${name}`;
+}
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

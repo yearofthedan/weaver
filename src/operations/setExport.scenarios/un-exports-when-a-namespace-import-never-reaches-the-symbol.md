@@ -35,10 +35,12 @@ weaver set-export '{"file": "src/a.ts", "symbolName": "foo", "exported": false}'
 ```json
 {
   "status": "success",
-  "typeErrors": "none",
-  "filesModified": ["src/a.ts"],
+  "filesModified": [
+    "src/a.ts"
+  ],
   "filesSkipped": [],
-  "symbolName": "foo"
+  "symbolName": "foo",
+  "typeErrors": "none"
 }
 ```
 
@@ -51,4 +53,15 @@ export function bar() {
 }
 ```
 
-Unchanged: tsconfig.json, src/b.ts
+```ts src/b.ts
+import * as a from "./a";
+
+const value = a.bar();
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

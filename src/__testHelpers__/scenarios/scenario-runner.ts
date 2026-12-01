@@ -1,27 +1,16 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parse as parseYaml } from "yaml";
 import { type DispatchResponse, dispatchRequest, pathParamsFor } from "../../daemon/dispatcher.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { readScenarioMarkdown } from "./scenario-markdown.js";
 import {
-  assertEffects,
   assertResponseMatches,
   assertStepSucceeded,
+  assertTree,
   describeFailure,
   type Tree,
 } from "./scenario-oracle.js";
-import {
-  resolveFixture,
-  type Scenario,
-  type ScenarioFile,
-  scenario,
-  scenarioFile,
-} from "./scenario-schema.js";
-
-function parseScenarios(text: string): ScenarioFile {
-  return scenarioFile.parse(parseYaml(text));
-}
+import { type Scenario, type ScenarioFile, scenario } from "./scenario-schema.js";
 
 export function caseFiles(dir: string): string[] {
   return fs
@@ -32,11 +21,7 @@ export function caseFiles(dir: string): string[] {
 }
 
 export function loadScenarios(target: string): ScenarioFile {
-  if (!fs.statSync(target).isDirectory()) {
-    return parseScenarios(fs.readFileSync(target, "utf8"));
-  }
   return {
-    fixtures: {},
     scenarios: caseFiles(target).map((file) =>
       scenario.parse(readScenarioMarkdown(fs.readFileSync(file, "utf8"), file)),
     ),
@@ -79,14 +64,17 @@ function scrubRoot(root: string, value: DispatchResponse): unknown {
   );
 }
 
+export interface Run {
+  response: unknown;
+  tree: Tree;
+}
+
 export async function executeScenario(
   scenario: Scenario,
-  file: ScenarioFile,
   root: string,
   { approve = false }: { approve?: boolean } = {},
-): Promise<unknown> {
-  seed(root, resolveFixture(scenario.given, file.fixtures));
-  const before = readTree(root);
+): Promise<Run> {
+  seed(root, scenario.given.files);
 
   // `when` is `.min(1)`, so the loop below always assigns before anything reads this.
   let last!: DispatchResponse;
@@ -104,14 +92,17 @@ export async function executeScenario(
   }
 
   const response = scrubRoot(root, last);
+  const tree = readTree(root);
   try {
-    assertEffects(before, readTree(root), scenario.then.files);
+    if (!approve) {
+      assertTree(tree, scenario.then.files);
 
-    if (scenario.then.response !== undefined && !approve) {
-      assertResponseMatches(scenario.then.response, response);
+      if (scenario.then.response !== undefined) {
+        assertResponseMatches(scenario.then.response, response);
+      }
     }
   } catch (error) {
     throw describeFailure(error, scenario.description);
   }
-  return response;
+  return { response, tree };
 }
