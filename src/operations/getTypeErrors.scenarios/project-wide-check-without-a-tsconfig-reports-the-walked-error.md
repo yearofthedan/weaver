@@ -22,8 +22,6 @@ weaver get-type-errors '{}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "src/broken.ts",
@@ -33,6 +31,8 @@ weaver get-type-errors '{}'
       "message": "Type 'string' is not assignable to type 'number'."
     }
   ],
+  "errorCount": 1,
+  "truncated": false,
   "checked": {
     "files": 1,
     "tsconfig": null
@@ -43,4 +43,8 @@ weaver get-type-errors '{}'
     "otherConfigs": []
   }
 }
+```
+
+```ts src/broken.ts
+const broken: number = "not a number";
 ```

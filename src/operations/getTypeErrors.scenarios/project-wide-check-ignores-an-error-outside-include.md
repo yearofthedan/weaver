@@ -31,8 +31,8 @@ weaver get-type-errors '{}'
 ```json
 {
   "status": "success",
-  "errorCount": 0,
   "diagnostics": [],
+  "errorCount": 0,
   "truncated": false,
   "checked": {
     "files": 1,
@@ -43,5 +43,20 @@ weaver get-type-errors '{}'
     "reason": "outside tsconfig.json",
     "otherConfigs": []
   }
+}
+```
+
+```ts src/ok.ts
+export const value: number = 1;
+```
+
+```ts tests/broken.test.ts
+const broken: number = "not a number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src"]
 }
 ```

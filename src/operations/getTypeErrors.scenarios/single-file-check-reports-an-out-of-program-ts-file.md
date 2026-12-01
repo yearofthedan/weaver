@@ -5,7 +5,7 @@ its program on demand and reports its own error rather than a clean answer.
 
 ## Given
 
-a-ts-only-project-scoping-to-src plus a dist/ file whose declaration rejects its initializer
+a tsconfig scoping to src with no source file under it, plus a dist/ file whose declaration rejects its initializer
 
 ```json tsconfig.json
 {
@@ -36,8 +36,6 @@ weaver get-type-errors '{"file": "dist/gen.ts"}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "dist/gen.ts",
@@ -46,6 +44,26 @@ weaver get-type-errors '{"file": "dist/gen.ts"}'
       "code": 2322,
       "message": "Type 'string' is not assignable to type 'number'."
     }
-  ]
+  ],
+  "errorCount": 1,
+  "truncated": false
+}
+```
+
+```ts dist/gen.ts
+export const n: number = "not-a-number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
 }
 ```

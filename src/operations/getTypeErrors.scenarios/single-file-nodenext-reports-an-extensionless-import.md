@@ -42,8 +42,6 @@ weaver get-type-errors '{"file": "src/main.ts"}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "src/main.ts",
@@ -52,6 +50,34 @@ weaver get-type-errors '{"file": "src/main.ts"}'
       "code": 2835,
       "message": "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './helper.js'?"
     }
-  ]
+  ],
+  "errorCount": 1,
+  "truncated": false
+}
+```
+
+```json package.json
+{ "name": "ext-project", "type": "module" }
+```
+
+```ts src/helper.ts
+export const value = 1;
+```
+
+```ts src/main.ts
+import { value } from "./helper";
+export const doubled = value * 2;
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
 }
 ```

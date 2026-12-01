@@ -40,4 +40,17 @@ weaver get-type-errors '{"tsconfig": "does-not-exist.json"}'
 }
 ```
 
-Unchanged: tsconfig.json, src/ok.ts, tests/broken.test.ts
+```ts src/ok.ts
+export const value: number = 1;
+```
+
+```ts tests/broken.test.ts
+const broken: number = "not a number";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src"]
+}
+```

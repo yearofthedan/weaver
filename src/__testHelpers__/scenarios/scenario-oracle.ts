@@ -1,45 +1,16 @@
 import { expect } from "vitest";
 import type { DispatchResponse } from "../../daemon/dispatcher.js";
-import { type Effects, expandResponseSugar } from "./scenario-schema.js";
+import { expandResponseSugar } from "./scenario-schema.js";
 
 export type Tree = Record<string, string>;
 
-export function assertEffects(before: Tree, after: Tree, effects: Effects): void {
-  for (const [from, target] of Object.entries(effects.moved)) {
-    // Without this, a `moved` naming a source that was never there passes on both halves:
-    // nothing is at the source afterwards, and the destination matches its absent content.
-    expect(before[from], `${from} should have existed beforehand`).toBeDefined();
-    expect(after[from], `${from} should have moved away`).toBeUndefined();
-    if (target.content === undefined) {
-      expect(
-        after[target.to],
-        `${target.to} should exist, with content intact, after the move`,
-      ).toBe(before[from]);
-    } else {
-      expect(after[target.to], `${target.to} content after the move`).toBe(target.content);
-    }
-  }
-
-  for (const [file, content] of Object.entries(effects.changed)) {
-    expect(after[file], `${file} was listed as changed but is identical`).not.toBe(before[file]);
-    expect(after[file], `${file} content`).toBe(content);
-  }
-
-  for (const file of effects.unchanged) {
-    expect(before[file], `${file} should have existed beforehand`).toBeDefined();
-    expect(after[file], `${file} should have been left alone`).toBe(before[file]);
-  }
-
-  const claimed = new Set([
-    ...Object.keys(effects.moved),
-    ...Object.values(effects.moved).map((target) => target.to),
-    ...Object.keys(effects.changed),
-    ...effects.unchanged,
-  ]);
-  const unaccounted = [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((file) => !claimed.has(file) && before[file] !== after[file])
-    .sort();
-  expect(unaccounted, "files changed without being named in `then.files`").toEqual([]);
+/**
+ * The whole workspace the run left behind, against the one the case records. Comparing
+ * the two maps rather than a set of claims means a file nobody thought about — created,
+ * deleted or rewritten — fails here, and the diff names it.
+ */
+export function assertTree(after: Tree, expected: Tree): void {
+  expect(after, "the workspace the run left behind").toEqual(expected);
 }
 
 /**

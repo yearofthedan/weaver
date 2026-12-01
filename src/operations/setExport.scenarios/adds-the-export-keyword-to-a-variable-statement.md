@@ -24,10 +24,12 @@ weaver set-export '{"file": "src/a.ts", "symbolName": "foo", "exported": true}'
 ```json
 {
   "status": "success",
-  "typeErrors": "none",
-  "filesModified": ["src/a.ts"],
+  "filesModified": [
+    "src/a.ts"
+  ],
   "filesSkipped": [],
-  "symbolName": "foo"
+  "symbolName": "foo",
+  "typeErrors": "none"
 }
 ```
 
@@ -35,4 +37,9 @@ weaver set-export '{"file": "src/a.ts", "symbolName": "foo", "exported": true}'
 export const foo = 1;
 ```
 
-Unchanged: tsconfig.json
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

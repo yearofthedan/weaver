@@ -2,8 +2,8 @@
 
 ## Given
 
-Same tsconfig and source as an-esm-nodenext-import-meta-project, but no package.json
-"type" field — the file resolves as CommonJS, so import.meta stays an error.
+a package.json with no "type" field, a NodeNext tsconfig, and one file that uses
+import.meta — the file resolves as CommonJS, so import.meta stays an error
 
 ```json package.json
 { "name": "meta-project" }
@@ -37,8 +37,6 @@ weaver get-type-errors '{"file": "src/main.ts"}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "src/main.ts",
@@ -47,6 +45,29 @@ weaver get-type-errors '{"file": "src/main.ts"}'
       "code": 1470,
       "message": "The 'import.meta' meta-property is not allowed in files which will build into CommonJS output."
     }
-  ]
+  ],
+  "errorCount": 1,
+  "truncated": false
+}
+```
+
+```json package.json
+{ "name": "meta-project" }
+```
+
+```ts src/main.ts
+export const metaValue = import.meta;
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
 }
 ```

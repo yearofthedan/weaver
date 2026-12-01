@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandResponseSugar, resolveFixture, scenarioFile } from "./scenario-schema.js";
+import { expandResponseSugar, scenarioFile } from "./scenario-schema.js";
 
 const SUCCESS = { response: { status: "success" } };
 
@@ -52,30 +52,18 @@ describe("scenarioFile", () => {
     expect(parse).toThrow(/net file effects, not one step's response/);
   });
 
-  it("reads a plain destination as a move that leaves content untouched", () => {
+  it("reads the workspace the case records, keyed by path", () => {
     const file = scenarioFile.parse({
-      scenarios: [scenarioOf({ outcome: { ...SUCCESS, files: { moved: { "a.ts": "b.ts" } } } })],
+      scenarios: [scenarioOf({ outcome: { ...SUCCESS, files: { "a.ts": "const a = 1;\n" } } })],
     });
 
-    expect(file.scenarios[0].then.files.moved["a.ts"]).toEqual({ to: "b.ts" });
+    expect(file.scenarios[0].then.files).toEqual({ "a.ts": "const a = 1;\n" });
   });
 
-  it("reads the object form as a move that rewrites the file on the way", () => {
-    const moved = { "a.ts": { to: "b.ts", content: "rewritten\n" } };
-    const file = scenarioFile.parse({
-      scenarios: [scenarioOf({ outcome: { ...SUCCESS, files: { moved } } })],
-    });
-
-    expect(file.scenarios[0].then.files.moved["a.ts"]).toEqual({
-      to: "b.ts",
-      content: "rewritten\n",
-    });
-  });
-
-  it("defaults the effect contract, so omitting `files` claims nothing changed", () => {
+  it("defaults the recorded workspace, so omitting `files` claims nothing is there", () => {
     const file = scenarioFile.parse({ scenarios: [scenarioOf()] });
 
-    expect(file.scenarios[0].then.files).toEqual({ moved: {}, changed: {}, unchanged: [] });
+    expect(file.scenarios[0].then.files).toEqual({});
   });
 
   it("rejects a scenario that states no response, the contract a consumer receives", () => {
@@ -98,42 +86,6 @@ describe("scenarioFile", () => {
     });
 
     expect(file.scenarios[0]).not.toHaveProperty("invented");
-  });
-});
-
-describe("resolveFixture", () => {
-  const fixtures = {
-    base: { files: { "tsconfig.json": "{}", "a.ts": "base" } },
-    child: { extends: "base", files: { "a.ts": "child", "b.ts": "added" } },
-  };
-
-  it("layers an extends chain so the later fixture wins", () => {
-    expect(resolveFixture("child", fixtures)).toEqual({
-      "tsconfig.json": "{}",
-      "a.ts": "child",
-      "b.ts": "added",
-    });
-  });
-
-  it("lets an inline fixture extend a named one", () => {
-    const given = { extends: "base", files: { "a.ts": "inline" } };
-
-    expect(resolveFixture(given, fixtures)).toEqual({ "tsconfig.json": "{}", "a.ts": "inline" });
-  });
-
-  it("names the unknown fixture rather than seeding an empty workspace", () => {
-    expect(() => resolveFixture("absent", fixtures)).toThrow('Unknown fixture "absent"');
-  });
-
-  it("reports the cycle path instead of looping forever", () => {
-    const circular = {
-      one: { extends: "two", files: {} },
-      two: { extends: "one", files: {} },
-    };
-
-    expect(() => resolveFixture("one", circular)).toThrow(
-      "Circular fixture extends: one -> two -> one",
-    );
   });
 });
 
