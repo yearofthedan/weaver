@@ -42,12 +42,21 @@ weaver move-file '{"oldPath": "src/main.ts", "newPath": "dist/main.ts", "checkTy
 
 ## Then
 
-Moved: src/utils.ts -> lib/utils.ts
-
-```ts src/main.ts -> dist/main.ts
+```ts dist/main.ts
 import { greetUser } from "../lib/utils";
 
 console.log(greetUser("World"));
 ```
 
-Unchanged: tsconfig.json
+```ts lib/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

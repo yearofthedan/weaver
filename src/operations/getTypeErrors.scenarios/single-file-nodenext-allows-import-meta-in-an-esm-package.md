@@ -37,8 +37,29 @@ weaver get-type-errors '{"file": "src/main.ts"}'
 ```json
 {
   "status": "success",
-  "errorCount": 0,
   "diagnostics": [],
+  "errorCount": 0,
   "truncated": false
+}
+```
+
+```json package.json
+{ "name": "meta-project", "type": "module" }
+```
+
+```ts src/main.ts
+export const metaValue = import.meta;
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
 }
 ```

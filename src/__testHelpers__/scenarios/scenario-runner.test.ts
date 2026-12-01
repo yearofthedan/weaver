@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { fixtureTest as test } from "../helpers.js";
 import {
-  assertEffects,
   assertResponseMatches,
   assertStepSucceeded,
+  assertTree,
   describeFailure,
   type Tree,
 } from "./scenario-oracle.js";
 import { executeScenario } from "./scenario-runner.js";
-import type { Effects, Scenario, ScenarioFile } from "./scenario-schema.js";
+import type { Scenario, ScenarioFile } from "./scenario-schema.js";
 
 /**
  * The scenario harness is a shared oracle: if its comparison is wrong, every scenario can
@@ -44,13 +44,6 @@ console.log(greetUser("World"));
 `,
 };
 
-/** The effect contract that move really performs: the move, the rewrite, the bystander. */
-const CLEAN_EFFECTS: Effects = {
-  moved: { "src/utils.ts": { to: "lib/utils.ts" } },
-  changed: { "src/main.ts": AFTER["src/main.ts"] },
-  unchanged: ["tsconfig.json"],
-};
-
 /** The response the dispatcher really returns for that move, in the sugar form files write. */
 const WRITTEN_RESPONSE: Record<string, unknown> = {
   status: "success",
@@ -73,10 +66,6 @@ const SCRUBBED_RESPONSE = {
   newPath: "lib/utils.ts",
 };
 
-function effectsOf(parts: Partial<Effects> = {}): Effects {
-  return { moved: {}, changed: {}, unchanged: [], ...parts };
-}
-
 function failureOf(assert: () => void): string {
   try {
     assert();
@@ -86,148 +75,19 @@ function failureOf(assert: () => void): string {
   throw new Error("the oracle accepted a contract it should have rejected");
 }
 
-describe("effect contract", () => {
-  it("passes when every declared effect holds and no unnamed file differs", () => {
-    assertEffects(BEFORE, AFTER, CLEAN_EFFECTS);
+describe("tree contract", () => {
+  it("passes when the workspace is exactly what the case records", () => {
+    assertTree(AFTER, AFTER);
+    assertTree({}, {});
   });
 
-  it("accepts a move whose declared content is what landed", () => {
-    const rewritten = "rewritten on the way\n";
-
-    assertEffects(
-      BEFORE,
-      { ...AFTER, "lib/utils.ts": rewritten },
-      {
-        ...CLEAN_EFFECTS,
-        moved: { "src/utils.ts": { to: "lib/utils.ts", content: rewritten } },
-      },
-    );
+  it("rejects a workspace whose file content differs", () => {
+    expect(() => assertTree(AFTER, BEFORE)).toThrow();
   });
 
-  it("passes on an empty workspace with nothing declared", () => {
-    assertEffects({}, {}, effectsOf());
-  });
-
-  it("rejects any effect against an empty workspace", () => {
-    const message = failureOf(() =>
-      assertEffects({}, {}, effectsOf({ moved: { "a.ts": { to: "b.ts" } } })),
-    );
-
-    expect(message).toContain("a.ts should have existed beforehand");
-  });
-
-  it("rejects a modification no `then.files` entry claims", () => {
-    const message = failureOf(() =>
-      assertEffects(
-        BEFORE,
-        AFTER,
-        effectsOf({ moved: { "src/utils.ts": { to: "lib/utils.ts" } } }),
-      ),
-    );
-
-    expect(message).toContain("files changed without being named in `then.files`");
-    expect(message).toContain("src/main.ts");
-  });
-
-  it("rejects a claim that nothing happened at all", () => {
-    const message = failureOf(() => assertEffects(BEFORE, AFTER, effectsOf()));
-
-    // The destination did not exist before and the source is gone after, so a claim of
-    // no effects has to fail on both.
-    expect(message).toContain("files changed without being named in `then.files`");
-    expect(message).toContain("lib/utils.ts");
-  });
-
-  it("rejects `changed` content that does not match the file on disk", () => {
-    const message = failureOf(() =>
-      assertEffects(BEFORE, AFTER, {
-        ...CLEAN_EFFECTS,
-        changed: { "src/main.ts": 'import { greetUser } from "./stale-path";\n' },
-      }),
-    );
-
-    expect(message).toContain("src/main.ts content");
-  });
-
-  it("rejects a move whose declared content is not what landed", () => {
-    const message = failureOf(() =>
-      assertEffects(BEFORE, AFTER, {
-        ...CLEAN_EFFECTS,
-        moved: { "src/utils.ts": { to: "lib/utils.ts", content: "not what landed\n" } },
-      }),
-    );
-
-    expect(message).toContain("lib/utils.ts content after the move");
-  });
-
-  it("rejects a file listed as `changed` that was left alone", () => {
-    const message = failureOf(() =>
-      assertEffects(BEFORE, AFTER, {
-        ...CLEAN_EFFECTS,
-        changed: { ...CLEAN_EFFECTS.changed, "tsconfig.json": BEFORE["tsconfig.json"] },
-      }),
-    );
-
-    expect(message).toContain("tsconfig.json was listed as changed but is identical");
-  });
-
-  it("rejects a move whose declared destination is not where the file landed", () => {
-    const message = failureOf(() =>
-      assertEffects(
-        BEFORE,
-        AFTER,
-        effectsOf({ moved: { "src/utils.ts": { to: "lib/elsewhere.ts" } } }),
-      ),
-    );
-
-    expect(message).toContain("lib/elsewhere.ts should exist, with content intact");
-  });
-
-  it("rejects a declared move whose source is still sitting there", () => {
-    // A copy that leaves the original behind passes the totality check — the source is
-    // byte-identical, so nothing reads as changed. Only this assertion catches it.
-    const message = failureOf(() =>
-      assertEffects(
-        BEFORE,
-        { ...BEFORE, "lib/tsconfig.json": BEFORE["tsconfig.json"] },
-        effectsOf({ moved: { "tsconfig.json": { to: "lib/tsconfig.json" } } }),
-      ),
-    );
-
-    expect(message).toContain("tsconfig.json should have moved away");
-  });
-
-  it("rejects a file declared `unchanged` that was rewritten", () => {
-    const message = failureOf(() =>
-      assertEffects(BEFORE, AFTER, {
-        ...CLEAN_EFFECTS,
-        changed: {},
-        unchanged: ["src/main.ts"],
-      }),
-    );
-
-    expect(message).toContain("src/main.ts should have been left alone");
-  });
-
-  it("rejects `unchanged` naming a file that never existed", () => {
-    const message = failureOf(() =>
-      assertEffects(BEFORE, BEFORE, effectsOf({ unchanged: ["src/never-existed.ts"] })),
-    );
-
-    expect(message).toContain("src/never-existed.ts should have existed beforehand");
-  });
-
-  it("rejects a `moved` entry whose source was never in the workspace", () => {
-    // Both halves of the move assertion read as satisfied when the source is absent: nothing
-    // is there afterwards, and the destination matches the source's equally absent content.
-    const message = failureOf(() =>
-      assertEffects(BEFORE, AFTER, {
-        ...CLEAN_EFFECTS,
-        moved: { ...CLEAN_EFFECTS.moved, "src/ghost.ts": { to: "lib/ghost.ts" } },
-      }),
-    );
-
-    expect(message).toContain("src/ghost.ts");
+  it("rejects a record that names a file the run never made, or leaves one out", () => {
+    expect(() => assertTree(AFTER, { ...AFTER, "src/extra.ts": "const a = 1;\n" })).toThrow();
+    expect(() => assertTree({ ...AFTER, "src/extra.ts": "const a = 1;\n" }, AFTER)).toThrow();
   });
 });
 
@@ -289,23 +149,21 @@ describe("step status", () => {
 
 describe("failure description", () => {
   it("puts the description in front of the failure, so a deliberate expectation reads as one", () => {
-    const error = new Error("files changed without being named in `then.files`");
+    const error = new Error("the workspace the run left behind");
 
     const described = describeFailure(error, "the stale path is expected");
 
     expect(described).toBe(error);
-    expect(error.message).toBe(
-      "the stale path is expected\n\nfiles changed without being named in `then.files`",
-    );
+    expect(error.message).toBe("the stale path is expected\n\nthe workspace the run left behind");
   });
 
   it("leaves the failure alone when there is no description", () => {
-    const error = new Error("files changed without being named in `then.files`");
+    const error = new Error("the workspace the run left behind");
 
     const returned = describeFailure(error, undefined);
 
     expect(returned).toBe(error);
-    expect(error.message).toBe("files changed without being named in `then.files`");
+    expect(error.message).toBe("the workspace the run left behind");
   });
 
   it("returns a non-Error failure unchanged", () => {
@@ -336,7 +194,7 @@ function scenarioOf(parts: {
 }
 
 function scenarioFileOf(scenario: Scenario): ScenarioFile {
-  return { fixtures: {}, scenarios: [scenario] };
+  return { scenarios: [scenario] };
 }
 
 describe("executor wiring", () => {
@@ -347,11 +205,13 @@ describe("executor wiring", () => {
       scenarioOf({
         name: "a single move with its response stated",
         when: [{ moveFile: { oldPath: "src/utils.ts", newPath: "lib/utils.ts" } }],
-        outcome: { response: WRITTEN_RESPONSE, files: CLEAN_EFFECTS },
+        outcome: { response: WRITTEN_RESPONSE, files: AFTER },
       }),
     );
 
-    await expect(executeScenario(file.scenarios[0], file, dir)).resolves.toEqual(SCRUBBED_RESPONSE);
+    await expect(executeScenario(file.scenarios[0], dir)).resolves.toMatchObject({
+      response: SCRUBBED_RESPONSE,
+    });
   });
 
   test("puts the description in front of the failure, so a deliberate expectation reads as one", async ({
@@ -362,21 +222,18 @@ describe("executor wiring", () => {
         name: "a deliberately wrong expectation",
         description: "the scan never considers this specifier, so the stale path is expected",
         when: [{ moveFile: { oldPath: "src/utils.ts", newPath: "lib/utils.ts" } }],
-        outcome: {
-          response: WRITTEN_RESPONSE,
-          files: effectsOf({ moved: { "src/utils.ts": { to: "lib/utils.ts" } } }),
-        },
+        outcome: { response: WRITTEN_RESPONSE, files: BEFORE },
       }),
     );
 
-    // Two pattern assertions against the one stored rejection both run.
-    const execution = executeScenario(file.scenarios[0], file, dir);
+    // The move happens, so the recorded tree is wrong; the description leads the failure.
+    const execution = executeScenario(file.scenarios[0], dir);
 
     await expect(execution).rejects.toThrow(/^the scan never considers this specifier/);
-    await expect(execution).rejects.toThrow("files changed without being named in `then.files`");
+    await expect(execution).rejects.toThrow("the workspace the run left behind");
   });
 
-  test("runs every step of a sequence and judges the net effects, since no step states a response", async ({
+  test("runs every step of a sequence and judges the net tree, since no step states a response", async ({
     dir,
   }) => {
     const file = scenarioFileOf(
@@ -388,21 +245,19 @@ describe("executor wiring", () => {
         ],
         outcome: {
           files: {
-            moved: { "src/utils.ts": { to: "dist/utils.ts" } },
-            changed: {
-              "src/main.ts": `import { greetUser } from "../dist/utils";
+            "tsconfig.json": BEFORE["tsconfig.json"],
+            "dist/utils.ts": BEFORE["src/utils.ts"],
+            "src/main.ts": `import { greetUser } from "../dist/utils";
 
 console.log(greetUser("World"));
 `,
-            },
-            unchanged: ["tsconfig.json"],
           },
         },
       }),
     );
 
-    await expect(executeScenario(file.scenarios[0], file, dir)).resolves.toMatchObject({
-      status: "success",
+    await expect(executeScenario(file.scenarios[0], dir)).resolves.toMatchObject({
+      response: { status: "success" },
     });
   });
 
@@ -414,11 +269,11 @@ console.log(greetUser("World"));
           { moveFile: { oldPath: "src/utils.ts", newPath: "lib/utils.ts" } },
           { moveFile: { oldPath: "src/missing.ts", newPath: "lib/missing.ts" } },
         ],
-        outcome: { files: effectsOf() },
+        outcome: { files: {} },
       }),
     );
 
-    const execution = executeScenario(file.scenarios[0], file, dir);
+    const execution = executeScenario(file.scenarios[0], dir);
 
     // The dispatcher's message carries the absolute path; the tail names the file.
     await expect(execution).rejects.toThrow("step `moveFile` status");
@@ -432,14 +287,14 @@ console.log(greetUser("World"));
         when: [{ moveFile: { oldPath: "src/utils.ts", newPath: "lib/utils.ts" } }],
         outcome: {
           response: { ...WRITTEN_RESPONSE, status: "warn" },
-          files: CLEAN_EFFECTS,
+          files: AFTER,
         },
       }),
     );
 
-    const execution = executeScenario(file.scenarios[0], file, dir);
+    const execution = executeScenario(file.scenarios[0], dir);
 
-    // The file effects all hold, so only the response assertion can catch the wrong status.
+    // The tree is right, so only the response assertion can catch the wrong status.
     await expect(execution).rejects.toThrow("response:");
     await expect(execution).rejects.toThrow("warn");
   });
@@ -447,6 +302,10 @@ console.log(greetUser("World"));
   test("leaves the parsed scenario untouched when a nested path param resolves", async ({
     dir,
   }) => {
+    const rewritten = `export function greetUser(name: string): string {
+  return \`Hi, \${name}\`;
+}
+`;
     const file = scenarioFileOf(
       scenarioOf({
         name: "a surgical edit naming its file relatively",
@@ -464,20 +323,12 @@ console.log(greetUser("World"));
             replacementCount: 1,
             typeErrors: "none",
           },
-          files: effectsOf({
-            changed: {
-              "src/utils.ts": `export function greetUser(name: string): string {
-  return \`Hi, \${name}\`;
-}
-`,
-            },
-            unchanged: ["tsconfig.json", "src/main.ts"],
-          }),
+          files: { ...BEFORE, "src/utils.ts": rewritten },
         },
       }),
     );
 
-    await executeScenario(file.scenarios[0], file, dir);
+    await executeScenario(file.scenarios[0], dir);
 
     // Resolution rewrites the value it resolves, so the step must be copied before it runs: the
     // parsed file is shared by the whole suite, and a second run would carry this run's root.

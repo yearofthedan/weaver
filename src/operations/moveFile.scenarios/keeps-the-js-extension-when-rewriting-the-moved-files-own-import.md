@@ -30,14 +30,30 @@ weaver move-file '{"oldPath": "tests/js-ext.test.ts", "newPath": "tests/unit/js-
 ```json
 {
   "status": "success",
-  "typeErrors": "none",
-  "filesModified": ["tests/js-ext.test.ts", "tests/unit/js-ext.test.ts"],
+  "filesModified": [
+    "tests/js-ext.test.ts",
+    "tests/unit/js-ext.test.ts"
+  ],
   "filesSkipped": [],
   "oldPath": "tests/js-ext.test.ts",
-  "newPath": "tests/unit/js-ext.test.ts"
+  "newPath": "tests/unit/js-ext.test.ts",
+  "typeErrors": "none"
 }
 ```
 
-```ts tests/js-ext.test.ts -> tests/unit/js-ext.test.ts
+```ts src/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```ts tests/unit/js-ext.test.ts
 import { greetUser } from "../../src/utils.js";
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
 ```

@@ -147,9 +147,12 @@ src/
     process-helpers.ts ← subprocess spawning utilities
     fake-daemon.ts    ← fake daemon script for protocol tests
     scenarios/
-      scenario-schema.ts ← zod schema for the YAML scenario format + expandResponseSugar + resolveFixture
-      scenario-oracle.ts ← pure assertions: assertEffects/assertResponseMatches/assertStepSucceeded/describeFailure (no node:fs)
-      scenario-runner.ts ← executor: seed → dispatchRequest loop → read tree → oracle; loadScenarios/executeScenario
+      scenario-schema.ts ← zod schema for the case format + expandResponseSugar
+      scenario-markdown.ts ← reads a case file, reprints its `## Then` section
+      scenario-oracle.ts ← pure assertions: assertTree/assertResponseMatches/assertStepSucceeded/describeFailure (no node:fs)
+      scenario-runner.ts ← executor: seed → dispatchRequest loop → read the tree → oracle; loadScenarios/executeScenario
+      scenario-suite.ts ← runs a directory of cases as one vitest file; writes approvals under WEAVER_APPROVE
+      scenario-approve.ts ← records `## Then` for the cases a run observed
     fixtures/
       fixtures.ts  ← fixtureTest (dir + seedNamedFixture + seedInlineFixture) — no standalone copyFixture export
       simple-ts/   ← minimal TS project scaffold (and 8 others: cross-boundary, ts-errors, multi-importer, etc.)

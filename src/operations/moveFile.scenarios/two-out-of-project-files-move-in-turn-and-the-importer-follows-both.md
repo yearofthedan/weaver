@@ -33,12 +33,21 @@ weaver move-file '{"oldPath": "tests/consumer.test.ts", "newPath": "tests/unit/c
 
 ## Then
 
-Moved: tests/helper.ts -> lib/helper.ts
+```ts lib/helper.ts
+export function help(): number {
+  return 42;
+}
+```
 
-```ts tests/consumer.test.ts -> tests/unit/consumer.test.ts
+```ts tests/unit/consumer.test.ts
 import { help } from "../../lib/helper";
 
 console.log(help());
 ```
 
-Unchanged: tsconfig.json
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

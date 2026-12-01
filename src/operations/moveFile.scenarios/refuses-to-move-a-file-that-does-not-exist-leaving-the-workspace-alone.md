@@ -32,3 +32,16 @@ weaver move-file '{"oldPath": "src/missing.ts", "newPath": "lib/missing.ts"}'
   "message": "File not found: src/missing.ts"
 }
 ```
+
+```ts src/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```

@@ -37,7 +37,9 @@ weaver rename '{"file": "src/main.ts", "line": 1, "col": 14, "newName": "renamed
 ```json
 {
   "status": "success",
-  "filesModified": ["src/main.ts"],
+  "filesModified": [
+    "src/main.ts"
+  ],
   "filesSkipped": [],
   "symbolName": "metaValue",
   "newName": "renamedMeta",
@@ -47,8 +49,23 @@ weaver rename '{"file": "src/main.ts", "line": 1, "col": 14, "newName": "renamed
 }
 ```
 
+```json package.json
+{ "name": "meta-project", "type": "module" }
+```
+
 ```ts src/main.ts
 export const renamedMeta = import.meta;
 ```
 
-Unchanged: tsconfig.json, package.json
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
+```

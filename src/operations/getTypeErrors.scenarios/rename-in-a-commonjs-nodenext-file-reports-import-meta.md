@@ -2,8 +2,8 @@
 
 ## Given
 
-Same tsconfig and source as an-esm-nodenext-import-meta-project, but no package.json
-"type" field — the file resolves as CommonJS, so import.meta stays an error.
+a package.json with no "type" field, a NodeNext tsconfig, and one file that uses
+import.meta — the file resolves as CommonJS, so import.meta stays an error
 
 ```json package.json
 { "name": "meta-project" }
@@ -37,14 +37,14 @@ weaver rename '{"file": "src/main.ts", "line": 1, "col": 14, "newName": "renamed
 ```json
 {
   "status": "warn",
-  "filesModified": ["src/main.ts"],
+  "filesModified": [
+    "src/main.ts"
+  ],
   "filesSkipped": [],
   "symbolName": "metaValue",
   "newName": "renamedMeta",
   "locationCount": 1,
   "nameMatches": [],
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false,
   "typeErrors": [
     {
       "file": "src/main.ts",
@@ -53,12 +53,29 @@ weaver rename '{"file": "src/main.ts", "line": 1, "col": 14, "newName": "renamed
       "code": 1470,
       "message": "The 'import.meta' meta-property is not allowed in files which will build into CommonJS output."
     }
-  ]
+  ],
+  "typeErrorCount": 1,
+  "typeErrorsTruncated": false
 }
+```
+
+```json package.json
+{ "name": "meta-project" }
 ```
 
 ```ts src/main.ts
 export const renamedMeta = import.meta;
 ```
 
-Unchanged: tsconfig.json, package.json
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
+```

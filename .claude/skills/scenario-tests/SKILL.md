@@ -9,13 +9,13 @@ metadata:
 
 Declarative cases in `src/operations/<operation>.scenarios/`, one markdown file per case, run through the daemon dispatcher by the shared runner in `src/__testHelpers__/scenarios/`. One vitest file per operation loads the directory and runs each case.
 
-The format exists to remove one authoring mistake. A hand-written test picks its own assertion, and `toContain("utils/useCounter")` looks reasonable while passing against a specifier that gained a `.js` and now names a different module. The runner compares whole file content and the whole response because it has no way to do less.
+The format exists to remove one authoring mistake. A hand-written test picks its own assertion, and `toContain("utils/useCounter")` looks reasonable while passing against a specifier that gained a `.js` and now names a different module. The runner compares the whole workspace and the whole response because it has no way to do less.
 
 ## The shape
 
 The case file is the scenario itself, not a wrapper around it, and it carries its own given rather than reaching for a named fixture.
 
-A case is a `# <name>` heading, its description, then `## Given`, `## When` and `## Then`. `## Given` holds the fixture: a description, and one block per file with the path after the language. `## When` holds one `sh` block per call, each a `weaver <subcommand> '<params>'` command — the words the CLI itself takes. `## Then` holds the response as a bare `json` block when the case states one, then a move — a `Moved: <from> -> <to>` line, or a `lang <from> -> <to>` block when the move rewrites the file on the way — then a block per changed file, and an `Unchanged: <paths>` line for the files the operation was right to leave alone.
+A case is a `# <name>` heading, its description, then `## Given`, `## When` and `## Then`. `## Given` holds the fixture: a description, and one block per file with the path after the language. `## When` holds one `sh` block per call, each a `weaver <subcommand> '<params>'` command — the words the CLI itself takes. `## Then` is recorded rather than written: the response as a bare `json` block when the case states one, then one block per file the run left behind — the whole workspace, not the part that changed.
 
 ````md
 # resolves a relative edit path against the workspace root
@@ -56,31 +56,34 @@ weaver replace-text '{"edits": [{"file": "src/lib.ts", "line": 1, "col": 15, "ol
 const value = 1;
 ```
 
-Unchanged: tsconfig.json
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```
 ````
 
 The file's name says what the case shows; the `# ` heading is the test name. The runner reads every `*.md` in the directory, and a case's given is whatever its own `## Given` holds.
 
 A permutation case — where the tsconfig *is* the subject — writes its whole project out, like every other case. Two cases that differ by one file write out their own trees rather than sharing a base: the tree a case runs against is read in the case, not assembled from elsewhere.
 
-A move arrives byte-identical with a `Moved:` line, or rewritten by a `lang <from> -> <to>` block.
-
 ## Two contracts, both total
 
 - **`then.response`** is compared by deep equality, so a renamed, dropped, added or retyped field fails here. Paths are workspace-relative; the runner scrubs the temp root before comparing.
-- **`then.files`** must account for every file that changed. `unchanged` is not bookkeeping — it names a file the operation was *right* to leave alone, so the non-change reads as the point of the case. A file that changed without being named fails.
+- **`then.files`** is the whole workspace the run left behind, compared as a map of path to content. A file the run created, deleted or rewrote appears here or the case fails, and a deletion is a path the map no longer holds — so what the author did not think of cannot pass.
 
 A single-step scenario **must** state a response; a multi-step scenario **must not**. A top-level response on a sequence could only approve the last call, leaving the earlier ones unasserted while looking total — so sequences assert net file effects instead, and the runner requires every step to have succeeded.
 
-## Recording a response
+## Recording `## Then`
 
-`then.response` is compared by deep equality, so writing it by hand means writing what you think the tool returned. `pnpm test:approve <test file>` records what it actually returned:
+Both halves of `## Then` are compared whole, so writing them by hand means writing what you think the tool did. `pnpm test:approve <test file>` records what it actually did:
 
 ```sh
 pnpm test:approve src/operations/moveFile.scenarios.test.ts
 ```
 
-The run skips the response comparison, keeps the file-effect contract, and writes each response that differs back into the scenario file, leaving the rest of the file byte-for-byte — so the diff is the review. A scenario the run agreed with is not rewritten, the clean type-check triple comes back as the `typeErrors: none` sugar, and a sequence, which states net effects rather than a step's response, is left alone. Name the test files to scope the run; approving writes only the scenario files those files play.
+The run skips the `## Then` comparison and rewrites the section for every case whose recorded outcome differs, leaving `## Given`, `## When` and the prose byte-for-byte — so the diff is the review. A case the run agreed with is not rewritten, and the clean type-check triple comes back as the `typeErrors: none` sugar. Name the test files to scope the run; approving writes only the case files those files play.
 
 ## Choosing the layer
 

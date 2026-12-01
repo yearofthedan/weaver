@@ -35,18 +35,32 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "lib/utils.ts"}'
 ```json
 {
   "status": "success",
-  "typeErrors": "none",
-  "filesModified": ["src/consumer.ts", "lib/utils.ts"],
+  "filesModified": [
+    "src/consumer.ts",
+    "lib/utils.ts"
+  ],
   "filesSkipped": [],
   "oldPath": "src/utils.ts",
-  "newPath": "lib/utils.ts"
+  "newPath": "lib/utils.ts",
+  "typeErrors": "none"
 }
 ```
 
-Moved: src/utils.ts -> lib/utils.ts
+```ts lib/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
 
 ```ts src/consumer.ts
 import { greetUser } from "../lib/utils.js";
 
 export { greetUser };
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true, "moduleResolution": "node" },
+  "include": ["src/**/*.ts"]
+}
 ```

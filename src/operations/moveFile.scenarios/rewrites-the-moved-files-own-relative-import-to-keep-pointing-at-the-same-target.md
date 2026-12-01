@@ -32,16 +32,32 @@ weaver move-file '{"oldPath": "tests/utils.test.ts", "newPath": "tests/unit/util
 ```json
 {
   "status": "success",
-  "typeErrors": "none",
-  "filesModified": ["tests/utils.test.ts", "tests/unit/utils.test.ts"],
+  "filesModified": [
+    "tests/utils.test.ts",
+    "tests/unit/utils.test.ts"
+  ],
   "filesSkipped": [],
   "oldPath": "tests/utils.test.ts",
-  "newPath": "tests/unit/utils.test.ts"
+  "newPath": "tests/unit/utils.test.ts",
+  "typeErrors": "none"
 }
 ```
 
-```ts tests/utils.test.ts -> tests/unit/utils.test.ts
+```ts src/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
+
+```ts tests/unit/utils.test.ts
 import { greetUser } from "../../src/utils";
 
 console.log(greetUser("Test"));
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
 ```

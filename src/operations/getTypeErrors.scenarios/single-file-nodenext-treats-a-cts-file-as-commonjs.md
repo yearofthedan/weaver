@@ -41,8 +41,6 @@ weaver get-type-errors '{"file": "src/cjs.cts"}'
 ```json
 {
   "status": "success",
-  "errorCount": 1,
-  "truncated": false,
   "diagnostics": [
     {
       "file": "src/cjs.cts",
@@ -51,6 +49,33 @@ weaver get-type-errors '{"file": "src/cjs.cts"}'
       "code": 1470,
       "message": "The 'import.meta' meta-property is not allowed in files which will build into CommonJS output."
     }
-  ]
+  ],
+  "errorCount": 1,
+  "truncated": false
+}
+```
+
+```json package.json
+{ "name": "mixed" }
+```
+
+```cts src/cjs.cts
+export const y = import.meta;
+```
+
+```mts src/esm.mts
+export const x = import.meta;
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
 }
 ```

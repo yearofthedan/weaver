@@ -1,7 +1,7 @@
 import { afterAll, describe } from "vitest";
 import { fixtureTest as test } from "../helpers.js";
 import { writeApprovedResponses } from "./scenario-approve.js";
-import { executeScenario, loadScenarios } from "./scenario-runner.js";
+import { executeScenario, loadScenarios, type Run } from "./scenario-runner.js";
 
 export function runScenarioFile(name: string, filePath: string): void {
   const named = new Set((process.env.WEAVER_APPROVE ?? "").split("\n").filter(Boolean));
@@ -11,13 +11,13 @@ export function runScenarioFile(name: string, filePath: string): void {
   const approving = named.size > 0;
 
   const file = loadScenarios(filePath);
-  const observed = new Map<string, unknown>();
+  const observed = new Map<string, Run>();
 
   describe(name, () => {
     for (const scenario of file.scenarios) {
       test(scenario.name, async ({ dir }) => {
-        const response = await executeScenario(scenario, file, dir, { approve: approving });
-        if (approving) observed.set(scenario.name, response);
+        const run = await executeScenario(scenario, dir, { approve: approving });
+        if (approving) observed.set(scenario.name, run);
       });
     }
 

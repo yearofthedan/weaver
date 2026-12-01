@@ -35,4 +35,6 @@ weaver search-text '{"pattern": "foo"}'
 }
 ```
 
-Unchanged: src/target.ts
+```ts src/target.ts
+const foo = 1;
+```

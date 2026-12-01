@@ -42,14 +42,15 @@ weaver rename '{"file": "src/helper.ts", "line": 1, "col": 14, "newName": "renam
 ```json
 {
   "status": "warn",
-  "filesModified": ["src/helper.ts", "src/main.ts"],
+  "filesModified": [
+    "src/helper.ts",
+    "src/main.ts"
+  ],
   "filesSkipped": [],
   "symbolName": "value",
   "newName": "renamedValue",
   "locationCount": 3,
   "nameMatches": [],
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false,
   "typeErrors": [
     {
       "file": "src/main.ts",
@@ -58,8 +59,14 @@ weaver rename '{"file": "src/helper.ts", "line": 1, "col": 14, "newName": "renam
       "code": 2835,
       "message": "Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './helper.js'?"
     }
-  ]
+  ],
+  "typeErrorCount": 1,
+  "typeErrorsTruncated": false
 }
+```
+
+```json package.json
+{ "name": "ext-project", "type": "module" }
 ```
 
 ```ts src/helper.ts
@@ -71,4 +78,15 @@ import { renamedValue } from "./helper";
 export const doubled = renamedValue * 2;
 ```
 
-Unchanged: tsconfig.json, package.json
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
+```

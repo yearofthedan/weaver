@@ -40,15 +40,23 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "deep/nested/lib/utils.
 ```json
 {
   "status": "success",
-  "typeErrors": "none",
-  "filesModified": ["src/main.ts", "tests/utils.test.ts", "deep/nested/lib/utils.ts"],
+  "filesModified": [
+    "src/main.ts",
+    "tests/utils.test.ts",
+    "deep/nested/lib/utils.ts"
+  ],
   "filesSkipped": [],
   "oldPath": "src/utils.ts",
-  "newPath": "deep/nested/lib/utils.ts"
+  "newPath": "deep/nested/lib/utils.ts",
+  "typeErrors": "none"
 }
 ```
 
-Moved: src/utils.ts -> deep/nested/lib/utils.ts
+```ts deep/nested/lib/utils.ts
+export function greetUser(name: string): string {
+  return `Hello, ${name}`;
+}
+```
 
 ```ts src/main.ts
 import { greetUser } from "../deep/nested/lib/utils";
@@ -60,4 +68,11 @@ console.log(greetUser("World"));
 import { greetUser } from "../deep/nested/lib/utils";
 
 console.log(greetUser("Test"));
+```
+
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
 ```
