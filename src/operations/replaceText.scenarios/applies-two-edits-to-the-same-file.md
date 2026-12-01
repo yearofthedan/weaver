@@ -2,7 +2,12 @@
 
 ## Given
 
-Extends: a-marker-file
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```
 
 ```ts src/lib.ts
 const first = MARKER;

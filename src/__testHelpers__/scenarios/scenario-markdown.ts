@@ -20,7 +20,6 @@ interface Section {
 
 const FENCE = /^```(.*)$/;
 const HEADING = /^(#{1,6})[ \t]+(.*)$/;
-const EXTENDS = /^Extends:[ \t]*(\S+)[ \t]*$/;
 const UNCHANGED = /^Unchanged:[ \t]*(.*)$/;
 const MOVED = /^Moved:[ \t]*(\S+) -> (\S+)[ \t]*$/;
 const RESPONSE_FENCE = "json";
@@ -67,14 +66,6 @@ function proseOf(prose: string[]): string | undefined {
   return joined === "" ? undefined : joined;
 }
 
-function extendsIn(prose: string[]): string | undefined {
-  for (const line of prose) {
-    const match = EXTENDS.exec(line);
-    if (match !== null) return match[1];
-  }
-  return undefined;
-}
-
 function filesIn(section: Section, path: string): Record<string, string> {
   const files: Record<string, string> = {};
   for (const fence of section.fences) {
@@ -100,11 +91,9 @@ function sectionNamed(sections: Section[], heading: string, path: string): Secti
 }
 
 function bodyOf(section: Section, path: string): FixtureBody {
-  const description = proseOf(section.prose.filter((line) => !EXTENDS.test(line)));
-  const named = extendsIn(section.prose);
+  const description = proseOf(section.prose);
   return {
     ...(description === undefined ? {} : { description }),
-    ...(named === undefined ? {} : { extends: named }),
     files: filesIn(section, path),
   };
 }
@@ -182,17 +171,6 @@ export function readScenarioMarkdown(text: string, path: string): unknown {
     // biome-ignore lint/suspicious/noThenProperty: `then` is the Given/When/Then vocabulary these files are written in, and the parsed object is never awaited.
     then: outcomeIn(sectionNamed(sections, "Then", path), path),
   };
-}
-
-export function readFixturesMarkdown(
-  text: string,
-  path: string,
-): { fixtures: Record<string, FixtureBody> } {
-  const fixtures: Record<string, FixtureBody> = {};
-  for (const section of sectionsIn(text, path)) {
-    if (section.level === 1) fixtures[section.heading] = bodyOf(section, path);
-  }
-  return { fixtures };
 }
 
 export function writeResponse(

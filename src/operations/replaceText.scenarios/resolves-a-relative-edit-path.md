@@ -6,7 +6,16 @@ the write lands on that file.
 
 ## Given
 
-Extends: a-marker-file
+```json tsconfig.json
+{
+  "compilerOptions": { "strict": true },
+  "include": ["src/**/*.ts"]
+}
+```
+
+```ts src/lib.ts
+const value = MARKER;
+```
 
 ## When
 

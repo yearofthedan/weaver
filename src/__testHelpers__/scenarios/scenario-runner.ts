@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { type DispatchResponse, dispatchRequest, pathParamsFor } from "../../daemon/dispatcher.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
-import { readFixturesMarkdown, readScenarioMarkdown } from "./scenario-markdown.js";
+import { readScenarioMarkdown } from "./scenario-markdown.js";
 import {
   assertEffects,
   assertResponseMatches,
@@ -12,7 +12,6 @@ import {
   type Tree,
 } from "./scenario-oracle.js";
 import {
-  fixturesFile,
   resolveFixture,
   type Scenario,
   type ScenarioFile,
@@ -36,12 +35,8 @@ export function loadScenarios(target: string): ScenarioFile {
   if (!fs.statSync(target).isDirectory()) {
     return parseScenarios(fs.readFileSync(target, "utf8"));
   }
-  const fixtures = path.join(target, "fixtures.md");
   return {
-    fixtures: fs.existsSync(fixtures)
-      ? fixturesFile.parse(readFixturesMarkdown(fs.readFileSync(fixtures, "utf8"), fixtures))
-          .fixtures
-      : {},
+    fixtures: {},
     scenarios: caseFiles(target).map((file) =>
       scenario.parse(readScenarioMarkdown(fs.readFileSync(file, "utf8"), file)),
     ),
