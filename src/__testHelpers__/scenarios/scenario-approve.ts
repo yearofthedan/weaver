@@ -1,8 +1,9 @@
 import * as fs from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { isMap, isSeq, type Node, parseDocument, stringify, type YAMLMap } from "yaml";
+import { readScenarioMarkdown, writeResponse } from "./scenario-markdown.js";
 import { caseFiles } from "./scenario-runner.js";
-import { expandResponseSugar } from "./scenario-schema.js";
+import { expandResponseSugar, scenario } from "./scenario-schema.js";
 
 function collapseSugar(response: Record<string, unknown>): Record<string, unknown> {
   if (
@@ -36,6 +37,22 @@ export function writeApprovedResponses(target: string, observed: Map<string, unk
 
   for (const file of files) {
     const text = fs.readFileSync(file, "utf8");
+
+    if (file.endsWith(".md")) {
+      const parsed = scenario.parse(readScenarioMarkdown(text, file));
+      const response = observed.get(parsed.name);
+      if (response === undefined) continue;
+      const stated = parsed.then.response;
+      if (stated !== undefined && isDeepStrictEqual(expandResponseSugar(stated), response))
+        continue;
+      fs.writeFileSync(
+        file,
+        writeResponse(text, file, collapseSugar(response as Record<string, unknown>)),
+      );
+      written.push(parsed.name);
+      continue;
+    }
+
     const doc = parseDocument(text);
     const scenarios = doc.get("scenarios");
     const cases = isSeq(scenarios)
