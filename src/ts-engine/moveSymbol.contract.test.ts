@@ -3,9 +3,9 @@ import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
+import { moveSymbol } from "../operations/moveSymbol.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "../ts-engine/engine.js";
-import { moveSymbol } from "./moveSymbol.js";
+import { TsMorphEngine } from "./engine.js";
 
 describe("moveSymbol operation — TsMorphEngine integration", () => {
   test("moves a symbol end-to-end: source updated, dest created, importer updated", async ({

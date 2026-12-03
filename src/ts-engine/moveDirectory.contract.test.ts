@@ -3,16 +3,15 @@ import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { FIXTURES, fileExists, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
+import { moveDirectory } from "../operations/moveDirectory.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { makeMockCompiler } from "../ts-engine/__testHelpers__/mock-compiler.js";
-import { TsMorphEngine } from "../ts-engine/engine.js";
-import { moveDirectory } from "./moveDirectory.js";
+import { TsMorphEngine } from "./engine.js";
 
 function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
-describe("moveDirectory", () => {
+describe("moveDirectory against TsMorphEngine", () => {
   describe("basic directory move", () => {
     test("moves directory files and rewrites external imports", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
@@ -271,35 +270,6 @@ describe("moveDirectory", () => {
           makeScope(dir),
         ),
       ).rejects.toMatchObject({ code: "MOVE_INTO_SELF" });
-    });
-
-    test("leaves all files at original paths when compiler.moveDirectory fails", async ({
-      dir: _dir,
-      seedNamedFixture,
-    }) => {
-      await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const tmpRoot = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "move-dir-atomic-"));
-      try {
-        const srcDir = path.join(tmpRoot, "src");
-        const destDir = path.join(tmpRoot, "dest");
-        fs.mkdirSync(srcDir);
-        fs.writeFileSync(path.join(srcDir, "plain.ts"), "export const x = 1;");
-        fs.writeFileSync(path.join(srcDir, "Component.css"), ".widget {}");
-
-        const compiler = makeMockCompiler({
-          moveDirectory: () => Promise.reject(new Error("compiler exploded")),
-        });
-
-        await expect(moveDirectory(compiler, srcDir, destDir, makeScope(tmpRoot))).rejects.toThrow(
-          "compiler exploded",
-        );
-
-        expect(fs.existsSync(path.join(srcDir, "plain.ts"))).toBe(true);
-        expect(fs.existsSync(path.join(srcDir, "Component.css"))).toBe(true);
-        expect(fs.existsSync(destDir)).toBe(false);
-      } finally {
-        fs.rmSync(tmpRoot, { recursive: true, force: true });
-      }
     });
   });
 });

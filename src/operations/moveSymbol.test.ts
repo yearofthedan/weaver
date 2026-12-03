@@ -3,7 +3,7 @@ import { describe, expect, vi } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { makeMockCompiler } from "../ts-engine/__testHelpers__/mock-compiler.js";
+import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
 import { moveSymbol } from "./moveSymbol.js";
 
 const SYMBOL = "greetUser";
