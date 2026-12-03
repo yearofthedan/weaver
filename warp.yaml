@@ -17,8 +17,10 @@ root:
           tests: { files: '*.test.ts', dependencies: [helpers] }
     utils:
       dir: src/utils
-      dependencies: [domain, ports, 'node:child_process', 'node:fs', 'node:path']
-      exposes: all
+      exposes: [helpers, project]
+      modules:
+        helpers: { files: '*.ts', dependencies: [domain, ports, 'node:child_process', 'node:path'], exposes: all }
+        project: { files: ts-project.ts, dependencies: ['node:fs', 'node:path'], exposes: all }
       test: { modules: { tests: { files: '*.test.ts' } } }
     operations:
       dir: src/operations
