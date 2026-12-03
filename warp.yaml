@@ -1,35 +1,53 @@
+tsconfig: [tsconfig.json, tsconfig.test.json]
 root:
   modules:
-    domain: { dir: src/domain, dependencies: [ports, 'node:*'], exposes: all }
+    domain:
+      dir: src/domain
+      dependencies: [ports, 'node:path']
+      exposes: all
+      test: { modules: { tests: { files: '*.test.ts' } } }
     ports:
       dir: src/ports
-      dependencies: ['node:*']
+      dependencies: ['node:fs', 'node:path']
       exposes: all
       test:
-        provides: [npm:vitest]
-        ruleset: [warp:test]
+        exposes: [helpers]
         modules:
           helpers: { files: '__testHelpers__/**/*.ts', dependencies: [domain] }
-    utils: { dir: src/utils, dependencies: [domain, ports, 'node:*'], exposes: all }
+          tests: { files: '*.test.ts', dependencies: [helpers] }
+    utils:
+      dir: src/utils
+      dependencies: [domain, ports, 'node:child_process', 'node:fs', 'node:path']
+      exposes: all
+      test: { modules: { tests: { files: '*.test.ts' } } }
     operations:
       dir: src/operations
-      dependencies: [domain, ports, utils, npm:safe-regex2, 'node:*']
-      exposes: all
-      ruleset: { rules: { export-surface: { max: 25 } } }
-    ts-engine:
-      dir: src/ts-engine
-      dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:*']
+      dependencies: [domain, ports, utils, npm:safe-regex2, 'node:path']
       exposes: all
       test:
-        provides: [npm:vitest]
-        ruleset: [warp:test]
         modules:
           helpers: { files: '__testHelpers__/**/*.ts' }
+          tests: { files: '*.test.ts', dependencies: [helpers] }
+    ts-engine:
+      dir: src/ts-engine
+      dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
+      exposes: all
+      test: { modules: { tests: { files: '*.test.ts' } } }
     daemon:
       dir: src/daemon
-      dependencies: [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod, 'node:*']
+      dependencies:
+        [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
+         'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
       exposes: all
+      test: { modules: { tests: { files: '*.test.ts' } } }
     adapters:
       dir: src/adapters
-      dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:*']
+      dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
+      test: { modules: { tests: { files: '**/*.test.ts' } } }
+  test:
+    ruleset: [warp:test]
+    provides: [npm:vitest, npm:tmp, 'node:*', shared]
+    modules:
+      shared: { dir: src/__testHelpers__, dependencies: [npm:zod] }
+      tests: { files: 'src/*.test.ts' }
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
