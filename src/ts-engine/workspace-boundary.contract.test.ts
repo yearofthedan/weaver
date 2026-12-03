@@ -3,10 +3,10 @@ import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
+import { moveFile } from "../operations/moveFile.js";
+import { rename } from "../operations/rename.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "../ts-engine/engine.js";
-import { moveFile } from "./moveFile.js";
-import { rename } from "./rename.js";
+import { TsMorphEngine } from "./engine.js";
 
 describe("workspace boundary enforcement", () => {
   test("rename: skips out-of-workspace impacted files, writes in-workspace files", async ({

@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { dispatchRequest } from "../daemon/dispatcher.js";
+import { dispatchRequest } from "./dispatcher.js";
 
 /**
  * Cases the scenario format can express only at a cost that hides what they test:
