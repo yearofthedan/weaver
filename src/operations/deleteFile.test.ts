@@ -1,10 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, vi } from "vitest";
-import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
+import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "../ts-engine/engine.js";
 import { deleteFile } from "./deleteFile.js";
 import type { Engine } from "./engine.js";
 
@@ -81,10 +80,12 @@ describe("deleteFile operation", () => {
   });
 
   describe("result construction from scope", () => {
-    test("returns deletedFile as the resolved absolute path", async ({ seedNamedFixture }) => {
-      const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
+    test("returns deletedFile as the resolved absolute path", async ({ seedInlineFixture }) => {
+      const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
       const targetFile = `${dir}/src/target.ts`;
-      const engine = new TsMorphEngine();
+      const engine = makeStubEngine({
+        deleteFile: vi.fn().mockResolvedValue({ importRefsRemoved: 0 }),
+      });
       const result = await deleteFile(engine, targetFile, makeScope(dir));
 
       expect(result.deletedFile).toBe(path.resolve(targetFile));

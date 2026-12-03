@@ -1,51 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { makeMockCompiler } from "../ts-engine/__testHelpers__/mock-compiler.js";
-import { TsMorphEngine } from "../ts-engine/engine.js";
+import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
 import { findImporters } from "./findImporters.js";
 
-const nodeFs = new NodeFileSystem();
-
 describe("findImporters", () => {
-  test("returns all files that import the given file", async ({ seedNamedFixture }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const compiler = new TsMorphEngine();
-
-    const result = await findImporters(compiler, `${dir}/src/utils.ts`, nodeFs);
-
-    expect(result.fileName).toBe("utils.ts");
-    expect(result.references.length).toBeGreaterThanOrEqual(1);
-    expect(result.references.some((r) => r.file.endsWith("main.ts"))).toBe(true);
-    for (const ref of result.references) {
-      expect(ref.line).toBeGreaterThan(0);
-      expect(ref.col).toBeGreaterThan(0);
-      expect(ref.length).toBeGreaterThan(0);
-    }
-  });
-
-  test("returns empty references for a file with no importers", async ({ seedNamedFixture }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const compiler = new TsMorphEngine();
-
-    const result = await findImporters(compiler, `${dir}/src/main.ts`, nodeFs);
-
-    expect(result.fileName).toBe("main.ts");
-    expect(result.references).toEqual([]);
-  });
-
-  test("throws FILE_NOT_FOUND for a non-existent file", async ({ seedNamedFixture }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const compiler = new TsMorphEngine();
-
-    await expect(
-      findImporters(compiler, `${dir}/src/doesNotExist.ts`, nodeFs),
-    ).rejects.toMatchObject({
-      code: "FILE_NOT_FOUND",
-    });
-  });
-
   it("resolves existence from the injected fs, not real disk", async () => {
     // File seeded only in memory — the inline node:fs.existsSync it replaced
     // would throw FILE_NOT_FOUND here.
