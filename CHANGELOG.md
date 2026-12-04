@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/yearofthedan/weaver/compare/weaver-v0.1.13...weaver-v0.2.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* drop Vue support
+
+### Features
+
+* **agents:** run a work advisor over this repo's sessions ([a353352](https://github.com/yearofthedan/weaver/commit/a353352a3eccbc89f659671b697b5ab495f601be))
+* **cli:** reject .vue source paths with NOT_SUPPORTED ([0210475](https://github.com/yearofthedan/weaver/commit/02104752ca7685ee64b6ad81f86b879d3126594e))
+* drop Vue support ([82e434c](https://github.com/yearofthedan/weaver/commit/82e434c25a9a3b10e08a04a6d25eaa4ebf7da321))
+
+
+### Bug Fixes
+
+* **deps:** update dependency commander to v15.1.0 ([0181056](https://github.com/yearofthedan/weaver/commit/0181056ffb357d34bebcefbf6d3180e18689e0aa))
+* **hooks:** gate commit prose on phrases instead of a sampled review ([b67e30c](https://github.com/yearofthedan/weaver/commit/b67e30c5cdcb6d1bcf9ae38314f6e3a6b71f7426))
+
 ## [0.1.13](https://github.com/yearofthedan/weaver/compare/weaver-v0.1.12...weaver-v0.1.13) (2026-10-25)
 
 
