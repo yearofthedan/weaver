@@ -1,6 +1,6 @@
 {
   "name": "@yearofthedan/weaver",
-  "version": "0.1.13",
+  "version": "0.2.0",
   "packageManager": "pnpm@12.26.0",
   "repository": {
     "type": "git",
