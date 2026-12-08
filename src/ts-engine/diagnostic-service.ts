@@ -30,21 +30,12 @@ function buildCompilerHost(
   fs: FileSystem,
   parsed: Map<string, ts.SourceFile>,
 ): ts.CompilerHost {
-  // An unreadable file is reported as absent, which is what a compiler host
-  // expects; the error itself carries nothing a caller could act on.
-  const readFile = (fileName: string): string | undefined => {
-    try {
-      return fs.readFile(fileName);
-    } catch {
-      return undefined;
-    }
-  };
-
+  const tolerantFs = tolerantFileSystemHost(fs);
   return {
     getSourceFile: (fileName, languageVersionOrOptions) => {
       const cached = parsed.get(fileName);
       if (cached) return cached;
-      const content = readFile(fileName);
+      const content = tolerantFs.readFile(fileName);
       if (content === undefined) return undefined;
       // `setParentNodes` is for consumers of the public `getProgram`, which may
       // walk upwards; diagnostics themselves never read a parent.
@@ -68,6 +59,29 @@ function buildCompilerHost(
     // Never observed: this host answers diagnostics and never emits, so nothing
     // in the suite can distinguish what this returns.
     getNewLine: () => "\n",
+    ...tolerantFs,
+  };
+}
+
+/**
+ * The filesystem queries a compiler host makes, each reporting a failure as the
+ * file or directory being absent: that is what a compiler host expects, and the
+ * error itself carries nothing a caller could act on.
+ */
+function tolerantFileSystemHost(
+  fs: FileSystem,
+): Pick<
+  ts.CompilerHost,
+  "readFile" | "fileExists" | "directoryExists" | "getDirectories" | "realpath"
+> {
+  return {
+    readFile: (fileName) => {
+      try {
+        return fs.readFile(fileName);
+      } catch {
+        return undefined;
+      }
+    },
     fileExists: (fileName) => {
       try {
         return fs.exists(fileName);
@@ -75,7 +89,6 @@ function buildCompilerHost(
         return false;
       }
     },
-    readFile,
     // TypeScript calls these only while discovering `@types` and node_modules,
     // which no fixture in the suite has. `directoryExists` is reached during a
     // run but its answer changes nothing without those directories to find, and
