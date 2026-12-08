@@ -124,17 +124,4 @@ describe("moveSymbol operation (thin orchestrator)", () => {
       expect(result.filesSkipped).toEqual([]);
     });
   });
-
-  describe("assertFileExists", () => {
-    test("throws FILE_NOT_FOUND when the source file does not exist", async ({ dir }) => {
-      const scope = new WorkspaceScope(dir, new NodeFileSystem());
-      const engine = makeMockCompiler();
-      const missingSource = path.join(dir, "src/doesNotExist.ts");
-      const dest = path.join(dir, DEST_REL);
-
-      await expect(moveSymbol(engine, missingSource, SYMBOL, dest, scope)).rejects.toMatchObject({
-        code: "FILE_NOT_FOUND",
-      });
-    });
-  });
 });

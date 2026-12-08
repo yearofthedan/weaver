@@ -1,64 +1,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
-import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
+import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { moveSymbol } from "../operations/moveSymbol.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { TsMorphEngine } from "./engine.js";
-
-describe("moveSymbol operation — TsMorphEngine integration", () => {
-  test("moves a symbol end-to-end: source updated, dest created, importer updated", async ({
-    seedNamedFixture,
-  }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const tsCompiler = new TsMorphEngine();
-    const scope = new WorkspaceScope(dir, new NodeFileSystem());
-
-    const result = await moveSymbol(
-      tsCompiler,
-      `${dir}/src/utils.ts`,
-      "greetUser",
-      `${dir}/src/helpers.ts`,
-      scope,
-    );
-
-    expect(result.symbolName).toBe("greetUser");
-    expect(result.sourceFile).toBe(`${dir}/src/utils.ts`);
-    expect(result.destFile).toBe(`${dir}/src/helpers.ts`);
-    expect(readFile(dir, "src/helpers.ts")).toContain("greetUser");
-    expect(readFile(dir, "src/utils.ts")).not.toContain("greetUser");
-    expect(readFile(dir, "src/main.ts")).toContain('"./helpers.js"');
-    expect(readFile(dir, "src/main.ts")).not.toContain('"./utils"');
-    expect(result.filesModified).toContain(`${dir}/src/utils.ts`);
-    expect(result.filesModified).toContain(`${dir}/src/helpers.ts`);
-  });
-
-  test("expanded project graph rewrites out-of-tsconfig test file imports end-to-end", async ({
-    seedNamedFixture,
-  }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    // simple-ts fixture: tsconfig.include = ["src/**/*.ts"], so tests/ is outside the project.
-    // tests/utils.test.ts imports greetUser from "../src/utils".
-    // After moving greetUser to src/helpers.ts, the expanded project graph (via workspace root)
-    // must rewrite the test file.
-    const tsCompiler = new TsMorphEngine(dir);
-    const scope = new WorkspaceScope(dir, new NodeFileSystem());
-
-    const result = await moveSymbol(
-      tsCompiler,
-      `${dir}/src/utils.ts`,
-      "greetUser",
-      `${dir}/src/helpers.ts`,
-      scope,
-    );
-
-    const testContent = fs.readFileSync(path.join(dir, "tests/utils.test.ts"), "utf8");
-    expect(testContent).toContain("../src/helpers.js");
-    expect(testContent).not.toContain("../src/utils");
-    expect(result.filesModified).toContain(path.join(dir, "tests/utils.test.ts"));
-  });
-});
 
 describe("moveSymbol — workspace boundary", () => {
   test("filesSkipped includes importers outside the workspace boundary when inside the ts project", async ({

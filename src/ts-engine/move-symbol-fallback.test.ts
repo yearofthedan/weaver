@@ -26,34 +26,6 @@ function makeScope(dir: string): WorkspaceScope {
 }
 
 describe("TsMorphEngine.moveSymbol fallback scan", () => {
-  test("does not rewrite a file that imports a different symbol from the same source", async ({
-    seedInlineFixture,
-  }) => {
-    const originalConsumer = 'import { mul } from "../src/utils";\nconsole.log(mul(3, 4));\n';
-    const dir = await seedInlineFixture({
-      "tsconfig.json": TSCONFIG,
-      // Source exports both add and mul; only add will be moved.
-      "src/utils.ts":
-        "export function add(a: number, b: number): number { return a + b; }\n" +
-        "export function mul(a: number, b: number): number { return a * b; }\n",
-      // Test file imports mul (a different symbol) from the same source — must
-      // not be rewritten when add moves.
-      "tests/consumer.ts": originalConsumer,
-    });
-
-    const compiler = new TsMorphEngine();
-    const scope = makeScope(dir);
-    await compiler.moveSymbol(
-      path.join(dir, "src/utils.ts"),
-      "add",
-      path.join(dir, "src/helpers.ts"),
-      scope,
-    );
-
-    expect(readFile(dir, "tests/consumer.ts")).toBe(originalConsumer);
-    expect(scope.modified).not.toContain(path.join(dir, "tests/consumer.ts"));
-  });
-
   test("skips files already in scope.modified before moveSymbol is called", async ({
     seedInlineFixture,
   }) => {

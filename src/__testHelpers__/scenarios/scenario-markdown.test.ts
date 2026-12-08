@@ -175,6 +175,15 @@ describe("writeThen", () => {
     });
   });
 
+  it("reads back an empty file and a file holding one blank line as the contents written", () => {
+    const written = writeThen(caseFrom({}), PATH, { files: { "empty.ts": "", "blank.ts": "\n" } });
+
+    expect(readScenarioMarkdown(written, PATH)).toMatchObject({
+      // biome-ignore lint/suspicious/noThenProperty: the Given/When/Then vocabulary of the format under test.
+      then: { files: { "empty.ts": "", "blank.ts": "\n" } },
+    });
+  });
+
   it("leaves out the response block for a case that states none", () => {
     const written = writeThen(caseFrom({}), PATH, { files: { "a.ts": "const a = 1;\n" } });
 

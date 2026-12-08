@@ -3,6 +3,7 @@ import type { FixtureBody } from "./scenario-schema.js";
 interface Fence {
   info: string;
   body: string;
+  lines: number;
 }
 
 interface Section {
@@ -25,7 +26,11 @@ function sectionsIn(text: string, path: string): Section[] {
   for (const [index, line] of text.split("\n").entries()) {
     if (open !== undefined) {
       if (FENCE.test(line)) {
-        current.fences.push({ info: open.info, body: open.body.join("\n") });
+        current.fences.push({
+          info: open.info,
+          body: open.body.join("\n"),
+          lines: open.body.length,
+        });
         open = undefined;
       } else {
         open.body.push(line);
@@ -71,7 +76,7 @@ function filesIn(section: Section, path: string): Record<string, string> {
       );
     }
     if (files[name] !== undefined) throw new Error(`${path}: ${name} is given twice`);
-    files[name] = `${fence.body}\n`;
+    files[name] = fileContent(fence);
   }
   return files;
 }
@@ -130,7 +135,7 @@ function outcomeIn(
       );
     }
     if (files[name] !== undefined) throw new Error(`${path}: ${name} is given twice`);
-    files[name] = `${fence.body}\n`;
+    files[name] = fileContent(fence);
   }
 
   return response === undefined ? { files } : { response, files };
@@ -150,8 +155,16 @@ export function readScenarioMarkdown(text: string, path: string): unknown {
   };
 }
 
+function fileContent(fence: Fence): string {
+  return fence.lines === 0 ? "" : `${fence.body}\n`;
+}
+
 function fenced(info: string, body: string): string {
   return `\`\`\`${info}\n${body}\n\`\`\``;
+}
+
+function fencedFile(info: string, content: string): string {
+  return content === "" ? `\`\`\`${info}\n\`\`\`` : fenced(info, content.replace(/\n$/, ""));
 }
 
 function languageOf(name: string): string {
@@ -173,7 +186,7 @@ export function writeThen(
     blocks.push(fenced(RESPONSE_FENCE, JSON.stringify(then.response, null, 2)));
   }
   for (const [name, content] of Object.entries(then.files).sort(([a], [b]) => a.localeCompare(b))) {
-    blocks.push(fenced(`${languageOf(name)} ${name}`, content.replace(/\n$/, "")));
+    blocks.push(fencedFile(`${languageOf(name)} ${name}`, content));
   }
 
   const stated = lines
