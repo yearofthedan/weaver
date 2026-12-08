@@ -19,23 +19,26 @@ src/domain/              ← domain logic independent of I/O
   workspace-scope.ts    ← WorkspaceScope — boundary enforcement + modification tracking
   security.ts           ← validateFilePath(), validateWorkspace(), isWithinWorkspace(), isSensitiveFile() — all security policy
 
-src/ts-engine/          ← TypeScript engine layer (stateful compiler + action functions + helpers)
-  engine.ts             ← TsMorphEngine — ts-morph Project; per-tsconfig cache; always-available TS fallback
-  delete-file.ts        ← tsDeleteFile() — standalone action function for file deletion
-  move-file.ts          ← tsMoveFile() — standalone action function for file move (edits + physical + fallback scan)
-  move-directory.ts     ← tsMoveDirectory() — standalone action function for directory move (batch edits + OS rename + non-source files)
-  after-file-rename.ts  ← tsAfterFileRename() — project graph update + own-import rewrite + fallback importer scan; called per file by tsMoveFile and tsMoveDirectory
-  rename.ts             ← tsRename() — standalone action function for symbol rename (resolve offset, get locations, apply edits, boundary-filter, write via scope)
-  extract-function.ts   ← tsExtractFunction() — standalone action function for TS Extract Symbol refactor (offset calc, LS calls, name substitution, cache invalidation)
-  remove-importers.ts   ← tsRemoveImportersOf() — remove all importers of a deleted/moved file
-  move-symbol.ts        ← tsMoveSymbol() — compiler work for moveSymbol (symbol lookup, AST surgery, import rewriting)
-  symbol-ref.ts         ← SymbolRef — resolved exported symbol value object (lookup, unwrap, remove)
-  throwaway-project.ts  ← createThrowawaySourceFile() — in-memory ts-morph project for one-off AST parsing
-  import-rewriter.ts    ← ImportRewriter — rewrites named imports/re-exports of a moved symbol across files
-  rewrite-own-imports.ts ← rewriteMovedFileOwnImports — adjusts a moved file's own relative specifiers
-  rewrite-importers-of-moved-file.ts ← rewriteImportersOfMovedFile — rewrites external importers after a file move
-  apply-rename-edits.ts ← applyRenameEdits — applies TS LS rename edits grouped by file; called by tsMoveFile and tsMoveDirectory
-  __testHelpers__/      ← mock-compiler.ts (makeMockCompiler) shared test helper
+src/ts-engine/          ← TypeScript engine layer: one module per Engine capability, on two shared modules
+  engine.ts             ← TsMorphEngine — the Engine; holds one ProjectHost and hands it to each capability
+  project/              ← shared: the cached compiler state
+    project-host.ts     ← ProjectHost — per-tsconfig ts-morph projects + seeds, language-service queries, cache upkeep
+    diagnostic-service.ts ← host-TypeScript program per tsconfig, for diagnostics
+    persist-source-file.ts ← writes a ts-morph SourceFile through WorkspaceScope
+  imports/              ← shared: parsing, rewriting and removing import declarations
+    import-rewriter.ts  ← ImportRewriter — rewrites named imports/re-exports of a moved symbol across files
+    rewrite-importers-of-moved-file.ts ← rewriteImportersOfMovedFile — rewrites external importers after a file move
+    rewrite-own-imports.ts ← rewriteMovedFileOwnImports — adjusts a moved file's own relative specifiers
+    remove-importers.ts ← tsRemoveImportersOf() — remove all importers of a deleted file
+    transitive-imports.ts ← collectTransitiveImports() — the imports a declaration depends on
+    throwaway-project.ts ← createThrowawaySourceFile() — in-memory ts-morph project for one-off AST parsing
+  move-file/            ← tsMoveFile(), tsMoveDirectory(), and the file-rename edits, edit application and graph update they share
+  delete-file/          ← tsDeleteFile()
+  move-symbol/          ← tsMoveSymbol(), SymbolRef and the destination-conflict checks
+  rename/               ← tsRename(), scanNameMatches()
+  set-export/           ← tsSetExport()
+  extract-function/     ← tsExtractFunction(), applyExtractSymbol()
+  type-errors/          ← tsGetTypeErrors(), typeCheckedFiles()
 
 src/operations/          ← the application layer: the compiler port, and one orchestrator per operation
   engine.ts             ← Engine interface (the compiler port) + the DTOs its methods speak
@@ -182,7 +185,7 @@ interface Engine {
 }
 ```
 
-All mutating operations are action methods that own the full workflow. `TsMorphEngine` delegates to standalone functions (`tsDeleteFile`, `tsMoveFile`, `tsMoveSymbol`, `tsMoveDirectory`, `tsRename`) in `src/ts-engine/`. `getRenameLocations` and `notifyFileWritten` have been removed from the interface — they were intermediate steps used by operations before the migration completed. The engine layer migration is complete: the `Engine` interface now contains only queries and full-workflow actions.
+All mutating operations are action methods that own the full workflow. `TsMorphEngine` delegates to standalone functions (`tsDeleteFile`, `tsMoveFile`, `tsMoveSymbol`, `tsMoveDirectory`, `tsRename`), one module per capability under `src/ts-engine/`, each taking the engine's `ProjectHost`. `getRenameLocations` and `notifyFileWritten` have been removed from the interface — they were intermediate steps used by operations before the migration completed. The engine layer migration is complete: the `Engine` interface now contains only queries and full-workflow actions.
 
 ---
 

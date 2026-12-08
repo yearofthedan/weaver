@@ -171,7 +171,7 @@ Fixed gaps are removed. Remaining survivors by category:
 |------|----------|-------------|
 | `schema.ts` | Mode-XOR `.refine()`'s `{ message: "..." }` → `{}` (line 220, pre-existing) | No test asserts the mode-XOR failure's exact message text, only `success: false`. Same class as every other declarative-field survivor in this file (`.min(1)` → `.max(1)`, `.regex()` character-class narrowing) — the rest of the file is intentionally excluded from mutation scope for this reason. The glob-with-edits `.refine()` added alongside it *is* message-tested (`.error.issues[0].message` asserted per field), which is why its own `{ message: ... }` mutant is killed. |
 
-**`ts-engine/get-type-errors.ts` (scoped run, 84.62% — `src/ts-engine/**` Tier 2 is commented out in `stryker.config.mjs`, so only an explicit `--mutate` run reaches this file):**
+**`ts-engine/type-errors/get-type-errors.ts` (scoped run, 84.62% — `src/ts-engine/**` Tier 2 is commented out in `stryker.config.mjs`, so only an explicit `--mutate` run reaches this file):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|

@@ -92,7 +92,7 @@ Read-only results are never filtered to the workspace boundary. Hiding cross-pac
   "status": "error",
   "error": "INTERNAL_ERROR",
   "message": "TypeError during 'moveFile': Cannot read properties of undefined (reading 'getSourceFile')",
-  "stack": "    at tsMoveFile (/opt/weaver/dist/ts-engine/move-file.js:42:19)\n    at async moveFile (/opt/weaver/dist/operations/moveFile.js:20:5)"
+  "stack": "    at tsMoveFile (/opt/weaver/dist/ts-engine/move-file/move-file.js:42:19)\n    at async moveFile (/opt/weaver/dist/operations/moveFile.js:20:5)"
 }
 ```
 

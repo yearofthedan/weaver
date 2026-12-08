@@ -76,7 +76,7 @@ The watcher keeps provider state fresh when files are edited outside weaver (edi
 
 ## Memory
 
-The daemon holds two programs per tsconfig: a ts-morph project for navigation and refactors, and a `ts.Program` in `DiagnosticServiceCache` (`src/ts-engine/diagnostic-service.ts`) for `get-type-errors`, each with a retained `parsed: Map<string, ts.SourceFile>`. Measured on this repo after cold start: 524 MB after a ts-morph-only `find-references`, 876 MB once a project-wide check has built the diagnostic program, 1342 MB with a second tsconfig — the diagnostic half is roughly 350 MB per tsconfig.
+The daemon holds two programs per tsconfig: a ts-morph project for navigation and refactors, and a `ts.Program` in `DiagnosticServiceCache` (`src/ts-engine/project/diagnostic-service.ts`) for `get-type-errors`, each with a retained `parsed: Map<string, ts.SourceFile>`. Measured on this repo after cold start: 524 MB after a ts-morph-only `find-references`, 876 MB once a project-wide check has built the diagnostic program, 1342 MB with a second tsconfig — the diagnostic half is roughly 350 MB per tsconfig.
 
 `startIdleTimer` (`src/daemon/idle-eviction.ts`) drops that diagnostic half after 5 minutes with no dispatch: `engine-provider.ts`'s `evictAllDiagnosticParses` reaches `TsMorphEngine.evictAllDiagnosticParses` → `DiagnosticServiceCache.evictAll`, which clears the cache outright. Only the diagnostic program is dropped; the ts-morph project stays warm, so `find-references`, `rename` and `get-definition` do not reload. The next check pays one rebuild: measured 2026-09-12 on this repo, a single-file check costs ~550 ms and a project-wide check — the operation that builds the program in the first place — 1.1–1.35 s, against 5–9 ms warm.
 
