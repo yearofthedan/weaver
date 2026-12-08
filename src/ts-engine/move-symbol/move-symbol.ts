@@ -40,6 +40,9 @@ export async function tsMoveSymbol(
   const dstSF = openDestination(project, absDest, scope);
   const destRef = clearDestinationConflict(dstSF, symbolName, absDest, force);
 
+  // Resolving the import needs the source's export, so this runs before the source loses it.
+  removeImportsOfMovedSymbol(dstSF, absSource, symbolName);
+
   // Collect importer paths before any mutations so AST references remain valid.
   const importerPaths = project
     .getSourceFiles()
@@ -176,6 +179,30 @@ function importMovedSymbolInSource(
   const relPath = computeRelativeImportPath(absSource, absDest);
   const { bom, body } = splitLeadingBom(scope.fs.readFile(absSource));
   scope.writeFile(absSource, `${bom}import { ${symbolName} } from "${relPath}";\n${body}`);
+}
+
+/**
+ * Remove `dstSF`'s imports of `symbolName` from `absSource`. Once the declaration moves
+ * into `dstSF`, they point at a module that no longer exports it. An aliased import's uses
+ * are renamed back to `symbolName` first, and a declaration left with no bindings is removed.
+ */
+function removeImportsOfMovedSymbol(
+  dstSF: SourceFile,
+  absSource: string,
+  symbolName: string,
+): void {
+  for (const decl of dstSF.getImportDeclarations()) {
+    if (decl.getModuleSpecifierSourceFile()?.getFilePath() !== absSource) continue;
+    const matching = decl.getNamedImports().filter((spec) => spec.getName() === symbolName);
+    if (matching.length === 0) continue;
+    for (const spec of matching) {
+      spec.removeAliasWithRename();
+      spec.remove();
+    }
+    if (decl.getNamedImports().length === 0 && decl.getDefaultImport() === undefined) {
+      decl.remove();
+    }
+  }
 }
 
 export function resolveDeclarationStatement(srcSF: SourceFile, symbolName: string): Node | null {
