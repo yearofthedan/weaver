@@ -2,7 +2,8 @@ import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { MoveFileActionResult } from "../operations/engine.js";
 import { tsAfterFileRename } from "./after-file-rename.js";
 import { applyRenameEdits } from "./apply-rename-edits.js";
-import type { TsMorphEngine } from "./engine.js";
+import { getEditsForFileRename } from "./edits-for-file-rename.js";
+import type { ProjectHost } from "./project/project-host.js";
 
 /**
  * Full moveFile workflow for TypeScript/JavaScript files.
@@ -12,12 +13,12 @@ import type { TsMorphEngine } from "./engine.js";
  * Precondition: `oldPath` must exist.
  */
 export async function tsMoveFile(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   oldPath: string,
   newPath: string,
   scope: WorkspaceScope,
 ): Promise<MoveFileActionResult> {
-  const edits = await engine.getEditsForFileRename(oldPath, newPath);
+  const edits = await getEditsForFileRename(engine, oldPath, newPath);
   applyRenameEdits(engine, edits, scope);
 
   const destDir = scope.fs.resolve(newPath, "..");

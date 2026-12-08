@@ -3,8 +3,8 @@ import { describe, expect } from "vitest";
 import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
 import { tsExtractFunction } from "./extract-function.js";
+import { ProjectHost } from "./project/project-host.js";
 
 const TSCONFIG = JSON.stringify({ compilerOptions: { strict: true }, include: ["src/**/*.ts"] });
 
@@ -30,7 +30,7 @@ describe("tsExtractFunction", () => {
     // Select from line 2 col 3 ("const doubled...") through line 4 col 19
     // (end of "console.log(msg);", inclusive of semicolon).
     const result = await tsExtractFunction(
-      new TsMorphEngine(),
+      new ProjectHost(),
       filePath,
       2,
       3,
@@ -63,7 +63,7 @@ describe("tsExtractFunction", () => {
 
     // Select line 2 col 3 to col 22 — the body of `const result = x + 1;`.
     const result = await tsExtractFunction(
-      new TsMorphEngine(),
+      new ProjectHost(),
       filePath,
       2,
       3,
@@ -94,7 +94,7 @@ describe("tsExtractFunction", () => {
     // Select the `x + y` expression: line 2, col 15 ('x') through col 19 (after 'y').
     // Two outer-scope references → extracted fn should have ≥ 2 params.
     const result = await tsExtractFunction(
-      new TsMorphEngine(),
+      new ProjectHost(),
       filePath,
       2,
       15,
@@ -124,7 +124,7 @@ describe("tsExtractFunction", () => {
 
     // Select just "42" (line 2 cols 15–16) — a literal, no outer references → zero params.
     const result = await tsExtractFunction(
-      new TsMorphEngine(),
+      new ProjectHost(),
       filePath,
       2,
       15,
@@ -152,7 +152,7 @@ describe("tsExtractFunction", () => {
 
     // Select `a * b` on line 2, cols 19 ('a') through 23 (after 'b').
     const result = await tsExtractFunction(
-      new TsMorphEngine(),
+      new ProjectHost(),
       filePath,
       2,
       19,
@@ -174,7 +174,7 @@ describe("tsExtractFunction", () => {
     const filePath = path.join(dir, "src/utils.ts");
     // Empty range at line 1 col 1 — nothing to extract.
     await expect(
-      tsExtractFunction(new TsMorphEngine(), filePath, 1, 1, 1, 1, "myFn", makeScope(dir)),
+      tsExtractFunction(new ProjectHost(), filePath, 1, 1, 1, 1, "myFn", makeScope(dir)),
     ).rejects.toMatchObject({ code: "NOT_SUPPORTED" });
   });
 });

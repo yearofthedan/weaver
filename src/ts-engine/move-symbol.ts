@@ -3,10 +3,10 @@ import { Node, type Project, type SourceFile } from "ts-morph";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { computeRelativeImportPath } from "../utils/relative-path.js";
-import type { TsMorphEngine } from "./engine.js";
 import { ImportRewriter } from "./import-rewriter.js";
 import { findNonExportedDeclaration } from "./non-exported-declaration.js";
 import { persistSourceFile, splitLeadingBom } from "./persist-source-file.js";
+import type { ProjectHost } from "./project/project-host.js";
 import { hasRefsOutsideDeclaration } from "./refs-outside-declaration.js";
 import { SymbolRef } from "./symbol-ref.js";
 import { collectTransitiveImports, type TransitiveImport } from "./transitive-imports.js";
@@ -18,7 +18,7 @@ import { collectTransitiveImports, type TransitiveImport } from "./transitive-im
  * Called by `TsMorphEngine.moveSymbol`; not intended for direct use by operations.
  */
 export async function tsMoveSymbol(
-  tsCompiler: TsMorphEngine,
+  tsCompiler: ProjectHost,
   absSource: string,
   symbolName: string,
   absDest: string,

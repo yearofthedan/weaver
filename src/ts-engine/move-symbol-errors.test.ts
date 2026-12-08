@@ -4,8 +4,8 @@ import { describe, expect } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
 import { tsMoveSymbol } from "./move-symbol.js";
+import { ProjectHost } from "./project/project-host.js";
 
 function makeScope(root: string): WorkspaceScope {
   return new WorkspaceScope(root, new NodeFileSystem());
@@ -20,7 +20,7 @@ describe("tsMoveSymbol — error cases and conflict detection", () => {
       "throws SYMBOL_EXISTS when dest exports %s with the same name",
       async ([, decl], { seedNamedFixture }) => {
         const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-        const tsCompiler = new TsMorphEngine();
+        const tsCompiler = new ProjectHost();
         const scope = makeScope(dir);
         fs.writeFileSync(path.join(dir, "src/a.ts"), "export const FOO = 1;\n");
         fs.writeFileSync(path.join(dir, "src/b.ts"), `${decl}\n`);
@@ -40,7 +40,7 @@ describe("tsMoveSymbol — error cases and conflict detection", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const tsCompiler = new TsMorphEngine();
+      const tsCompiler = new ProjectHost();
       const scope = makeScope(dir);
       fs.writeFileSync(path.join(dir, "src/a.ts"), "export const FOO = 1;\n");
       fs.writeFileSync(path.join(dir, "src/b.ts"), "const FOO = 42;\n");

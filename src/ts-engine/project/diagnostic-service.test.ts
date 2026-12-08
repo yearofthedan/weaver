@@ -1,7 +1,7 @@
 import type ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
-import type { FileSystem } from "../ports/filesystem.js";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import type { FileSystem } from "../../ports/filesystem.js";
+import { InMemoryFileSystem } from "../../ports/in-memory-filesystem.js";
 import { type DiagnosticService, DiagnosticServiceCache } from "./diagnostic-service.js";
 
 const OPTIONS = { noLib: true };

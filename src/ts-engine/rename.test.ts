@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
+import { ProjectHost } from "./project/project-host.js";
 import { tsRename } from "./rename.js";
 
 function makeScope(dir: string): WorkspaceScope {
@@ -22,7 +22,7 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsRename(
         engine,
@@ -46,7 +46,7 @@ describe("tsRename", () => {
 
     test("renames a symbol from a call site", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsRename(
         engine,
@@ -68,7 +68,7 @@ describe("tsRename", () => {
 
     test("renames across three files (multi-importer)", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.multiImporter.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsRename(engine, `${dir}/src/utils.ts`, 1, 17, "sum", makeScope(dir));
 
@@ -86,7 +86,7 @@ describe("tsRename", () => {
   describe("error cases", () => {
     test("throws SYMBOL_NOT_FOUND for an out-of-range line", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       await expect(
         tsRename(engine, `${dir}/src/utils.ts`, 999, 1, "foo", makeScope(dir)),
@@ -97,7 +97,7 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       // line 2 of utils.ts is `  return \`Hello, ${name}\`;`
       // col 12 points inside the string literal "Hello, " — cannot be renamed
@@ -112,7 +112,7 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       // Use a scope rooted at src/ so only files under src/ are in bounds.
       // main.ts is in-scope; if the rename engine hits files outside scope, they go to filesSkipped.
@@ -133,14 +133,14 @@ describe("tsRename", () => {
       expect(result.newName).toBe("greetPerson");
     });
 
-    test("does not call notifyFileWritten on the engine (TsMorphEngine is a no-op)", async ({
+    test("does not call notifyFileWritten on the engine (ProjectHost is a no-op)", async ({
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       // This test documents the contract: tsRename never calls notifyFileWritten.
       // We verify indirectly: the rename succeeds and files on disk reflect the rename,
       // meaning tsRename manages writes through scope.writeFile only.
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const scope = makeScope(dir);
 
       const result = await tsRename(engine, `${dir}/src/utils.ts`, 1, 17, "greetPerson", scope);
@@ -155,7 +155,7 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine(dir);
+      const engine = new ProjectHost(dir);
       const utilsPath = path.join(dir, "src/utils.ts");
 
       await tsRename(engine, utilsPath, 1, 17, "welcomeUser", makeScope(dir));
@@ -169,7 +169,7 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine(dir);
+      const engine = new ProjectHost(dir);
       const utilsPath = path.join(dir, "src/utils.ts");
 
       const offset = engine.resolveOffset(utilsPath, 1, 17);
@@ -185,7 +185,7 @@ describe("tsRename", () => {
   describe("return value shape", () => {
     test("returns all required fields with correct types", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsRename(
         engine,
@@ -207,7 +207,7 @@ describe("tsRename", () => {
 
     test("nameMatches is a flat array", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsRename(
         engine,
@@ -231,7 +231,7 @@ describe("tsRename", () => {
           "export class TsProvider {}\nexport const tsProviderDefault = new TsProvider();\n",
         );
 
-        const engine = new TsMorphEngine();
+        const engine = new ProjectHost();
         // col 14: "export class |TsProvider {}"
         const result = await tsRename(
           engine,
@@ -254,7 +254,7 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsRename(
         engine,

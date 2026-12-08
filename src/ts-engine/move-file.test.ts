@@ -11,8 +11,10 @@ import {
 } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
+import { getEditsForFileRename } from "./edits-for-file-rename.js";
+import { tsGetTypeErrors } from "./get-type-errors.js";
 import { tsMoveFile } from "./move-file.js";
+import { ProjectHost } from "./project/project-host.js";
 
 function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
@@ -43,7 +45,7 @@ function makeGitRepo(dir: string): void {
   execSync("git commit -m init", { cwd: dir, env: gitEnv, stdio: "pipe" });
 }
 
-describe("tsMoveFile - TsMorphEngine integration", () => {
+describe("tsMoveFile - ProjectHost integration", () => {
   describe("stale diagnostic parse cache (source path checked again after the move)", () => {
     test("does not answer a check on the old path from the parse taken before the move", async ({
       seedNamedFixture,
@@ -51,17 +53,17 @@ describe("tsMoveFile - TsMorphEngine integration", () => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       const oldPath = path.join(dir, "src", "utils.ts");
       const newPath = path.join(dir, "lib", "utils.ts");
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const scope = makeDaemonScope(dir, engine);
 
       // Prime the diagnostic parse cache: checking main.ts builds a program whose
       // rootNames include every file under the tsconfig, so utils.ts (about to move)
       // gets parsed and retained as a side effect of checking a sibling file.
-      await engine.getTypeErrors(path.join(dir, "src", "main.ts"), scope);
+      tsGetTypeErrors(engine, path.join(dir, "src", "main.ts"), scope, null);
 
       await tsMoveFile(engine, oldPath, newPath, scope);
 
-      await expect(engine.getTypeErrors(oldPath, scope)).rejects.toThrow(
+      expect(() => tsGetTypeErrors(engine, oldPath, scope, null)).toThrow(
         /Could not find source file/,
       );
     });
@@ -72,8 +74,8 @@ describe("tsMoveFile - TsMorphEngine integration", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const engine = new TsMorphEngine();
-      await engine.getEditsForFileRename(`${dir}/src/utils.ts`, `${dir}/src/utils2.ts`);
+      const engine = new ProjectHost();
+      await getEditsForFileRename(engine, `${dir}/src/utils.ts`, `${dir}/src/utils2.ts`);
 
       const newHelper = path.join(dir, "src", "newHelper.ts");
       fs.writeFileSync(newHelper, 'import { greetUser } from "./utils";\nexport { greetUser };\n');
@@ -102,7 +104,7 @@ describe("tsMoveFile - TsMorphEngine integration", () => {
       const newPath = `${symlink}/lib/utils.ts`;
       const scope = makeScope(symlink);
 
-      await tsMoveFile(new TsMorphEngine(), oldPath, newPath, scope);
+      await tsMoveFile(new ProjectHost(), oldPath, newPath, scope);
 
       // onCleanup only handles `dir`; remove the symlink container manually
       fs.rmSync(symlinkDir, { recursive: true, force: true });
@@ -130,14 +132,14 @@ describe("tsMoveFile - TsMorphEngine integration", () => {
       fs.writeFileSync(helperOldPath, "export function help() { return 42; }\n");
       fs.writeFileSync(consumerPath, 'import { help } from "./helper";\nconsole.log(help());\n');
 
-      const engine = new TsMorphEngine();
-      await engine.getEditsForFileRename(helperOldPath, helperNewPath);
+      const engine = new ProjectHost();
+      await getEditsForFileRename(engine, helperOldPath, helperNewPath);
 
       fs.mkdirSync(path.join(dir, "lib"), { recursive: true });
       fs.renameSync(helperOldPath, helperNewPath);
 
       await expect(
-        engine.getEditsForFileRename(consumerPath, path.join(dir, "lib", "consumer.ts")),
+        getEditsForFileRename(engine, consumerPath, path.join(dir, "lib", "consumer.ts")),
       ).resolves.not.toThrow();
     });
   });
@@ -147,7 +149,7 @@ describe("tsMoveFile - TsMorphEngine integration", () => {
       dir,
     }) => {
       makeGitRepo(dir);
-      const gitEngine = new TsMorphEngine();
+      const gitEngine = new ProjectHost();
 
       const scope1 = makeScope(dir);
       await tsMoveFile(

@@ -8,7 +8,7 @@ import { applyTextEdits } from "../utils/text-utils.js";
  * Files inside the boundary are written via scope.
  */
 export function applyRenameEdits(
-  compiler: Engine,
+  compiler: Pick<Engine, "readFile">,
   edits: FileTextEdit[],
   scope: WorkspaceScope,
 ): void {

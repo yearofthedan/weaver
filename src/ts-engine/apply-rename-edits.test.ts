@@ -143,7 +143,7 @@ describe("applyRenameEdits", () => {
       const compiler = makeCompiler({ "/workspace/src/importer.ts": originalContent });
       const scope = makeScope(["/workspace/src/importer.ts"]);
 
-      applyRenameEdits(compiler as unknown as Engine, edits, scope as unknown as WorkspaceScope);
+      applyRenameEdits(compiler, edits, scope as unknown as WorkspaceScope);
 
       expect(scope._written.has("/workspace/src/importer.ts")).toBe(true);
       expect(scope._written.get("/workspace/src/importer.ts")).toContain("./lib/a");
@@ -161,7 +161,7 @@ describe("applyRenameEdits", () => {
       const compiler = makeCompiler({ "/outside/other.ts": "some content" });
       const scope = makeScope([]);
 
-      applyRenameEdits(compiler as unknown as Engine, edits, scope as unknown as WorkspaceScope);
+      applyRenameEdits(compiler, edits, scope as unknown as WorkspaceScope);
 
       expect(scope._skipped).toContain("/outside/other.ts");
       expect(scope._written.has("/outside/other.ts")).toBe(false);
@@ -184,7 +184,7 @@ describe("applyRenameEdits", () => {
       });
       const scope = makeScope(["/workspace/src/importer.ts"]);
 
-      applyRenameEdits(compiler as unknown as Engine, edits, scope as unknown as WorkspaceScope);
+      applyRenameEdits(compiler, edits, scope as unknown as WorkspaceScope);
 
       expect(scope._written.has("/workspace/src/importer.ts")).toBe(true);
       expect(scope._skipped).toContain("/outside/other.ts");

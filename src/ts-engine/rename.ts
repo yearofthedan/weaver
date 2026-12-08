@@ -2,8 +2,8 @@ import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { RenameResult } from "../operations/types.js";
 import { applyTextEdits } from "../utils/text-utils.js";
-import type { TsMorphEngine } from "./engine.js";
 import { scanNameMatches } from "./name-matches.js";
+import type { ProjectHost } from "./project/project-host.js";
 
 /**
  * Full rename workflow for TypeScript/JavaScript symbols.
@@ -15,7 +15,7 @@ import { scanNameMatches } from "./name-matches.js";
  * Precondition: `file` must exist (validated by the operation layer).
  */
 export async function tsRename(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   file: string,
   line: number,
   col: number,

@@ -1,6 +1,6 @@
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { DeleteFileActionResult } from "../operations/engine.js";
-import type { TsMorphEngine } from "./engine.js";
+import type { ProjectHost } from "./project/project-host.js";
 import { tsRemoveImportersOf } from "./remove-importers.js";
 
 /**
@@ -12,7 +12,7 @@ import { tsRemoveImportersOf } from "./remove-importers.js";
  * enforcement and file write tracking.
  */
 export async function tsDeleteFile(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   targetFile: string,
   scope: WorkspaceScope,
 ): Promise<DeleteFileActionResult> {

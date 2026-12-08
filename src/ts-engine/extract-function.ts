@@ -2,8 +2,8 @@ import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { ExtractFunctionResult } from "../operations/engine.js";
 import { applyTextEdits, lineColToOffset } from "../utils/text-utils.js";
-import type { TsMorphEngine } from "./engine.js";
 import { applyExtractSymbol } from "./extract-symbol.js";
+import type { ProjectHost } from "./project/project-host.js";
 
 /**
  * Full extractFunction workflow for TypeScript/JavaScript files.
@@ -16,7 +16,7 @@ import { applyExtractSymbol } from "./extract-symbol.js";
  * Precondition: `file` must exist (validated by the operation layer).
  */
 export async function tsExtractFunction(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   file: string,
   startLine: number,
   startCol: number,

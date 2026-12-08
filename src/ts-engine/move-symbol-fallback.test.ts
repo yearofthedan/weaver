@@ -1,5 +1,5 @@
 /**
- * Tests for the fallback scan inside TsMorphEngine.moveSymbol — the walk that
+ * Tests for the fallback scan inside ProjectHost.moveSymbol — the walk that
  * rewrites imports in files outside tsconfig.include (test files, scripts, etc.).
  *
  * These tests set up a workspace with a symbol to move and verify the fallback
@@ -14,7 +14,8 @@ import { describe, expect } from "vitest";
 import { readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
+import { tsMoveSymbol } from "./move-symbol.js";
+import { ProjectHost } from "./project/project-host.js";
 
 const TSCONFIG = JSON.stringify({
   compilerOptions: { strict: true },
@@ -25,7 +26,7 @@ function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
-describe("TsMorphEngine.moveSymbol fallback scan", () => {
+describe("ProjectHost.moveSymbol fallback scan", () => {
   test("skips files already in scope.modified before moveSymbol is called", async ({
     seedInlineFixture,
   }) => {
@@ -39,11 +40,12 @@ describe("TsMorphEngine.moveSymbol fallback scan", () => {
     });
     const consumerPath = path.join(dir, "tests/consumer.ts");
 
-    const compiler = new TsMorphEngine();
+    const compiler = new ProjectHost();
     const scope = makeScope(dir);
     // Pre-record consumer.ts as already modified (simulates the AST pass).
     scope.recordModified(consumerPath);
-    await compiler.moveSymbol(
+    await tsMoveSymbol(
+      compiler,
       path.join(dir, "src/utils.ts"),
       "add",
       path.join(dir, "src/helpers.ts"),
@@ -63,9 +65,10 @@ describe("TsMorphEngine.moveSymbol fallback scan", () => {
       "src/utils.ts": "export function add(a: number, b: number): number { return a + b; }\n",
     });
 
-    const compiler = new TsMorphEngine();
+    const compiler = new ProjectHost();
     const scope = makeScope(dir);
-    await compiler.moveSymbol(
+    await tsMoveSymbol(
+      compiler,
       path.join(dir, "src/utils.ts"),
       "add",
       path.join(dir, "src/helpers.ts"),

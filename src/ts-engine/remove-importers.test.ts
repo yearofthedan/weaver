@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
+import { ProjectHost } from "./project/project-host.js";
 import { tsRemoveImportersOf } from "./remove-importers.js";
 
 function makeScope(workspace: string): WorkspaceScope {
@@ -57,7 +57,7 @@ describe("tsRemoveImportersOf", () => {
         // The target is in tests/ which is NOT in tsconfig include — not auto-loaded.
         const targetFile = path.join(dir, "tests", "target.ts");
         const scope = makeScope(dir);
-        const engine = new TsMorphEngine();
+        const engine = new ProjectHost();
 
         // Without addSourceFileAtPath, the project cannot resolve `../tests/target`,
         // so no declarations would be removed. With it, importer.ts is cleaned up.
@@ -85,7 +85,7 @@ describe("tsRemoveImportersOf", () => {
       try {
         const targetFile = path.join(dir, "src", "target.ts");
         const scope = makeScope(dir);
-        const engine = new TsMorphEngine();
+        const engine = new ProjectHost();
 
         const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
@@ -116,7 +116,7 @@ describe("tsRemoveImportersOf", () => {
       try {
         const targetFile = path.join(dir, "src", "target.ts");
         const scope = makeScope(dir);
-        const engine = new TsMorphEngine();
+        const engine = new ProjectHost();
 
         // This should not throw even though the external package's source file
         // cannot be resolved (getModuleSpecifierSourceFile() returns undefined).
@@ -150,7 +150,7 @@ describe("tsRemoveImportersOf", () => {
 
       const targetFile = path.join(dir, "src", "utils.ts");
       const scope = makeScope(dir);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
@@ -168,7 +168,7 @@ describe("tsRemoveImportersOf", () => {
       const dir = await seedNamedFixture(FIXTURES.multiImporter.name);
       const targetFile = path.join(dir, "src", "utils.ts");
       const scope = makeScope(dir);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
@@ -193,7 +193,7 @@ describe("tsRemoveImportersOf", () => {
 
       // Use a scope limited to workspace/ — consumer/ is outside it.
       const scope = makeScope(workspace);
-      await tsRemoveImportersOf(new TsMorphEngine(), targetFile, scope);
+      await tsRemoveImportersOf(new ProjectHost(), targetFile, scope);
 
       // Consumer file must not have been written — it is outside the scope boundary.
       expect(fs.readFileSync(consumerFile, "utf8")).toBe(consumerBefore);
@@ -213,7 +213,7 @@ describe("tsRemoveImportersOf", () => {
 
       const targetFile = path.join(dir, "src", "target.ts");
       const scope = makeScope(dir);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       await tsRemoveImportersOf(engine, targetFile, scope);
 
@@ -231,7 +231,7 @@ describe("tsRemoveImportersOf", () => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
       const targetFile = path.join(dir, "src", "target.ts");
       const scope = makeScope(dir);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       await tsRemoveImportersOf(engine, targetFile, scope);
 
@@ -249,7 +249,7 @@ describe("tsRemoveImportersOf", () => {
       try {
         const targetFile = path.join(dir, "src", "isolated.ts");
         const scope = makeScope(dir);
-        const engine = new TsMorphEngine();
+        const engine = new ProjectHost();
 
         const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
@@ -259,5 +259,26 @@ describe("tsRemoveImportersOf", () => {
         fs.rmSync(dir, { recursive: true, force: true });
       }
     });
+  });
+});
+
+describe("tsRemoveImportersOf through a workspace-rooted host", () => {
+  test("reaches files outside tsconfig.include through the workspace-expanded project graph", async ({
+    seedNamedFixture,
+  }) => {
+    const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
+    // ProjectHost(dir) expands the project graph to include all workspace files,
+    // including tests/out-of-project.ts which is outside tsconfig.include.
+    const host = new ProjectHost(dir);
+    const target = path.join(dir, "src/target.ts");
+    const scope = makeScope(dir);
+
+    const count = await tsRemoveImportersOf(host, target, scope);
+
+    // importer.ts: 2 (named import + type-only import)
+    // barrel.ts:   2 (export * + named re-export)
+    // tests/out-of-project.ts: 1 (included via expanded project graph)
+    expect(count).toBe(5);
+    expect(scope.modified).toContain(path.join(dir, "tests/out-of-project.ts"));
   });
 });

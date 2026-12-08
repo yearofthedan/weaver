@@ -3,7 +3,7 @@ import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { GetTypeErrorsResult, TypeDiagnostic } from "../operations/types.js";
 import { MAX_DIAGNOSTICS } from "../operations/types.js";
 import { findTsConfig } from "../utils/ts-project.js";
-import type { TsMorphEngine } from "./engine.js";
+import type { ProjectHost } from "./project/project-host.js";
 import { describeCheckedScope, typeCheckedFiles } from "./type-check-scope.js";
 
 export function extractDiagnosticMessage(messageText: string | ts.DiagnosticMessageChain): string {
@@ -53,13 +53,13 @@ export function capDiagnostics(errors: ts.Diagnostic[]): GetTypeErrorsResult {
   };
 }
 
-function tsGetTypeErrorsForFile(compiler: TsMorphEngine, absPath: string): GetTypeErrorsResult {
+function tsGetTypeErrorsForFile(compiler: ProjectHost, absPath: string): GetTypeErrorsResult {
   const ls = compiler.getDiagnosticServiceForFile(absPath);
   return capDiagnostics(semanticErrors(ls, absPath));
 }
 
 function tsGetTypeErrorsForProject(
-  compiler: TsMorphEngine,
+  compiler: ProjectHost,
   workspace: string,
   explicitTsConfig: string | null,
 ): GetTypeErrorsResult {
@@ -88,7 +88,7 @@ function tsGetTypeErrorsForProject(
 }
 
 export function tsGetTypeErrors(
-  compiler: TsMorphEngine,
+  compiler: ProjectHost,
   file: string | undefined,
   scope: WorkspaceScope,
   explicitTsConfig: string | null = null,

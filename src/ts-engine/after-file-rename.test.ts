@@ -5,7 +5,7 @@ import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { tsAfterFileRename } from "./after-file-rename.js";
-import { TsMorphEngine } from "./engine.js";
+import { ProjectHost } from "./project/project-host.js";
 
 function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
@@ -14,7 +14,7 @@ function makeScope(dir: string): WorkspaceScope {
 describe("tsAfterFileRename", () => {
   test("does not touch files outside the workspace boundary", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const engine = new TsMorphEngine();
+    const engine = new ProjectHost();
     const narrowDir = path.join(dir, "src", "nested");
     fs.mkdirSync(narrowDir, { recursive: true });
     const outsideFile = path.join(dir, "src/main.ts");
@@ -31,7 +31,7 @@ describe("tsAfterFileRename", () => {
 
   test("does not rewrite files that do not import the old path", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const engine = new TsMorphEngine();
+    const engine = new ProjectHost();
     const mainPath = path.join(dir, "src/main.ts");
     const originalContent = fs.readFileSync(mainPath, "utf8");
     const unrelatedOld = path.join(dir, "src/unrelated.ts");
@@ -44,7 +44,7 @@ describe("tsAfterFileRename", () => {
 
   test("skips files already in scope.modified", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const engine = new TsMorphEngine();
+    const engine = new ProjectHost();
     const mainPath = path.join(dir, "src/main.ts");
     const originalContent = fs.readFileSync(mainPath, "utf8");
     const utils = path.join(dir, "src/utils.ts");
@@ -59,7 +59,7 @@ describe("tsAfterFileRename", () => {
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    const engine = new TsMorphEngine();
+    const engine = new ProjectHost();
     const utils = path.join(dir, "src/utils.ts");
     const helpers = path.join(dir, "src/helpers.ts");
     fs.renameSync(utils, helpers);

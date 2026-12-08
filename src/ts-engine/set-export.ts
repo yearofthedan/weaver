@@ -11,7 +11,7 @@ import {
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import type { SetExportResult } from "../operations/types.js";
-import type { TsMorphEngine } from "./engine.js";
+import type { ProjectHost } from "./project/project-host.js";
 
 /** At most this many referencing files are named in a SYMBOL_IN_USE message. */
 const MAX_LISTED_FILES = 10;
@@ -53,7 +53,7 @@ interface Target {
  * ts-morph project graph, so one message names them all.
  */
 export async function tsSetExport(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   file: string,
   symbolName: string,
   exported: boolean,

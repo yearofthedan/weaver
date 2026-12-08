@@ -10,8 +10,9 @@ import {
 } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
+import { tsGetTypeErrors } from "./get-type-errors.js";
 import { tsMoveDirectory } from "./move-directory.js";
+import { ProjectHost } from "./project/project-host.js";
 
 function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
@@ -29,17 +30,17 @@ describe("tsMoveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const scope = makeDaemonScope(dir, engine);
       const oldFile = path.join(dir, "src", "utils", "a.ts");
 
       // Checking a sibling parses every root under the tsconfig, so the files about
       // to move are retained in the parse cache before they leave disk.
-      await engine.getTypeErrors(path.join(dir, "src", "app.ts"), scope);
+      tsGetTypeErrors(engine, path.join(dir, "src", "app.ts"), scope, null);
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/helpers`, scope);
 
-      await expect(engine.getTypeErrors(oldFile, scope)).rejects.toThrow(
+      expect(() => tsGetTypeErrors(engine, oldFile, scope, null)).toThrow(
         /Could not find source file/,
       );
     });
@@ -50,7 +51,7 @@ describe("tsMoveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsMoveDirectory(
         engine,
@@ -76,13 +77,13 @@ describe("tsMoveDirectory", () => {
 
     test("records all moved source files as modified in scope", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/lib/helpers`, makeScope(dir));
 
       const scope = makeScope(dir);
       const result = await tsMoveDirectory(
-        new TsMorphEngine(),
+        new ProjectHost(),
         `${dir}/src/lib/helpers`,
         `${dir}/src/lib/utils2`,
         scope,
@@ -95,7 +96,7 @@ describe("tsMoveDirectory", () => {
 
     test("preserves intra-directory imports unchanged after move", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/lib`, makeScope(dir));
 
@@ -115,7 +116,7 @@ describe("tsMoveDirectory", () => {
       fs.writeFileSync(path.join(dir, "src/utils/config.json"), '{"key": "value"}');
       fs.writeFileSync(path.join(dir, "src/utils/styles.css"), ".foo { color: red; }");
 
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const result = await tsMoveDirectory(
         engine,
         `${dir}/src/utils`,
@@ -138,7 +139,7 @@ describe("tsMoveDirectory", () => {
       fs.writeFileSync(path.join(assetsDir, "logo.svg"), "<svg/>");
       fs.writeFileSync(path.join(assetsDir, "style.css"), "body { margin: 0; }");
 
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const result = await tsMoveDirectory(
         engine,
         assetsDir,
@@ -160,7 +161,7 @@ describe("tsMoveDirectory", () => {
 
       const emptyDir = path.join(tmpRoot, "source");
       fs.mkdirSync(emptyDir);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
 
       const result = await tsMoveDirectory(
         engine,
@@ -180,7 +181,7 @@ describe("tsMoveDirectory", () => {
       fs.mkdirSync(fakeNodeModules);
       fs.writeFileSync(path.join(fakeNodeModules, "dep.ts"), "export const x = 1;");
 
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const result = await tsMoveDirectory(
         engine,
         `${dir}/src/utils`,
@@ -200,7 +201,7 @@ describe("tsMoveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const engine = new TsMorphEngine();
+      const engine = new ProjectHost();
       const nodeFs = new NodeFileSystem();
       const mkdirSpy = vi.spyOn(nodeFs, "mkdir");
       const renameSpy = vi.spyOn(nodeFs, "rename");
@@ -219,14 +220,14 @@ describe("tsMoveDirectory", () => {
   });
 });
 
-describe("TsMorphEngine.moveDirectory", () => {
+describe("ProjectHost.moveDirectory", () => {
   describe("scope records modified files", () => {
     test("records moved and externally-modified files in scope", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
       const scope = makeScope(dir);
 
-      await compiler.moveDirectory(`${dir}/src/utils`, `${dir}/src/lib`, scope);
+      await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
       // External importer rewritten by compiler
       expect(scope.modified).toContain(`${dir}/src/app.ts`);
@@ -237,10 +238,10 @@ describe("TsMorphEngine.moveDirectory", () => {
 
     test("does not record unchanged files unrelated to the move", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
       const scope = makeScope(dir);
 
-      await compiler.moveDirectory(`${dir}/src/utils`, `${dir}/src/lib`, scope);
+      await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
       // unrelated.ts has no imports from utils/ so it should not be in scope
       expect(scope.modified).not.toContain(`${dir}/src/unrelated.ts`);
@@ -255,10 +256,10 @@ describe("TsMorphEngine.moveDirectory", () => {
       const emptyDir = `${dir}/src/empty-utils`;
       fs.mkdirSync(emptyDir, { recursive: true });
 
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
       const scope = makeScope(dir);
 
-      await compiler.moveDirectory(emptyDir, `${dir}/src/empty-lib`, scope);
+      await tsMoveDirectory(compiler, emptyDir, `${dir}/src/empty-lib`, scope);
 
       expect(scope.modified).toHaveLength(0);
     });
@@ -269,17 +270,18 @@ describe("TsMorphEngine.moveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
 
       // First move: utils -> lib
       const scope1 = makeScope(dir);
-      const result1 = await compiler.moveDirectory(`${dir}/src/utils`, `${dir}/src/lib`, scope1);
+      const result1 = await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope1);
       expect(result1.filesMoved).toContain(`${dir}/src/lib/a.ts`);
 
       // Second move on the same compiler: lib/nested -> lib/sub
       // This verifies the project cache was invalidated after the first move
       const scope2 = makeScope(dir);
-      const result2 = await compiler.moveDirectory(
+      const result2 = await tsMoveDirectory(
+        compiler,
         `${dir}/src/lib/nested`,
         `${dir}/src/lib/sub`,
         scope2,
@@ -294,10 +296,10 @@ describe("TsMorphEngine.moveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTsEsm.name);
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
       const scope = makeScope(dir);
 
-      await compiler.moveDirectory(`${dir}/src/utils`, `${dir}/src/lib`, scope);
+      await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
       // External importer: .js extensions must be preserved
       const appContent = readFile(dir, "src/app.ts");
@@ -318,10 +320,10 @@ describe("TsMorphEngine.moveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirSubproject.name);
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
       const scope = makeScope(dir);
 
-      await compiler.moveDirectory(`${dir}/src/pkg`, `${dir}/src/library`, scope);
+      await tsMoveDirectory(compiler, `${dir}/src/pkg`, `${dir}/src/library`, scope);
 
       const indexContent = readFile(dir, "src/library/index.ts");
       expect(indexContent).toContain("./utils");
@@ -349,10 +351,10 @@ describe("TsMorphEngine.moveDirectory", () => {
       fs.mkdirSync(nmDir, { recursive: true });
       fs.writeFileSync(path.join(nmDir, "skip.ts"), "export const x = 1;\n");
 
-      const compiler = new TsMorphEngine();
+      const compiler = new ProjectHost();
       const scope = makeScope(dir);
 
-      const result = await compiler.moveDirectory(`${dir}/src/utils`, `${dir}/src/lib`, scope);
+      const result = await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
       // enumerateSourceFiles should have added the excluded files to the project
       expect(result.filesMoved).toContain(`${dir}/src/lib/a.ts`);

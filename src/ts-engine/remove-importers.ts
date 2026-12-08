@@ -4,8 +4,8 @@ import type {
   SourceFile as TsMorphSourceFile,
 } from "ts-morph";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import type { TsMorphEngine } from "./engine.js";
 import { persistSourceFile } from "./persist-source-file.js";
+import type { ProjectHost } from "./project/project-host.js";
 
 /**
  * Removes all import and export declarations that reference `targetFile` from
@@ -17,7 +17,7 @@ import { persistSourceFile } from "./persist-source-file.js";
  * Files outside `scope.root` are recorded as skipped and never written.
  */
 export async function tsRemoveImportersOf(
-  compiler: TsMorphEngine,
+  compiler: ProjectHost,
   targetFile: string,
   scope: WorkspaceScope,
 ): Promise<number> {
@@ -30,7 +30,7 @@ export async function tsRemoveImportersOf(
  * handles path aliases, index files, and all extension variants.
  */
 async function removeInProjectImporters(
-  compiler: TsMorphEngine,
+  compiler: ProjectHost,
   targetFile: string,
   scope: WorkspaceScope,
 ): Promise<number> {

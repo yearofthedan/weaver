@@ -1,8 +1,8 @@
 import * as path from "node:path";
 import ts from "typescript";
-import type { FileSystem } from "../ports/filesystem.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { tsConfigCacheKey } from "../utils/ts-project.js";
+import type { FileSystem } from "../../ports/filesystem.js";
+import { NodeFileSystem } from "../../ports/node-filesystem.js";
+import { tsConfigCacheKey } from "../../utils/ts-project.js";
 
 /**
  * The diagnostic half of a `ts.LanguageService`, plus the two mutations the

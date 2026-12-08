@@ -5,7 +5,7 @@ import { FIXTURES, fileExists, readFile, fixtureTest as test } from "../__testHe
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { tsDeleteFile } from "./delete-file.js";
-import { TsMorphEngine } from "./engine.js";
+import { ProjectHost } from "./project/project-host.js";
 
 function makeScope(workspace: string): WorkspaceScope {
   return new WorkspaceScope(workspace, new NodeFileSystem());
@@ -18,7 +18,7 @@ describe("tsDeleteFile", () => {
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(), `${dir}/src/target.ts`, scope);
 
       expect(scope.modified).toContain(`${dir}/src/importer.ts`);
       expect(readFile(dir, "src/importer.ts")).not.toMatch(/from ['"]\.\/target['"]/);
@@ -29,7 +29,7 @@ describe("tsDeleteFile", () => {
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(), `${dir}/src/target.ts`, scope);
 
       const content = readFile(dir, "src/importer.ts");
       expect(content).not.toMatch(/import type.*from ['"]\.\/target['"]/);
@@ -40,7 +40,7 @@ describe("tsDeleteFile", () => {
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(), `${dir}/src/target.ts`, scope);
 
       expect(scope.modified).toContain(`${dir}/src/barrel.ts`);
       const content = readFile(dir, "src/barrel.ts");
@@ -55,7 +55,7 @@ describe("tsDeleteFile", () => {
       fs.writeFileSync(isolated, "export const x = 1;\n", "utf8");
 
       const scope = makeScope(dir);
-      const result = await tsDeleteFile(new TsMorphEngine(), isolated, scope);
+      const result = await tsDeleteFile(new ProjectHost(), isolated, scope);
 
       expect(result.importRefsRemoved).toBe(0);
       expect(scope.modified).toHaveLength(0);
@@ -67,10 +67,10 @@ describe("tsDeleteFile", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
-      // TsMorphEngine(dir) expands the project graph to include all workspace files,
+      // ProjectHost(dir) expands the project graph to include all workspace files,
       // so tests/out-of-project.ts is handled by the in-project phase.
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(dir), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(dir), `${dir}/src/target.ts`, scope);
 
       expect(scope.modified).toContain(`${dir}/tests/out-of-project.ts`);
       expect(readFile(dir, "tests/out-of-project.ts")).not.toMatch(/from ['"][^'"]*target['"]/);
@@ -86,7 +86,7 @@ describe("tsDeleteFile", () => {
       );
 
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(dir), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(dir), `${dir}/src/target.ts`, scope);
 
       expect(scope.modified).toContain(extra);
       expect(fs.readFileSync(extra, "utf8")).not.toMatch(/from ['"][^'"]*target/);
@@ -100,7 +100,7 @@ describe("tsDeleteFile", () => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
       expect(fileExists(dir, "src/target.ts")).toBe(true);
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(), `${dir}/src/target.ts`, scope);
 
       expect(fileExists(dir, "src/target.ts")).toBe(false);
     });
@@ -111,7 +111,7 @@ describe("tsDeleteFile", () => {
       fs.writeFileSync(isolated, "export const x = 1;\n", "utf8");
 
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(), isolated, scope);
+      await tsDeleteFile(new ProjectHost(), isolated, scope);
 
       expect(fs.existsSync(isolated)).toBe(false);
     });
@@ -126,7 +126,7 @@ describe("tsDeleteFile", () => {
       // barrel.ts:   2 decls (export * + named re-export)
       // tests/out-of-project.ts: 1 decl (included via expanded project graph)
       const scope = makeScope(dir);
-      const result = await tsDeleteFile(new TsMorphEngine(dir), `${dir}/src/target.ts`, scope);
+      const result = await tsDeleteFile(new ProjectHost(dir), `${dir}/src/target.ts`, scope);
 
       expect(result.importRefsRemoved).toBe(5);
     });
@@ -141,7 +141,7 @@ describe("tsDeleteFile", () => {
       const consumerBefore = fs.readFileSync(consumerFile, "utf8");
 
       const scope = makeScope(workspace);
-      await tsDeleteFile(new TsMorphEngine(), targetFile, scope);
+      await tsDeleteFile(new ProjectHost(), targetFile, scope);
 
       expect(fs.readFileSync(consumerFile, "utf8")).toBe(consumerBefore);
       expect(scope.skipped).toContain(consumerFile);
@@ -152,7 +152,7 @@ describe("tsDeleteFile", () => {
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
       const scope = makeScope(dir);
-      await tsDeleteFile(new TsMorphEngine(), `${dir}/src/target.ts`, scope);
+      await tsDeleteFile(new ProjectHost(), `${dir}/src/target.ts`, scope);
 
       for (const f of scope.modified) {
         expect(f.startsWith(dir)).toBe(true);

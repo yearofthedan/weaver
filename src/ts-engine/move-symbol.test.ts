@@ -4,8 +4,8 @@ import { describe, expect } from "vitest";
 import { readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
 import { tsMoveSymbol } from "./move-symbol.js";
+import { ProjectHost } from "./project/project-host.js";
 
 const TSCONFIG = JSON.stringify({ compilerOptions: { strict: true }, include: ["**/*.ts"] });
 
@@ -24,7 +24,7 @@ describe("tsMoveSymbol", () => {
         "lib/consumer.ts": 'import { add } from "../src/utils";\nexport const r = add(1, 2);\n',
       });
       const scope = makeScope(path.join(dir, "src"));
-      const p = new TsMorphEngine();
+      const p = new ProjectHost();
 
       await tsMoveSymbol(
         p,
@@ -47,7 +47,7 @@ describe("tsMoveSymbol", () => {
         "lib/utils.ts": "export function add(a: number, b: number): number { return a + b; }\n",
       });
       const scope = makeScope(path.join(dir, "src"));
-      const p = new TsMorphEngine();
+      const p = new ProjectHost();
 
       await tsMoveSymbol(
         p,
@@ -76,7 +76,7 @@ describe("tsMoveSymbol", () => {
       const srcPath = path.join(dir, "src/a.ts");
       const scope = makeScope(dir);
 
-      await tsMoveSymbol(new TsMorphEngine(), srcPath, "Foo", path.join(dir, "src/dest.ts"), scope);
+      await tsMoveSymbol(new ProjectHost(), srcPath, "Foo", path.join(dir, "src/dest.ts"), scope);
 
       // Asserted on bytes: a string comparison passes whether the mark sits at
       // byte 0 or has been pushed behind the new import line, and a mark that

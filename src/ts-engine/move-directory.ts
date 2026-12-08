@@ -6,7 +6,8 @@ import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkRecursive } from "../utils/file-walk.js";
 import { tsAfterFileRename } from "./after-file-rename.js";
 import { applyRenameEdits, mergeFileEdits } from "./apply-rename-edits.js";
-import type { TsMorphEngine } from "./engine.js";
+import { getEditsForFileRename } from "./edits-for-file-rename.js";
+import type { ProjectHost } from "./project/project-host.js";
 
 /**
  * Full moveDirectory workflow for TypeScript/JavaScript projects.
@@ -19,7 +20,7 @@ import type { TsMorphEngine } from "./engine.js";
  * Precondition: `oldPath` must exist and be a valid directory.
  */
 export async function tsMoveDirectory(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   oldPath: string,
   newPath: string,
   scope: WorkspaceScope,
@@ -42,7 +43,7 @@ export async function tsMoveDirectory(
 
   const allEdits: FileTextEdit[][] = [];
   for (const { oldFilePath, newFilePath } of mappings) {
-    allEdits.push(await engine.getEditsForFileRename(oldFilePath, newFilePath));
+    allEdits.push(await getEditsForFileRename(engine, oldFilePath, newFilePath));
   }
 
   // Filter out edits targeting files inside the moved directory — the language

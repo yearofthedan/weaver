@@ -1,7 +1,7 @@
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkFiles } from "../utils/file-walk.js";
-import type { TsMorphEngine } from "./engine.js";
+import type { ProjectHost } from "./project/project-host.js";
 import { rewriteImportersOfMovedFile } from "./rewrite-importers-of-moved-file.js";
 import { rewriteMovedFileOwnImports } from "./rewrite-own-imports.js";
 
@@ -14,7 +14,7 @@ import { rewriteMovedFileOwnImports } from "./rewrite-own-imports.js";
  * pointing at the old path.
  */
 export async function tsAfterFileRename(
-  engine: TsMorphEngine,
+  engine: ProjectHost,
   oldPath: string,
   newPath: string,
   scope: WorkspaceScope,
