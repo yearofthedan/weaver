@@ -1,6 +1,6 @@
-# a destination that imported the symbol keeps that import after receiving it
+# keeps the destination's other imports from the source
 
-Known wrong, pinned as it behaves today. `src/helpers.ts` imported `greetUser` from `src/utils.ts`; after the move it declares `greetUser` and still imports it from the now-empty source, which the post-write check reports as TS2306. It does not become an import of the file from itself. Tracked in `docs/handoff.md`.
+`src/helpers.ts` imports `greetUser` and `farewellUser` from `src/utils.ts`. Only `greetUser` moves, so only its specifier is removed from that import.
 
 ## Given
 
@@ -15,13 +15,18 @@ Known wrong, pinned as it behaves today. `src/helpers.ts` imported `greetUser` f
 export function greetUser(name: string): string {
   return `Hello, ${name}`;
 }
+
+export function farewellUser(name: string): string {
+  return `Bye, ${name}`;
+}
 ```
 
 ```ts src/helpers.ts
-import { greetUser } from "./utils";
+import { farewellUser, greetUser } from "./utils";
 
 export function helper(): void {
   greetUser("x");
+  farewellUser("x");
 }
 ```
 
@@ -35,7 +40,7 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "greetUser", "d
 
 ```json
 {
-  "status": "warn",
+  "status": "success",
   "filesModified": [
     "src/utils.ts",
     "src/helpers.ts"
@@ -44,25 +49,16 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "greetUser", "d
   "symbolName": "greetUser",
   "sourceFile": "src/utils.ts",
   "destFile": "src/helpers.ts",
-  "typeErrors": [
-    {
-      "file": "src/helpers.ts",
-      "line": 1,
-      "col": 27,
-      "code": 2306,
-      "message": "File 'src/utils.ts' is not a module."
-    }
-  ],
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrors": "none"
 }
 ```
 
 ```ts src/helpers.ts
-import { greetUser } from "./utils";
+import { farewellUser } from "./utils";
 
 export function helper(): void {
   greetUser("x");
+  farewellUser("x");
 }
 
 export function greetUser(name: string): string {
@@ -71,6 +67,9 @@ export function greetUser(name: string): string {
 ```
 
 ```ts src/utils.ts
+export function farewellUser(name: string): string {
+  return `Bye, ${name}`;
+}
 ```
 
 ```json tsconfig.json
