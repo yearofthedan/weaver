@@ -128,9 +128,9 @@ All `import ... from "ts-morph"` statements are confined to `src/ts-engine/`. No
 | Source file refresh | `refreshFile(path)` wraps `sf.refreshFromFileSystemSync()`; a no-op for a file the project does not already track, which `ensureProject` adds on the next lookup anyway |
 | Project source file iteration | `getDiagnosticServiceForConfig(tsConfigPath).getProgram().getSourceFiles()` — diagnostics are answered by a host-TypeScript program, not ts-morph; see [ts-morph.md](ts-morph.md) |
 | Function metadata | `getFunction(file, name)` returns `{ name, parameters: { name }[] }` — no ts-morph types leak |
-| One-off AST parsing | `createThrowawaySourceFile(path, content)` in `src/ts-engine/throwaway-project.ts` — domain files call this instead of `new Project()` directly. Returns a ts-morph `SourceFile`, so domain files still use ts-morph's AST API through it, but they don't import `Project`. |
-| Importer cleanup | `tsRemoveImportersOf()` in `src/ts-engine/remove-importers.ts` — standalone function following the `tsMoveSymbol` pattern |
-| Symbol resolution | `symbol-ref.ts` in `src/ts-engine/` — only consumed by `ts-move-symbol.ts` |
+| One-off AST parsing | `createThrowawaySourceFile(path, content)` in `src/ts-engine/imports/throwaway-project.ts` — domain files call this instead of `new Project()` directly. Returns a ts-morph `SourceFile`, so domain files still use ts-morph's AST API through it, but they don't import `Project`. |
+| Importer cleanup | `tsRemoveImportersOf()` in `src/ts-engine/imports/remove-importers.ts` — standalone function following the `tsMoveSymbol` pattern |
+| Symbol resolution | `symbol-ref.ts` in `src/ts-engine/move-symbol/` — only consumed by `move-symbol.ts` |
 
 ### What this means for a ts-morph version bump
 
@@ -153,7 +153,7 @@ So replacing `await sf.save()` with a write through the `FileSystem` port silent
 unless the caller puts it back. There is no public accessor to ask a `SourceFile` whether it had
 one — the flag is a private own-property, and `compilerNode.hasBOM` is undefined — so the only
 supported way to detect it is to read the file's existing bytes before overwriting them. That is
-what `persistSourceFile` (`src/ts-engine/persist-source-file.ts`) does, and why it reads a file it
+what `persistSourceFile` (`src/ts-engine/project/persist-source-file.ts`) does, and why it reads a file it
 is about to replace.
 
 The related trap is not the write itself but anything that *prefixes* content afterwards. A BOM is

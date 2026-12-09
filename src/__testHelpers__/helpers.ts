@@ -27,7 +27,10 @@ export function fileExists(dir: string, relative: string): boolean {
  * over a bare `NodeFileSystem` never sees that eviction, so a case about cache
  * freshness cannot be satisfied by one.
  */
-export function makeDaemonScope(dir: string, engine: TsMorphEngine): WorkspaceScope {
+export function makeDaemonScope(
+  dir: string,
+  engine: Pick<TsMorphEngine, "evictDiagnosticParse">,
+): WorkspaceScope {
   const state = createSelfWriteState(new NodeFileSystem(), (p) => engine.evictDiagnosticParse(p));
   return new WorkspaceScope(dir, state.fileSystem);
 }

@@ -31,10 +31,72 @@ root:
           helpers: { files: '__testHelpers__/**/*.ts', of: [self] }
           tests: { files: '*.test.ts', of: [self], dependencies: [helpers] }
     ts-engine:
+      description: >-
+        The TypeScript Engine. One module per Engine capability, built on two shared ones:
+        project (the cached compiler state) and imports (reading and rewriting import declarations).
       dir: src/ts-engine
-      dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
-      exposes: all
-      test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+      exposes: [engine]
+      ruleset:
+        rules:
+          # domain, ports and utils are the shared kernel every capability builds on.
+          export-spread: { ignore: [domain, ports, utils] }
+          module-dependencies: { ignore: [domain, utils] }
+      modules:
+        engine:
+          description: TsMorphEngine, which wires each capability to one ProjectHost
+          files: engine.ts
+          dependencies: [domain, operations, project, type-errors, move-file, delete-file, move-symbol, rename, set-export, extract-function]
+          exposes: all
+          ruleset: [warp:wiring]
+        project:
+          description: The cached ts-morph projects and diagnostic programs, and the language-service queries that read them
+          dir: project
+          dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
+          exposes: all
+          ruleset: { rules: { export-consumers: off } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+        imports:
+          description: Parsing, rewriting and removing import declarations when a file or symbol moves
+          dir: imports
+          dependencies: [domain, ports, utils, project, 'npm:ts-morph', 'node:path']
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+        move-file:
+          description: move-file and move-directory
+          dir: move-file
+          dependencies: [domain, operations, ports, utils, project, imports, 'node:path']
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [type-errors] } } }
+        delete-file:
+          dir: delete-file
+          dependencies: [domain, operations, project, imports]
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+        move-symbol:
+          dir: move-symbol
+          dependencies: [domain, utils, project, imports, 'npm:ts-morph', 'node:path']
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+        rename:
+          dir: rename
+          dependencies: [domain, operations, utils, project, 'npm:ts-morph']
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+        set-export:
+          dir: set-export
+          dependencies: [domain, operations, project, 'npm:ts-morph']
+          exposes: all
+        extract-function:
+          dir: extract-function
+          dependencies: [domain, operations, utils, project, 'npm:ts-morph', 'node:path']
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+        type-errors:
+          dir: type-errors
+          dependencies: [domain, operations, ports, utils, project, 'npm:typescript', 'node:path']
+          exposes: all
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: ['npm:ts-morph'] } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, operations, ports] } } }
     daemon:
       dir: src/daemon
       dependencies:

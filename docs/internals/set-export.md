@@ -13,7 +13,7 @@ tool call
   │   validates file against workspace boundary
   ▼ setExport() (src/operations/setExport.ts)
   │   assertFileExists → FILE_NOT_FOUND
-  ▼ tsSetExport() (src/ts-engine/set-export.ts)
+  ▼ tsSetExport() (src/ts-engine/set-export/set-export.ts)
   │   ├─ getSourceFile(file) ?? addSourceFileAtPath(file)
   │   ├─ resolveTarget() — the single top-level statement declaring the name,
   │   │     plus the node references resolve from (the declarator, for a

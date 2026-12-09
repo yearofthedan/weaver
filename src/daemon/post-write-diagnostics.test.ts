@@ -170,7 +170,7 @@ describe("getTypeErrorsForFiles", () => {
     const compiler = new TsMorphEngine();
     const file = `${dir}/src/clean.ts`;
     // Load the project against the original, clean content.
-    compiler.getLanguageServiceForFile(file);
+    compiler.resolveOffset(file, 1, 1);
     // Simulate a write that lands after the project was loaded but before the check.
     fs.writeFileSync(file, "export const bad: number = 'not-a-number';\n");
 

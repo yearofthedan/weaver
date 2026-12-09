@@ -94,7 +94,7 @@ A large test file is usually a symptom — diagnose the cause before splitting. 
 
 ### Colocate test helpers with their domain
 
-Test doubles belong near the concept they mock, not in a generic folder. `makeMockCompiler` mocks the `Engine` interface — it belongs in `src/ts-engine/__testHelpers__/`, not a shared folder. Use a `__testHelpers__/` subfolder per domain area.
+Test doubles belong near the concept they mock, not in a generic folder. `makeMockCompiler` mocks the `Engine` interface — it belongs in `src/operations/__testHelpers__/`, beside the interface, not a shared folder. Use a `__testHelpers__/` subfolder per domain area.
 
 ### Test layer must match code layer
 
