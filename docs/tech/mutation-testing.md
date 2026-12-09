@@ -171,7 +171,7 @@ Fixed gaps are removed. Remaining survivors by category:
 |------|----------|-------------|
 | `schema.ts` | Mode-XOR `.refine()`'s `{ message: "..." }` → `{}` (line 220, pre-existing) | No test asserts the mode-XOR failure's exact message text, only `success: false`. Same class as every other declarative-field survivor in this file (`.min(1)` → `.max(1)`, `.regex()` character-class narrowing) — the rest of the file is intentionally excluded from mutation scope for this reason. The glob-with-edits `.refine()` added alongside it *is* message-tested (`.error.issues[0].message` asserted per field), which is why its own `{ message: ... }` mutant is killed. |
 
-**`ts-engine/get-type-errors.ts` (scoped run, 84.62% — `src/ts-engine/**` Tier 2 is commented out in `stryker.config.mjs`, so only an explicit `--mutate` run reaches this file):**
+**`ts-engine/type-errors/get-type-errors.ts` (scoped run, 84.62% — `src/ts-engine/**` Tier 2 is commented out in `stryker.config.mjs`, so only an explicit `--mutate` run reaches this file):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
@@ -189,14 +189,14 @@ Fixed gaps are removed. Remaining survivors by category:
 
 | `dispatcher.ts` | `resetDiscoveryCaches()` (L345) called out to an empty statement | Only `daemon.integration.test.ts` sees a tsconfig created between two requests, and it spawns the daemon as a subprocess, which `vitest.stryker.config.ts` excludes from the mutation lane; 81 in-process dispatch tests pass without the call (measured 2026-11-29). |
 
-**`ts-engine/engine.ts` (scoped run, 86.75% — `src/ts-engine/**` is commented out in `stryker.config.mjs`, so only an explicit `--mutate` run reaches it):**
+**`ts-engine/project/project-host.ts` (scoped run, 85.25% on 2026-12-08 — `src/ts-engine/**` is commented out in `stryker.config.mjs`, so only an explicit `--mutate` run reaches it). This code sat in `engine.ts` until the module split; the line numbers below are from then:**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
-| `engine.ts` | `addWorkspaceFiles`' `if (!this.workspaceRoot) return seed` (L54) and `if (!seed.has(file))` (L56), and `new Project({ useInMemoryFileSystem: false })` → `{}` (L80) | Engine-caching and idempotence guards: `addSourceFileAtPath` is a no-op for a file the project already holds, the options object matches ts-morph's defaults, and `walkFiles` over an absent root yields nothing, so the seed comes back either way. |
-| `engine.ts` | The null-and-empty guards on the LS returns — `getRenameLocations` (L308), `getReferencesAtPosition` (L337), `getFileReferences` (L348), including each `length === 0` clause | The TS LS never returns null or an empty array for an in-range position. |
-| `engine.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}` (L314), `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` (L322–323), and `localizedErrorMessage ?? "Symbol cannot be renamed"` → `&&` (L317) | No test renames an import specifier, and the fallback message differs only for a non-renameable symbol the LS reports without a message. |
-| `engine.ts` | `getEditsForFileRename`'s `if (!project.getSourceFile(oldPath))` → `true` (L387) and its `textChanges.length > 0` filter dropped or loosened (L394–395) | `addSourceFileAtPath` is idempotent, and the LS never returns file-rename edits with zero text changes. |
+| `project-host.ts` | `addWorkspaceFiles`' `if (!this.workspaceRoot) return seed` (L54) and `if (!seed.has(file))` (L56), and `new Project({ useInMemoryFileSystem: false })` → `{}` (L80) | Engine-caching and idempotence guards: `addSourceFileAtPath` is a no-op for a file the project already holds, the options object matches ts-morph's defaults, and `walkFiles` over an absent root yields nothing, so the seed comes back either way. |
+| `project-host.ts` | The null-and-empty guards on the LS returns — `getRenameLocations` (L308), `getReferencesAtPosition` (L337), `getFileReferences` (L348), including each `length === 0` clause | The TS LS never returns null or an empty array for an in-range position. |
+| `project-host.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}` (L314), `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` (L322–323), and `localizedErrorMessage ?? "Symbol cannot be renamed"` → `&&` (L317) | No test renames an import specifier, and the fallback message differs only for a non-renameable symbol the LS reports without a message. |
+| `project-host.ts` | `getEditsForFileRename`'s `if (!project.getSourceFile(oldPath))` → `true` (L387) and its `textChanges.length > 0` filter dropped or loosened (L394–395) | `addSourceFileAtPath` is idempotent, and the LS never returns file-rename edits with zero text changes. |
 
 **Accepted / low-risk (noise):**
 

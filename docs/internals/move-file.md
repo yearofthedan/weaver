@@ -33,7 +33,7 @@ tool call
 **Why the language service, not a pattern matcher.**
 The specifier forms a project can use are open-ended — `paths` aliases, `baseUrl`-rooted bare specifiers, `#foo` subpath imports, package `exports` maps — and module resolution answers all of them, where a pattern matcher needs a new case for each.
 
-One consequence worth knowing: TypeScript resolves `./x.js` to `x.ts` under every `moduleResolution` mode when the `.js` is not itself in the program, so it offers to repoint a specifier naming a real hand-written `.js` that is staying put; `isCoexistingJsFileEdit` (`ts-engine/rewrite-importers-of-moved-file.ts`) suppresses that.
+One consequence worth knowing: TypeScript resolves `./x.js` to `x.ts` under every `moduleResolution` mode when the `.js` is not itself in the program, so it offers to repoint a specifier naming a real hand-written `.js` that is staying put; `isCoexistingJsFileEdit` (`ts-engine/imports/rewrite-importers-of-moved-file.ts`) suppresses that.
 
 **Why incremental graph updates instead of full invalidation?**
 ts-morph caches project state keyed by file path. After `renameSync`, the old path no longer exists but may still be in the cache. `TsMorphEngine` updates the graph incrementally (remove old source file, add new) rather than rebuilding the entire project. Full invalidation (`invalidateProject`) destroys the in-memory project graph, losing knowledge of files moved in previous calls within the same daemon session — causing ENOENT on sequential moves. Incremental updates keep the graph accurate across calls. See [docs/tech/ts-morph-apis.md](../tech/ts-morph-apis.md) for why `sourceFile.move()` is not used for this.
