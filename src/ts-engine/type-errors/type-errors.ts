@@ -1,14 +1,13 @@
-import type ts from "typescript";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import type { GetTypeErrorsResult } from "../../operations/types.js";
 import { findTsConfig } from "../../utils/ts-project.js";
 import type { ProjectHost } from "../project/project-host.js";
-import { capDiagnostics, semanticErrors } from "./diagnostics.js";
+import { semanticErrorReport } from "./semantic-error-report.js";
 import { describeCheckedScope, typeCheckedFiles } from "./type-check-scope.js";
 
 function tsGetTypeErrorsForFile(compiler: ProjectHost, absPath: string): GetTypeErrorsResult {
   const ls = compiler.getDiagnosticServiceForFile(absPath);
-  return capDiagnostics(semanticErrors(ls, absPath));
+  return semanticErrorReport(ls, [absPath]);
 }
 
 function tsGetTypeErrorsForProject(
@@ -26,16 +25,14 @@ function tsGetTypeErrorsForProject(
   // `checked` is about to be compared against for this same program's module resolution.
   const walked = program.getSourceFiles().map((sf) => sf.fileName);
   const checked = typeCheckedFiles(seed, seed === null ? walked : [], program);
-  const allErrors: ts.Diagnostic[] = [];
-  for (const filePath of checked) {
-    // getSemanticDiagnostics throws for a path outside the compiled program, and
-    // addWorkspaceFiles deliberately adds files the program excludes (.js with allowJs unset)
-    // so that a move can still repoint their imports.
-    if (!program.getSourceFile(filePath)) continue;
-    allErrors.push(...semanticErrors(ls, filePath));
-  }
+  // getSemanticDiagnostics throws for a path outside the compiled program, and
+  // addWorkspaceFiles deliberately adds files the program excludes (.js with allowJs unset)
+  // so that a move can still repoint their imports.
+  const inProgram = [...checked].filter(
+    (filePath) => program.getSourceFile(filePath) !== undefined,
+  );
   return {
-    ...capDiagnostics(allErrors),
+    ...semanticErrorReport(ls, inProgram),
     ...describeCheckedScope(checked, walked, tsConfigPath, workspace),
   };
 }
