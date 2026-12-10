@@ -5,7 +5,7 @@ root:
       dir: src/domain
       dependencies: [ports, 'node:path']
       exposes: all
-      test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
     ports:
       dir: src/ports
       dependencies: ['node:fs', 'node:path']
@@ -13,23 +13,23 @@ root:
       test:
         exposes: [helpers]
         modules:
-          helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [domain] }
-          tests: { files: '*.test.ts', of: [self], dependencies: [helpers] }
+          helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing, domain] }
+          tests: { files: '*.test.ts', of: [self], dependencies: [testing, helpers] }
     utils:
       dir: src/utils
       exposes: [helpers, project]
       modules:
         helpers: { files: '*.ts', dependencies: [domain, ports, 'node:child_process', 'node:path'], exposes: all }
         project: { files: ts-project.ts, dependencies: ['node:fs', 'node:path'], exposes: all }
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports] } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, domain, ports] } } }
     operations:
       dir: src/operations
       dependencies: [domain, ports, utils, npm:safe-regex2, 'node:path']
       exposes: all
       test:
         modules:
-          helpers: { files: '__testHelpers__/**/*.ts', of: [self] }
-          tests: { files: '*.test.ts', of: [self], dependencies: [helpers] }
+          helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing] }
+          tests: { files: '*.test.ts', of: [self], dependencies: [testing, helpers] }
     ts-engine:
       description: >-
         The TypeScript Engine. One module per Engine capability, built on two shared ones:
@@ -54,34 +54,34 @@ root:
           dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
           exposes: all
           ruleset: { rules: { export-consumers: off } }
-          test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
         imports:
           description: Parsing, rewriting and removing import declarations when a file or symbol moves
           dir: imports
           dependencies: [domain, ports, utils, project, 'npm:ts-morph', 'node:path']
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
         move-file:
           description: move-file and move-directory
           dir: move-file
           dependencies: [domain, operations, ports, utils, project, imports, 'node:path']
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [type-errors] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, type-errors] } } }
         delete-file:
           dir: delete-file
           dependencies: [domain, operations, project, imports]
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
         move-symbol:
           dir: move-symbol
           dependencies: [domain, utils, project, imports, 'npm:ts-morph', 'node:path']
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
         rename:
           dir: rename
           dependencies: [domain, operations, utils, project, 'npm:ts-morph']
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
         set-export:
           dir: set-export
           dependencies: [domain, operations, project, 'npm:ts-morph']
@@ -90,28 +90,28 @@ root:
           dir: extract-function
           dependencies: [domain, operations, utils, project, 'npm:ts-morph', 'node:path']
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [ports] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
         type-errors:
           dir: type-errors
           dependencies: [domain, operations, ports, utils, project, 'npm:typescript', 'node:path']
           exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: ['npm:ts-morph'] } } }
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, operations, ports] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, 'npm:ts-morph'] } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, domain, operations, ports] } } }
     daemon:
       dir: src/daemon
       dependencies:
         [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
          'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
       exposes: all
-      test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
     adapters:
       dir: src/adapters
       dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
-      test: { modules: { tests: { files: '**/*.test.ts', of: [self] } } }
+      test: { modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [testing] } } }
   test:
     ruleset: [warp:test]
-    provides: [npm:vitest, npm:tmp, 'node:*', shared]
+    provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
     modules:
-      shared: { dir: src/__testHelpers__, dependencies: [domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
-      tests: { files: 'src/*.test.ts', of: [self] }
+      shared: { dir: src/__testHelpers__, dependencies: [testing, domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
+      tests: { files: 'src/*.test.ts', of: [self], dependencies: [testing] }
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
