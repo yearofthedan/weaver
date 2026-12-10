@@ -6,12 +6,8 @@ import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js"
 import { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
 import { ProjectHost } from "../project/project-host.js";
-import {
-  capDiagnostics,
-  semanticErrors,
-  toDiagnostic,
-  tsGetTypeErrors,
-} from "./get-type-errors.js";
+import { capDiagnostics, semanticErrors, toDiagnostic } from "./diagnostics.js";
+import { tsGetTypeErrors } from "./type-errors.js";
 
 function diagnostic(category: ts.DiagnosticCategory, code: number): ts.Diagnostic {
   return {

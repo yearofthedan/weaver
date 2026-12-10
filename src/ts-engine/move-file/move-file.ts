@@ -33,3 +33,5 @@ export async function tsMoveFile(
 
   return { oldPath, newPath };
 }
+
+export { tsMoveDirectory } from "./move-directory.js";

@@ -11,7 +11,7 @@ import {
 import { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
 import { ProjectHost } from "../project/project-host.js";
-import { tsGetTypeErrors } from "../type-errors/get-type-errors.js";
+import { tsGetTypeErrors } from "../type-errors/type-errors.js";
 import { tsMoveDirectory } from "./move-directory.js";
 
 function makeScope(dir: string): WorkspaceScope {
