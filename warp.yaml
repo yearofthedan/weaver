@@ -37,6 +37,7 @@ root:
         and file-rename (the import edits a file rename needs).
       dir: src/ts-engine
       exposes: [engine]
+      provides: { base: [domain, project] }
       ruleset:
         rules:
           # domain, ports and utils are the shared kernel every capability builds on.
@@ -71,47 +72,47 @@ root:
         move-file:
           dir: move-file
           archetype: capability
-          dependencies: [domain, project, operations, file-rename]
+          dependencies: [base, operations, file-rename]
           test: { dependencies: [testing, ports, type-errors] }
         move-directory:
           dir: move-directory
           archetype: capability
-          dependencies: [domain, project, operations, ports, utils, file-rename, 'node:path']
+          dependencies: [base, operations, ports, utils, file-rename, 'node:path']
           test: { dependencies: [testing, ports, type-errors] }
         delete-file:
           dir: delete-file
           archetype: capability
-          dependencies: [domain, project, operations, imports]
+          dependencies: [base, operations, imports]
           test: { dependencies: [testing, ports] }
         move-symbol:
           dir: move-symbol
           archetype: capability
-          dependencies: [domain, project, utils, imports, 'npm:ts-morph', 'node:path']
+          dependencies: [base, utils, imports, 'npm:ts-morph', 'node:path']
           test: { dependencies: [testing, ports] }
         rename:
           dir: rename
           archetype: capability
-          dependencies: [domain, project, operations, utils, 'npm:ts-morph']
+          dependencies: [base, operations, utils, 'npm:ts-morph']
           test: { dependencies: [testing, ports] }
         set-export:
           dir: set-export
           archetype: capability
-          dependencies: [domain, project, operations, 'npm:ts-morph']
+          dependencies: [base, operations, 'npm:ts-morph']
           test: { dependencies: [testing] }
         extract-function:
           dir: extract-function
           archetype: capability
-          dependencies: [domain, project, operations, utils, 'npm:ts-morph', 'node:path']
+          dependencies: [base, operations, utils, 'npm:ts-morph', 'node:path']
           test: { dependencies: [testing, ports] }
         type-errors:
           dir: type-errors
           archetype: capability
-          dependencies: [domain, project, operations, ports, utils, 'npm:typescript', 'node:path']
+          dependencies: [base, operations, ports, utils, 'npm:typescript', 'node:path']
           test: { dependencies: [testing, 'npm:ts-morph'] }
       archetypes:
         capability:
-          description: One Engine capability, entered through {name}.ts and built on the shared project
-          requires: [domain, project]
+          description: One Engine capability, entered through {name}.ts and built on base (domain and the shared project)
+          requires: [base]
           entry: '{name}.ts'
           test:
             requires: [testing]
