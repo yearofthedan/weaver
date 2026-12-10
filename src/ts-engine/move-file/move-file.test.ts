@@ -11,9 +11,9 @@ import {
 } from "../../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
+import { getEditsForFileRename } from "../file-rename/edits-for-file-rename.js";
 import { ProjectHost } from "../project/project-host.js";
 import { tsGetTypeErrors } from "../type-errors/type-errors.js";
-import { getEditsForFileRename } from "./edits-for-file-rename.js";
 import { tsMoveFile } from "./move-file.js";
 
 function makeScope(dir: string): WorkspaceScope {

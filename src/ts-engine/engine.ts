@@ -10,7 +10,8 @@ import type {
 import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
 import { tsDeleteFile } from "./delete-file/delete-file.js";
 import { tsExtractFunction } from "./extract-function/extract-function.js";
-import { tsMoveDirectory, tsMoveFile } from "./move-file/move-file.js";
+import { tsMoveDirectory } from "./move-directory/move-directory.js";
+import { tsMoveFile } from "./move-file/move-file.js";
 import { tsMoveSymbol } from "./move-symbol/move-symbol.js";
 import { ProjectHost } from "./project/project-host.js";
 import { tsRename } from "./rename/rename.js";
