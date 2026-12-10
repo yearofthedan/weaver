@@ -64,38 +64,23 @@ root:
         move-file:
           description: move-file and move-directory
           dir: move-file
-          dependencies: [domain, operations, ports, utils, project, imports, 'node:path']
-          exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, type-errors] } } }
-        delete-file:
-          dir: delete-file
-          dependencies: [domain, operations, project, imports]
-          exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
-        move-symbol:
-          dir: move-symbol
-          dependencies: [domain, utils, project, imports, 'npm:ts-morph', 'node:path']
-          exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
-        rename:
-          dir: rename
-          dependencies: [domain, operations, utils, project, 'npm:ts-morph']
-          exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
-        set-export:
-          dir: set-export
-          dependencies: [domain, operations, project, 'npm:ts-morph']
-          exposes: all
-        extract-function:
-          dir: extract-function
-          dependencies: [domain, operations, utils, project, 'npm:ts-morph', 'node:path']
-          exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
-        type-errors:
-          dir: type-errors
-          dependencies: [domain, operations, ports, utils, project, 'npm:typescript', 'node:path']
-          exposes: all
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, 'npm:ts-morph'] } } }
+          archetype: capability
+          dependencies: [domain, project, operations, ports, utils, imports, 'node:path']
+          test: { dependencies: [testing, type-errors] }
+        delete-file: { dir: delete-file, archetype: capability, dependencies: [domain, project, operations, imports], test: { dependencies: [testing, ports] } }
+        move-symbol: { dir: move-symbol, archetype: capability, dependencies: [domain, project, utils, imports, 'npm:ts-morph', 'node:path'], test: { dependencies: [testing, ports] } }
+        rename: { dir: rename, archetype: capability, dependencies: [domain, project, operations, utils, 'npm:ts-morph'], test: { dependencies: [testing, ports] } }
+        set-export: { dir: set-export, archetype: capability, dependencies: [domain, project, operations, 'npm:ts-morph'], test: { dependencies: [testing] } }
+        extract-function: { dir: extract-function, archetype: capability, dependencies: [domain, project, operations, utils, 'npm:ts-morph', 'node:path'], test: { dependencies: [testing, ports] } }
+        type-errors: { dir: type-errors, archetype: capability, dependencies: [domain, project, operations, ports, utils, 'npm:typescript', 'node:path'], test: { dependencies: [testing, 'npm:ts-morph'] } }
+      archetypes:
+        capability:
+          description: One Engine capability, built on the shared project
+          requires: [domain, project]
+          entry: '{name}.ts'
+          test:
+            requires: [testing]
+            modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
       test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, domain, operations, ports] } } }
     daemon:
       dir: src/daemon
@@ -112,6 +97,6 @@ root:
     ruleset: [warp:test]
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
     modules:
-      shared: { dir: src/__testHelpers__, dependencies: [testing, domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
+      shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
       tests: { files: 'src/*.test.ts', of: [self], dependencies: [testing] }
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
