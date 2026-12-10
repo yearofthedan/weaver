@@ -19,15 +19,9 @@ function tsGetTypeErrorsForProject(
   const ls = compiler.getDiagnosticServiceForConfig(tsConfigPath);
   const program = ls.getProgram();
   const seed = compiler.getSeedFilePathsForConfig(tsConfigPath);
-  // The full walked set is needed regardless of seed now — describeCheckedScope compares
-  // it against the closure to report what a tsconfig-scoped check left out. Read straight
-  // off the diagnostic program rather than ts-morph's project, since that's the file list
-  // `checked` is about to be compared against for this same program's module resolution.
   const walked = program.getSourceFiles().map((sf) => sf.fileName);
   const checked = typeCheckedFiles(seed, seed === null ? walked : [], program);
-  // getSemanticDiagnostics throws for a path outside the compiled program, and
-  // addWorkspaceFiles deliberately adds files the program excludes (.js with allowJs unset)
-  // so that a move can still repoint their imports.
+  // The project also holds files the program excludes, and getSemanticDiagnostics throws on those.
   const inProgram = [...checked].filter(
     (filePath) => program.getSourceFile(filePath) !== undefined,
   );
