@@ -32,9 +32,7 @@ root:
           tests: { files: '*.test.ts', of: [self], dependencies: [testing, helpers] }
     ts-engine:
       description: >-
-        The TypeScript Engine. One module per Engine capability, built on three shared ones:
-        project (the cached compiler state), imports (reading and rewriting import declarations)
-        and file-rename (the import edits a file rename needs).
+        The TypeScript Engine. One module per Engine capability, plus the shared modules they build on.
       dir: src/ts-engine
       exposes: [engine]
       provides: { base: [domain, project] }
@@ -111,8 +109,8 @@ root:
           test: { dependencies: [testing, 'npm:ts-morph'] }
       archetypes:
         capability:
-          description: One Engine capability, entered through {name}.ts and built on base (domain and the shared project)
-          requires: [base]
+          description: One Engine capability, entered through {name}.ts
+          requires: [domain, project]
           entry: '{name}.ts'
           test:
             requires: [testing]
