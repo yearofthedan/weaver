@@ -252,6 +252,6 @@ The trail prints every tool call with raw arguments and the response's `finish_r
 The coverage invariant (`eval/cases/coverage.test.ts`, runs in `pnpm check`) fails until:
 
 1. A front-loaded case for the operation exists in `eval/cases/cases.ts` (kebab-case subcommand, a task whose text determines the key arguments).
-2. `eval/fixtures/<operationName>.json` exists (camelCase, matching `OPERATION_NAMES`) — model it on an existing fixture; it must look like real CLI stdout.
+2. `eval/fixtures/<operationName>.json` exists (camelCase, matching a key of `OPERATION_SPECS`) — model it on an existing fixture; it must look like real CLI stdout.
 
 Progressive cases are not per-operation — add one only when a new *skill*, or a materially new task category, ships.

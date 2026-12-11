@@ -12,7 +12,7 @@ import type { DaemonHost } from "./lifecycle.js";
 import { runLifecycle } from "./lifecycle.js";
 import type { DaemonLogger, LogEntry } from "./logger.js";
 import { createLogger } from "./logger.js";
-import { ensureCacheDir, lockfilePath, socketPath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 import { shouldSuppressSelfWrite } from "./self-write-state.js";
 import { serialiseResponse } from "./serialise-response.js";
 import { validateWorkspace } from "./validate-workspace.js";
@@ -41,7 +41,7 @@ function readLockfile(
   fs: FileSystem = defaultFs,
 ): { pid: number; startedAt: number } | null {
   try {
-    const raw = fs.readFile(lockfilePath(workspaceRoot));
+    const raw = fs.readFile(daemonFiles(workspaceRoot).lockfile);
     const parsed = JSON.parse(raw) as unknown;
     if (
       typeof parsed === "object" &&
@@ -67,11 +67,12 @@ export function isDaemonAlive(workspaceRoot: string, fs: FileSystem = defaultFs)
   }
   // A running daemon always has a socket file. If the socket is gone but the
   // PID is alive, it's likely a recycled PID from a crashed daemon.
-  return fs.exists(socketPath(workspaceRoot));
+  return fs.exists(daemonFiles(workspaceRoot).socket);
 }
 
 export function removeDaemonFiles(workspaceRoot: string, fs: FileSystem = defaultFs): void {
-  for (const p of [socketPath(workspaceRoot), lockfilePath(workspaceRoot)]) {
+  const { socket, lockfile } = daemonFiles(workspaceRoot);
+  for (const p of [socket, lockfile]) {
     try {
       fs.unlink(p);
     } catch {
@@ -250,10 +251,8 @@ function prepareDaemonWorkspace(opts: { workspace: string; verbose?: boolean }):
   const absWorkspace = wsResult.workspace;
   const verbose = resolveVerbose(opts);
 
-  ensureCacheDir();
-
-  const sockPath = socketPath(absWorkspace);
-  const pidPath = lockfilePath(absWorkspace);
+  const { dir, socket: sockPath, lockfile: pidPath } = daemonFiles(absWorkspace);
+  defaultFs.mkdir(dir, { recursive: true });
   const logger = verbose ? createLogger(absWorkspace) : null;
 
   removeDaemonFiles(absWorkspace);

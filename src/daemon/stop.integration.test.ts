@@ -7,7 +7,7 @@ import {
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
 import { removeDaemonFiles } from "./daemon.js";
-import { lockfilePath, socketPath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 const WORKSPACE_FIXTURE = FIXTURES.simpleTs.name;
 
@@ -44,8 +44,8 @@ describe("stop command", () => {
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout.trim())).toMatchObject({ status: "success", stopped: true });
-    expect(fs.existsSync(socketPath(dir))).toBe(false);
-    expect(fs.existsSync(lockfilePath(dir))).toBe(false);
+    expect(fs.existsSync(daemonFiles(dir).socket)).toBe(false);
+    expect(fs.existsSync(daemonFiles(dir).lockfile)).toBe(false);
   });
 
   test("exits 0 with stopped:false when no daemon is running", async ({ seedNamedFixture }) => {

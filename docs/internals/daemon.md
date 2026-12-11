@@ -57,7 +57,7 @@ The daemon processes one request at a time using a promise-chain mutex in `daemo
 
 ## Path params
 
-Each operation declares its path params in `OPERATIONS` (`src/daemon/dispatcher.ts`), mirrored for the CLI in `SUBCOMMANDS` (`src/adapters/cli/operations.ts`). A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination`, `opaque` or `tsconfig`.
+Each operation declares its path params in `OPERATION_SPECS` (`src/daemon/operation-specs.ts`), which the dispatcher and the CLI both read. A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination`, `opaque` or `tsconfig`.
 
 The daemon validates every path a declaration names against the workspace boundary. Resolution happens before the request exists: `resolveRelativePaths` runs in the CLI before it sends, and again in the scenario runner. A client speaking the socket protocol directly sends absolute paths — a relative value reaches the boundary check unresolved, where it is compared against the daemon's own working directory rather than the request's workspace.
 

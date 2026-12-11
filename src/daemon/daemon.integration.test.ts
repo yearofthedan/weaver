@@ -9,11 +9,11 @@ import {
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
 import { removeDaemonFiles } from "./daemon.js";
-import { lockfilePath, socketPath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 function sendRawToSocket(dir: string, raw: string): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
-    const socket = net.createConnection(socketPath(dir));
+    const socket = net.createConnection(daemonFiles(dir).socket);
     let buf = "";
     socket.on("connect", () => {
       socket.write(`${raw}\n`);
@@ -61,7 +61,7 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    expect(fs.existsSync(socketPath(dir))).toBe(true);
+    expect(fs.existsSync(daemonFiles(dir).socket)).toBe(true);
   });
 
   test("writes a lockfile containing a live PID and a startedAt timestamp", async ({
@@ -75,7 +75,7 @@ describe("daemon command", () => {
 
     // tsx spawns a child process, so proc.pid is the tsx wrapper — not the
     // inner daemon process. Verify the lockfile PID is a live process instead.
-    const raw = fs.readFileSync(lockfilePath(dir), "utf8");
+    const raw = fs.readFileSync(daemonFiles(dir).lockfile, "utf8");
     const lock = JSON.parse(raw) as { pid: number; startedAt: number };
     expect(Number.isNaN(lock.pid)).toBe(false);
     expect(() => process.kill(lock.pid, 0)).not.toThrow();
@@ -92,7 +92,7 @@ describe("daemon command", () => {
 
     // Remove the socket file while the daemon is still running (simulates
     // a PID-recycled scenario: lockfile present, PID alive, but no socket).
-    fs.unlinkSync(socketPath(dir));
+    fs.unlinkSync(daemonFiles(dir).socket);
 
     const { isDaemonAlive } = await import("./daemon.js");
     expect(isDaemonAlive(dir)).toBe(false);
@@ -132,7 +132,7 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    const raw = fs.readFileSync(lockfilePath(dir), "utf8");
+    const raw = fs.readFileSync(daemonFiles(dir).lockfile, "utf8");
     const { pid } = JSON.parse(raw) as { pid: number; startedAt: number };
     expect(() => process.kill(pid, 0)).not.toThrow(); // sanity: process is alive
 
@@ -148,18 +148,18 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    const raw = fs.readFileSync(lockfilePath(dir), "utf8");
+    const raw = fs.readFileSync(daemonFiles(dir).lockfile, "utf8");
     const { pid } = JSON.parse(raw) as { pid: number };
     process.kill(pid, "SIGTERM");
 
     const deadline = Date.now() + 5_000;
-    while (fs.existsSync(socketPath(dir)) || fs.existsSync(lockfilePath(dir))) {
+    while (fs.existsSync(daemonFiles(dir).socket) || fs.existsSync(daemonFiles(dir).lockfile)) {
       if (Date.now() >= deadline) break;
       await new Promise((r) => setTimeout(r, 50));
     }
 
-    expect(fs.existsSync(socketPath(dir))).toBe(false);
-    expect(fs.existsSync(lockfilePath(dir))).toBe(false);
+    expect(fs.existsSync(daemonFiles(dir).socket)).toBe(false);
+    expect(fs.existsSync(daemonFiles(dir).lockfile)).toBe(false);
   });
 
   describe("PARSE_ERROR for valid JSON that fails envelope validation", () => {

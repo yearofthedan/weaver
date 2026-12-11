@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { logfilePath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 const MAX_LOG_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -21,7 +21,7 @@ export interface DaemonLogger {
 }
 
 export function createLogger(workspace: string): DaemonLogger {
-  const logPath = logfilePath(workspace);
+  const logPath = daemonFiles(workspace).logfile;
   const fd = fs.openSync(logPath, "w", 0o600);
 
   return {

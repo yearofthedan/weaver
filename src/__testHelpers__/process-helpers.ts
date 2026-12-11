@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
-import { lockfilePath, socketPath } from "../daemon/paths.js";
+import { daemonFiles } from "../daemon/paths.js";
 import { PROJECT_ROOT } from "./helpers.js";
 
 const TSX_BIN = path.join(PROJECT_ROOT, "node_modules", ".bin", "tsx");
@@ -64,7 +64,7 @@ export function spawnAndWaitForReady(
 export function waitForDaemon(dir: string, timeoutMs = 30_000): Promise<void> {
   return new Promise((resolve, reject) => {
     const deadline = Date.now() + timeoutMs;
-    const sockPath = socketPath(dir);
+    const sockPath = daemonFiles(dir).socket;
     const poll = () => {
       if (fs.existsSync(sockPath)) {
         resolve();
@@ -86,7 +86,7 @@ export function waitForDaemon(dir: string, timeoutMs = 30_000): Promise<void> {
  * inner node process (whose PID is in the lockfile) must be killed separately.
  */
 export function killDaemon(dir: string): void {
-  const pidPath = lockfilePath(dir);
+  const pidPath = daemonFiles(dir).lockfile;
   try {
     const raw = fs.readFileSync(pidPath, "utf8").trim();
     const parsed = JSON.parse(raw) as unknown;
@@ -115,7 +115,7 @@ export function callDaemonSocket(
   req: { method: string; params: Record<string, unknown> },
 ): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
-    const socket = net.createConnection(socketPath(dir));
+    const socket = net.createConnection(daemonFiles(dir).socket);
     let buf = "";
 
     socket.on("connect", () => {

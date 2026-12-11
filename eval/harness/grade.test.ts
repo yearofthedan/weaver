@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { OPERATION_NAMES } from "../../src/daemon/dispatcher.js";
+import { OPERATION_SPECS } from "../../src/daemon/operation-specs.js";
 import type { ToolCall } from "./call-model.js";
 import { operationToSubcommand } from "./fixtures.js";
 import { isMutatingCompetitor, SUBCOMMAND_MUTABILITY } from "./grade.js";
+
+const OPERATION_NAMES = Object.keys(OPERATION_SPECS);
 
 const bashCall = (command: string): ToolCall => ({ name: "bash", arguments: { command } });
 const tc = (name: string): ToolCall => ({ name, arguments: {} });

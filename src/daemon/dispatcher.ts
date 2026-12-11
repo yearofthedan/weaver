@@ -21,22 +21,8 @@ import {
 import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
 import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
+import { OPERATION_SPECS, type OperationSpec } from "./operation-specs.js";
 import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
-import {
-  DeleteFileArgsSchema,
-  ExtractFunctionArgsSchema,
-  FindImportersArgsSchema,
-  FindReferencesArgsSchema,
-  GetDefinitionArgsSchema,
-  GetTypeErrorsArgsSchema,
-  MoveArgsSchema,
-  MoveDirectoryArgsSchema,
-  MoveSymbolArgsSchema,
-  RenameArgsSchema,
-  ReplaceTextArgsSchema,
-  SearchTextArgsSchema,
-  SetExportArgsSchema,
-} from "./schema.js";
 import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.js";
 
 /**
@@ -49,18 +35,7 @@ const defaultFs = getSharedFileSystem();
 
 // ─── Operation descriptor table ───────────────────────────────────────────
 
-type PathParamRole = "source" | "destination" | "opaque" | "tsconfig";
-
-interface OperationDescriptor {
-  pathParams: ReadonlyArray<readonly [string, PathParamRole]>;
-  /** Zod schema used to validate incoming params at the socket boundary. */
-  schema: {
-    safeParse(
-      data: unknown,
-    ):
-      | { success: true; data: Record<string, unknown> }
-      | { success: false; error: { issues: Array<{ message: string }> } };
-  };
+interface OperationDescriptor extends OperationSpec {
   /** Call the appropriate compiler method and return the raw result. */
   invoke(
     getEngine: () => Promise<Engine>,
@@ -69,10 +44,9 @@ interface OperationDescriptor {
   ): Promise<unknown>;
 }
 
-const OPERATIONS: Record<string, OperationDescriptor> = {
+const OPERATIONS: Readonly<Record<string, OperationDescriptor>> = {
   rename: {
-    pathParams: [["file", "source"]],
-    schema: RenameArgsSchema,
+    ...OPERATION_SPECS.rename,
     async invoke(getEngine, params, workspace) {
       const { file, line, col, newName } = params as {
         file: string;
@@ -87,11 +61,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   moveFile: {
-    pathParams: [
-      ["oldPath", "source"],
-      ["newPath", "destination"],
-    ],
-    schema: MoveArgsSchema,
+    ...OPERATION_SPECS.moveFile,
     async invoke(getEngine, params, workspace) {
       const { oldPath, newPath } = params as { oldPath: string; newPath: string };
       const engine = await getEngine();
@@ -101,11 +71,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   moveDirectory: {
-    pathParams: [
-      ["oldPath", "opaque"],
-      ["newPath", "opaque"],
-    ],
-    schema: MoveDirectoryArgsSchema,
+    ...OPERATION_SPECS.moveDirectory,
     async invoke(getEngine, params, workspace) {
       const { oldPath, newPath } = params as { oldPath: string; newPath: string };
       const engine = await getEngine();
@@ -115,11 +81,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   moveSymbol: {
-    pathParams: [
-      ["sourceFile", "source"],
-      ["destFile", "destination"],
-    ],
-    schema: MoveSymbolArgsSchema,
+    ...OPERATION_SPECS.moveSymbol,
     async invoke(getEngine, params, workspace) {
       const { sourceFile, symbolName, destFile, force } = params as {
         sourceFile: string;
@@ -135,8 +97,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   extractFunction: {
-    pathParams: [["file", "source"]],
-    schema: ExtractFunctionArgsSchema,
+    ...OPERATION_SPECS.extractFunction,
     async invoke(getEngine, params, workspace) {
       const { file, startLine, startCol, endLine, endCol, functionName } = params as {
         file: string;
@@ -162,8 +123,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   setExport: {
-    pathParams: [["file", "source"]],
-    schema: SetExportArgsSchema,
+    ...OPERATION_SPECS.setExport,
     async invoke(getEngine, params, workspace) {
       const { file, symbolName, exported } = params as {
         file: string;
@@ -177,8 +137,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   findImporters: {
-    pathParams: [["file", "source"]],
-    schema: FindImportersArgsSchema,
+    ...OPERATION_SPECS.findImporters,
     async invoke(getEngine, params) {
       const { file } = params as { file: string };
       const engine = await getEngine();
@@ -187,8 +146,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   findReferences: {
-    pathParams: [["file", "source"]],
-    schema: FindReferencesArgsSchema,
+    ...OPERATION_SPECS.findReferences,
     async invoke(getEngine, params) {
       const { file, line, col } = params as { file: string; line: number; col: number };
       const engine = await getEngine();
@@ -197,8 +155,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   getDefinition: {
-    pathParams: [["file", "source"]],
-    schema: GetDefinitionArgsSchema,
+    ...OPERATION_SPECS.getDefinition,
     async invoke(getEngine, params) {
       const { file, line, col } = params as { file: string; line: number; col: number };
       const engine = await getEngine();
@@ -207,11 +164,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   getTypeErrors: {
-    pathParams: [
-      ["file", "source"],
-      ["tsconfig", "tsconfig"],
-    ],
-    schema: GetTypeErrorsArgsSchema,
+    ...OPERATION_SPECS.getTypeErrors,
     async invoke(getEngine, params, workspace) {
       const { file, tsconfig } = params as { file?: string; tsconfig?: string };
       const engine = await getEngine();
@@ -221,8 +174,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   searchText: {
-    pathParams: [],
-    schema: SearchTextArgsSchema,
+    ...OPERATION_SPECS.searchText,
     async invoke(_getEngine, params, workspace) {
       const { pattern, glob, excludeGlob, context, maxResults } = params as {
         pattern: string;
@@ -237,8 +189,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   deleteFile: {
-    pathParams: [["file", "source"]],
-    schema: DeleteFileArgsSchema,
+    ...OPERATION_SPECS.deleteFile,
     async invoke(getEngine, params, workspace) {
       const { file } = params as { file: string };
       const engine = await getEngine();
@@ -249,8 +200,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
   },
 
   replaceText: {
-    pathParams: [["edits[].file", "opaque"]],
-    schema: ReplaceTextArgsSchema,
+    ...OPERATION_SPECS.replaceText,
     async invoke(_getEngine, params, workspace) {
       const { pattern, replacement, glob, excludeGlob, edits } = params as {
         pattern?: string;
@@ -269,15 +219,7 @@ const OPERATIONS: Record<string, OperationDescriptor> = {
       return replaceText(scope, { pattern, replacement, glob, excludeGlob, edits });
     },
   },
-};
-
-/** Canonical list of dispatchable operation names — the single source of truth. */
-export const OPERATION_NAMES: string[] = Object.keys(OPERATIONS);
-
-/** The param keys a method declares as file paths; empty for methods with none. */
-export function pathParamsFor(method: string): string[] {
-  return OPERATIONS[method]?.pathParams.map(([key]) => key) ?? [];
-}
+} satisfies Record<keyof typeof OPERATION_SPECS, OperationDescriptor>;
 
 // ─── Response types ────────────────────────────────────────────────────────
 

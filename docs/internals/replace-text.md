@@ -42,4 +42,4 @@ Position-only edits are brittle — if the file changed between `searchText` and
 Applying an edit shifts all byte offsets after it. Applying the last edit first keeps all earlier offsets valid for subsequent edits in the same file.
 
 **Why is `edits[].file` declared as a nested path param?**
-Path params live in one declaration per operation (`pathParams` in the dispatcher, mirrored in the CLI's `SUBCOMMANDS`), and every consumer reads that declaration: the CLI and the scenario runner resolve the paths it names, and the dispatcher validates them. `edits[].file` names a key inside an array, so the declaration carries that shape — `"edits[].file"` — and each element's `file` is resolved and validated like any other path.
+Path params live in one declaration per operation (`pathParams` in `OPERATION_SPECS`), and every consumer reads that declaration: the CLI and the scenario runner resolve the paths it names, and the dispatcher validates them. `edits[].file` names a key inside an array, so the declaration carries that shape — `"edits[].file"` — and each element's `file` is resolved and validated like any other path.

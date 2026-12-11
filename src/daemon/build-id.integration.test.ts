@@ -14,7 +14,7 @@ import {
 } from "../__testHelpers__/process-helpers.js";
 import { readBuildId } from "./build-id.js";
 import { isDaemonAlive, removeDaemonFiles } from "./daemon.js";
-import { lockfilePath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, "../..");
@@ -22,7 +22,7 @@ const TSX_BIN = path.join(PROJECT_ROOT, "node_modules", ".bin", "tsx");
 const FAKE_DAEMON = path.join(PROJECT_ROOT, "src", "__testHelpers__", "fake-daemon.ts");
 
 function daemonPid(dir: string): number {
-  return (JSON.parse(fs.readFileSync(lockfilePath(dir), "utf8")) as { pid: number }).pid;
+  return (JSON.parse(fs.readFileSync(daemonFiles(dir).lockfile, "utf8")) as { pid: number }).pid;
 }
 
 function spawnFakeDaemon(workspaceDir: string, buildId: number): Promise<ChildProcess> {
