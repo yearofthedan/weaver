@@ -21,7 +21,7 @@ const mockRemoveDaemonFiles = vi.fn<(workspaceRoot: string) => void>();
 const mockStopDaemon = vi.fn<(workspaceRoot: string) => Promise<void>>();
 const mockSpawn = vi.fn();
 
-// socketPath is controlled per-test so servers and the code under test agree.
+// The socket path is controlled per-test so servers and the code under test agree.
 let currentSockPath = "";
 
 vi.mock("../../src/daemon/daemon.js", () => ({
@@ -39,7 +39,7 @@ vi.mock("../../src/daemon/build-id.js", async (importOriginal) => {
 });
 
 vi.mock("../../src/daemon/paths.js", () => ({
-  socketPath: (_w: string) => currentSockPath,
+  daemonFiles: (_w: string) => ({ socket: currentSockPath }),
 }));
 
 vi.mock("node:child_process", async (importOriginal) => {

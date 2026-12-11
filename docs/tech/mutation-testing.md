@@ -147,12 +147,6 @@ Fixed gaps are removed. Remaining survivors by category:
 | `daemon.ts` | `RequestEnvelopeSchema` Zod declaration — `ObjectLiteral`/`MethodExpression` mutations on the schema fields | Same class as `operation-specs.ts`'s known noise (see `install-skills.ts`/dispatcher notes below and the general note on declarative Zod schemas) — no logic to mutate, only field declarations. |
 | `daemon.ts` | `NoCoverage` — the bulk of `runDaemon`/`handleSocketRequest`'s bodies (~139 mutants) | Process-entry-point code that only runs inside a spawned daemon subprocess; see "Process-entry-point code has an inherent in-process coverage gap" below. This is why the file's scoped score reads far below threshold despite the logic it can reach being fully covered — the low headline number is expected, not a quality signal, and should not be chased as one. |
 
-**`paths.ts` (scoped run, `ensureCacheDir` only — `workspaceHash`/`socketPath`/`lockfilePath`/`logfilePath` are untested by design, see the port-migration spec in the archive for why):**
-
-| Area | Survivor | Why accepted |
-|------|----------|-------------|
-| `paths.ts` | `ensureCacheDir`'s `fs.mkdir(CACHE_DIR, { recursive: true })` → `{}` / `{ recursive: false }` | Same class as `install-skills.ts`'s `mkdir` entry directly below — `InMemoryFileSystem.mkdir` ignores its options, so the option has no observable effect at the unit layer. `ensureCacheDir`'s single caller (`runDaemon`) only ever runs against the real, deeply-nested `~/.cache/weaver` path, where `recursive` is required; that path is exercised only via the subprocess-spawning daemon integration tests, which Stryker's sandbox can't run. |
-
 **`scenario-runner.ts` (scoped run, 95.12% — `src/**/__testHelpers__/**` is outside the default `mutate` array, so only an explicit `--mutate` run reaches the harness):**
 
 | Area | Survivor | Why accepted |

@@ -3,25 +3,25 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "./logger.js";
-import { logfilePath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 const CACHE_DIR = path.join(os.homedir(), ".cache", "weaver");
 const WORKSPACE_A = "/tmp/test-logger-workspace-a";
 const WORKSPACE_B = "/tmp/test-logger-workspace-b";
 
-describe("logfilePath", () => {
+describe("daemonFiles(...).logfile", () => {
   it("returns a .log path inside the cache dir", () => {
-    const p = logfilePath(WORKSPACE_A);
+    const p = daemonFiles(WORKSPACE_A).logfile;
     expect(p).toMatch(/\.log$/);
     expect(p.startsWith(CACHE_DIR)).toBe(true);
   });
 
   it("is deterministic", () => {
-    expect(logfilePath(WORKSPACE_A)).toBe(logfilePath(WORKSPACE_A));
+    expect(daemonFiles(WORKSPACE_A).logfile).toBe(daemonFiles(WORKSPACE_A).logfile);
   });
 
   it("different workspaces produce different paths", () => {
-    expect(logfilePath(WORKSPACE_A)).not.toBe(logfilePath(WORKSPACE_B));
+    expect(daemonFiles(WORKSPACE_A).logfile).not.toBe(daemonFiles(WORKSPACE_B).logfile);
   });
 });
 
@@ -35,7 +35,7 @@ describe("createLogger", () => {
 
   afterEach(() => {
     try {
-      fs.unlinkSync(logfilePath(workspace));
+      fs.unlinkSync(daemonFiles(workspace).logfile);
     } catch {
       // already gone
     }
@@ -100,9 +100,9 @@ describe("createLogger", () => {
     expect(fs.existsSync(logger.logPath)).toBe(false);
   });
 
-  it("logPath matches logfilePath for the workspace", () => {
+  it("logPath matches the workspace's logfile", () => {
     const logger = createLogger(workspace);
-    expect(logger.logPath).toBe(logfilePath(workspace));
+    expect(logger.logPath).toBe(daemonFiles(workspace).logfile);
     logger.cleanup();
   });
 });

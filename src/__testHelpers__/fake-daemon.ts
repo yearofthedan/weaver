@@ -8,7 +8,7 @@
  */
 import * as fs from "node:fs";
 import * as net from "node:net";
-import { ensureCacheDir, lockfilePath, socketPath } from "../daemon/paths.js";
+import { daemonFiles } from "../daemon/paths.js";
 
 const args = process.argv.slice(2);
 const workspace = args[args.indexOf("--workspace") + 1];
@@ -19,10 +19,8 @@ if (!workspace || Number.isNaN(buildId)) {
   process.exit(1);
 }
 
-ensureCacheDir();
-
-const sockPath = socketPath(workspace);
-const pidPath = lockfilePath(workspace);
+const { dir, socket: sockPath, lockfile: pidPath } = daemonFiles(workspace);
+fs.mkdirSync(dir, { recursive: true });
 
 fs.writeFileSync(pidPath, JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
 

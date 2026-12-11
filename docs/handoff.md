@@ -87,7 +87,7 @@ src/
     ensure-daemon.ts             ← ensureDaemon (build check + auto-spawn); callDaemon (socket client); spawnDaemon; forwards --verbose
     build-id.ts                  ← CLI_ENTRY + readBuildId (mtime of the built entry) + isSameBuild; daemons are reused only when running the build on disk
     logger.ts                    ← DaemonLogger: structured JSON log file, 10 MB cap
-    paths.ts                     ← socketPath, lockfilePath, logfilePath, ensureCacheDir
+    paths.ts                     ← daemonFiles(root): the cache dir and the workspace's socket, lockfile and logfile paths
     validate-workspace.ts        ← validateWorkspace(path, fs) — boundary workspace existence/dir/restricted-root check
     dispatcher.ts                ← dispatchRequest: total, returns DispatchResponse (discriminated on status); OPERATIONS table (each OPERATION_SPECS entry plus its invoke); sole producer of the error contract — maps EngineError to a response and attaches a capped, workspace-stripped stack on INTERNAL_ERROR; re-exports `shouldSuppressSelfWrite`
     post-write-diagnostics.ts    ← getTypeErrorsForFiles — post-write type error enrichment for dispatcher

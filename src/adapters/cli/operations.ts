@@ -3,7 +3,7 @@ import type { Command, CommanderError } from "commander";
 import { z } from "zod";
 import { callDaemon, ensureDaemon } from "../../daemon/ensure-daemon.js";
 import { OPERATION_SPECS } from "../../daemon/operation-specs.js";
-import { socketPath } from "../../daemon/paths.js";
+import { daemonFiles } from "../../daemon/paths.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { classifyDaemonError } from "./classify-error.js";
 
@@ -77,7 +77,7 @@ export function registerOperationSubcommands(
 
       try {
         await ensureDaemon(workspace);
-        const response = await callDaemon(socketPath(workspace), { method, params });
+        const response = await callDaemon(daemonFiles(workspace).socket, { method, params });
         process.stdout.write(`${JSON.stringify(response)}\n`);
 
         if ((response as Record<string, unknown>).status === "error") {
