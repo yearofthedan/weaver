@@ -1,4 +1,6 @@
 tsconfig: [tsconfig.json, tsconfig.test.json]
+plugins:
+  local: ./warp/single-export.ts
 root:
   modules:
     domain:
@@ -133,4 +135,6 @@ root:
     modules:
       shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
       tests: { files: 'src/*.test.ts', of: [self], dependencies: [testing] }
-  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
+  ruleset:
+    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    rules: { local/single-value-export: on }
