@@ -64,8 +64,8 @@ root:
         file-rename:
           description: Computing, applying and following up the import edits a file rename needs; shared by move-file and move-directory
           dir: file-rename
-          dependencies: [domain, operations, utils, project, imports]
-          exposes: all
+          dependencies: [domain, operations, utils, project, imports, 'node:path']
+          entry: relocate.ts
           test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
         move-file:
           dir: move-file
@@ -75,7 +75,7 @@ root:
         move-directory:
           dir: move-directory
           archetype: capability
-          dependencies: [base, operations, ports, utils, file-rename, 'node:path']
+          dependencies: [base, ports, utils, file-rename, 'node:path']
           test: { dependencies: [testing, ports, type-errors] }
         delete-file:
           dir: delete-file
