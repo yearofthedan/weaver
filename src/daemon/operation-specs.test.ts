@@ -1,21 +1,19 @@
 import { describe, expect, it } from "vitest";
-import {
-  DeleteFileArgsSchema,
-  ExtractFunctionArgsSchema,
-  FindImportersArgsSchema,
-  FindReferencesArgsSchema,
-  GetDefinitionArgsSchema,
-  GetTypeErrorsArgsSchema,
-  GetTypeErrorsBaseSchema,
-  MoveArgsSchema,
-  MoveDirectoryArgsSchema,
-  MoveSymbolArgsSchema,
-  RenameArgsSchema,
-  ReplaceTextArgsSchema,
-  ReplaceTextBaseSchema,
-  SearchTextArgsSchema,
-  TextEditSchema,
-} from "./schema.js";
+import { OPERATION_SPECS } from "./operation-specs.js";
+
+const RenameArgsSchema = OPERATION_SPECS.rename.schema;
+const MoveArgsSchema = OPERATION_SPECS.moveFile.schema;
+const MoveDirectoryArgsSchema = OPERATION_SPECS.moveDirectory.schema;
+const MoveSymbolArgsSchema = OPERATION_SPECS.moveSymbol.schema;
+const ExtractFunctionArgsSchema = OPERATION_SPECS.extractFunction.schema;
+const DeleteFileArgsSchema = OPERATION_SPECS.deleteFile.schema;
+const FindImportersArgsSchema = OPERATION_SPECS.findImporters.schema;
+const FindReferencesArgsSchema = OPERATION_SPECS.findReferences.schema;
+const GetDefinitionArgsSchema = OPERATION_SPECS.getDefinition.schema;
+const GetTypeErrorsArgsSchema = OPERATION_SPECS.getTypeErrors.schema;
+const SearchTextArgsSchema = OPERATION_SPECS.searchText.schema;
+const ReplaceTextArgsSchema = OPERATION_SPECS.replaceText.schema;
+const TextEditSchema = ReplaceTextArgsSchema.shape.edits.unwrap().element;
 
 describe("schema parameter descriptions", () => {
   describe("RenameArgsSchema", () => {
@@ -166,15 +164,15 @@ describe("schema parameter descriptions", () => {
     });
   });
 
-  describe("GetTypeErrorsBaseSchema", () => {
+  describe("GetTypeErrorsArgsSchema", () => {
     it("file optional field carries its description", () => {
-      expect(GetTypeErrorsBaseSchema.shape.file.description).toContain(
+      expect(GetTypeErrorsArgsSchema.shape.file.description).toContain(
         "Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file",
       );
     });
 
     it("tsconfig optional field carries its description", () => {
-      expect(GetTypeErrorsBaseSchema.shape.tsconfig.description).toContain(
+      expect(GetTypeErrorsArgsSchema.shape.tsconfig.description).toContain(
         "Absolute path, or a path relative to the workspace root, of the tsconfig.json",
       );
     });
@@ -208,37 +206,37 @@ describe("schema parameter descriptions", () => {
     });
   });
 
-  describe("ReplaceTextBaseSchema", () => {
+  describe("ReplaceTextArgsSchema", () => {
     it("pattern optional field carries its description", () => {
-      expect(ReplaceTextBaseSchema.shape.pattern.description).toBe(
+      expect(ReplaceTextArgsSchema.shape.pattern.description).toBe(
         "Regex pattern to replace (pattern mode)",
       );
     });
 
     it("replacement optional field carries its description", () => {
-      expect(ReplaceTextBaseSchema.shape.replacement.description).toContain("backreferences");
+      expect(ReplaceTextArgsSchema.shape.replacement.description).toContain("backreferences");
     });
 
     it("glob optional field carries its description", () => {
-      expect(ReplaceTextBaseSchema.shape.glob.description).toContain(
+      expect(ReplaceTextArgsSchema.shape.glob.description).toContain(
         "Optional glob to restrict which files are modified",
       );
     });
 
     it("excludeGlob optional field carries its description", () => {
-      expect(ReplaceTextBaseSchema.shape.excludeGlob.description).toContain(
+      expect(ReplaceTextArgsSchema.shape.excludeGlob.description).toContain(
         "Optional glob of files to exclude, applied after `glob`",
       );
     });
 
     it("edits optional field carries its description", () => {
-      expect(ReplaceTextBaseSchema.shape.edits.description).toBe(
+      expect(ReplaceTextArgsSchema.shape.edits.description).toBe(
         "Surgical edits array (surgical mode)",
       );
     });
 
     it("checkTypeErrors optional field carries its description", () => {
-      expect(ReplaceTextBaseSchema.shape.checkTypeErrors.description).toContain(
+      expect(ReplaceTextArgsSchema.shape.checkTypeErrors.description).toContain(
         "skip the post-write type check",
       );
     });

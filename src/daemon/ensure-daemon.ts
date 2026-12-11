@@ -4,7 +4,7 @@ import type { FileSystem } from "../ports/filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { CLI_ENTRY, isSameBuild, readBuildId } from "./build-id.js";
 import { isDaemonAlive, removeDaemonFiles, stopDaemon } from "./daemon.js";
-import { socketPath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 /**
  * Tracks whether the running daemon has already been confirmed to be running
@@ -36,7 +36,7 @@ export async function ensureDaemon(
   absWorkspace: string,
   fs: FileSystem = defaultFs,
 ): Promise<void> {
-  const sockPath = socketPath(absWorkspace);
+  const sockPath = daemonFiles(absWorkspace).socket;
 
   // If socket file exists but process is dead, remove stale files
   if (fs.exists(sockPath) && !isDaemonAlive(absWorkspace, fs)) {

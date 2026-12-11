@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const RenameArgsSchema = z.object({
+const RenameArgsSchema = z.object({
   file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
   line: z.coerce
     .number()
@@ -23,7 +23,7 @@ export const RenameArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export const MoveArgsSchema = z.object({
+const MoveArgsSchema = z.object({
   oldPath: z.string().min(1, "oldPath is required").describe("Absolute path to the file to move"),
   newPath: z.string().min(1, "newPath is required").describe("Absolute destination path"),
   checkTypeErrors: z
@@ -32,7 +32,7 @@ export const MoveArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export const MoveSymbolArgsSchema = z.object({
+const MoveSymbolArgsSchema = z.object({
   sourceFile: z
     .string()
     .min(1, "sourceFile is required")
@@ -58,7 +58,7 @@ export const MoveSymbolArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export const FindReferencesArgsSchema = z.object({
+const FindReferencesArgsSchema = z.object({
   file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
   line: z.coerce
     .number()
@@ -72,7 +72,7 @@ export const FindReferencesArgsSchema = z.object({
     .describe("Column number (1-based)"),
 });
 
-export const GetDefinitionArgsSchema = z.object({
+const GetDefinitionArgsSchema = z.object({
   file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
   line: z.coerce
     .number()
@@ -86,11 +86,11 @@ export const GetDefinitionArgsSchema = z.object({
     .describe("Column number (1-based)"),
 });
 
-export const FindImportersArgsSchema = z.object({
+const FindImportersArgsSchema = z.object({
   file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
 });
 
-export const SearchTextArgsSchema = z.object({
+const SearchTextArgsSchema = z.object({
   pattern: z
     .string()
     .min(1, "pattern is required")
@@ -121,7 +121,7 @@ export const SearchTextArgsSchema = z.object({
     .describe("Cap on total matches returned (default 500)"),
 });
 
-export const TextEditSchema = z.object({
+const TextEditSchema = z.object({
   file: z.string().min(1).describe("Absolute path to the file"),
   line: z.coerce.number().int().positive().describe("Line number (1-based)"),
   col: z.coerce.number().int().positive().describe("Column number (1-based)"),
@@ -129,7 +129,7 @@ export const TextEditSchema = z.object({
   newText: z.string().describe("Text to write in place of oldText"),
 });
 
-export const ReplaceTextBaseSchema = z.object({
+const ReplaceTextBaseSchema = z.object({
   pattern: z.string().optional().describe("Regex pattern to replace (pattern mode)"),
   replacement: z
     .string()
@@ -154,7 +154,7 @@ export const ReplaceTextBaseSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export const GetTypeErrorsBaseSchema = z.object({
+const GetTypeErrorsBaseSchema = z.object({
   file: z
     .string()
     .min(1, "file path must not be empty")
@@ -171,12 +171,12 @@ export const GetTypeErrorsBaseSchema = z.object({
     ),
 });
 
-export const GetTypeErrorsArgsSchema = GetTypeErrorsBaseSchema.refine(
+const GetTypeErrorsArgsSchema = GetTypeErrorsBaseSchema.refine(
   (d) => !(d.file !== undefined && d.tsconfig !== undefined),
   { message: "Provide either 'file' or 'tsconfig', not both" },
 );
 
-export const DeleteFileArgsSchema = z.object({
+const DeleteFileArgsSchema = z.object({
   file: z
     .string()
     .min(1, "file path is required")
@@ -187,7 +187,7 @@ export const DeleteFileArgsSchema = z.object({
     .describe("When false, skip the post-write type check on modified files; defaults to on"),
 });
 
-export const ExtractFunctionArgsSchema = z.object({
+const ExtractFunctionArgsSchema = z.object({
   file: z
     .string()
     .min(1, "file path is required")
@@ -225,7 +225,7 @@ export const ExtractFunctionArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export const SetExportArgsSchema = z.object({
+const SetExportArgsSchema = z.object({
   file: z
     .string()
     .min(1, "file path is required")
@@ -244,7 +244,7 @@ export const SetExportArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export const ReplaceTextArgsSchema = ReplaceTextBaseSchema.refine(
+const ReplaceTextArgsSchema = ReplaceTextBaseSchema.refine(
   (d) => {
     const hasPattern = d.pattern !== undefined && d.replacement !== undefined;
     const hasEdits = d.edits !== undefined;
@@ -260,7 +260,7 @@ export const ReplaceTextArgsSchema = ReplaceTextBaseSchema.refine(
   { message: "glob/excludeGlob only apply in pattern mode; do not combine with edits" },
 );
 
-export const MoveDirectoryArgsSchema = z.object({
+const MoveDirectoryArgsSchema = z.object({
   oldPath: z
     .string()
     .min(1, "oldPath is required")
@@ -277,17 +277,85 @@ export const MoveDirectoryArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-export type MoveDirectoryArgs = z.infer<typeof MoveDirectoryArgsSchema>;
+type PathParamRole = "source" | "destination" | "opaque" | "tsconfig";
 
-export type DeleteFileArgs = z.infer<typeof DeleteFileArgsSchema>;
-export type GetTypeErrorsArgs = z.infer<typeof GetTypeErrorsArgsSchema>;
-export type RenameArgs = z.infer<typeof RenameArgsSchema>;
-export type MoveArgs = z.infer<typeof MoveArgsSchema>;
-export type MoveSymbolArgs = z.infer<typeof MoveSymbolArgsSchema>;
-export type FindReferencesArgs = z.infer<typeof FindReferencesArgsSchema>;
-export type FindImportersArgs = z.infer<typeof FindImportersArgsSchema>;
-export type GetDefinitionArgs = z.infer<typeof GetDefinitionArgsSchema>;
-export type SearchTextArgs = z.infer<typeof SearchTextArgsSchema>;
-export type ReplaceTextArgs = z.infer<typeof ReplaceTextArgsSchema>;
-export type ExtractFunctionArgs = z.infer<typeof ExtractFunctionArgsSchema>;
-export type SetExportArgs = z.infer<typeof SetExportArgsSchema>;
+export interface OperationSpec {
+  cliName: string;
+  /** Validates params at the socket boundary; the CLI renders its --help from it. */
+  schema: z.ZodType<Record<string, unknown>>;
+  /** The params holding file paths: the CLI resolves them, the dispatcher checks each by role. */
+  pathParams: ReadonlyArray<readonly [string, PathParamRole]>;
+}
+
+/** Every operation the daemon dispatches and the CLI exposes, keyed by daemon method name. */
+export const OPERATION_SPECS = {
+  rename: { cliName: "rename", schema: RenameArgsSchema, pathParams: [["file", "source"]] },
+  moveFile: {
+    cliName: "move-file",
+    schema: MoveArgsSchema,
+    pathParams: [
+      ["oldPath", "source"],
+      ["newPath", "destination"],
+    ],
+  },
+  moveDirectory: {
+    cliName: "move-directory",
+    schema: MoveDirectoryArgsSchema,
+    pathParams: [
+      ["oldPath", "opaque"],
+      ["newPath", "opaque"],
+    ],
+  },
+  moveSymbol: {
+    cliName: "move-symbol",
+    schema: MoveSymbolArgsSchema,
+    pathParams: [
+      ["sourceFile", "source"],
+      ["destFile", "destination"],
+    ],
+  },
+  extractFunction: {
+    cliName: "extract-function",
+    schema: ExtractFunctionArgsSchema,
+    pathParams: [["file", "source"]],
+  },
+  setExport: {
+    cliName: "set-export",
+    schema: SetExportArgsSchema,
+    pathParams: [["file", "source"]],
+  },
+  findImporters: {
+    cliName: "find-importers",
+    schema: FindImportersArgsSchema,
+    pathParams: [["file", "source"]],
+  },
+  findReferences: {
+    cliName: "find-references",
+    schema: FindReferencesArgsSchema,
+    pathParams: [["file", "source"]],
+  },
+  getDefinition: {
+    cliName: "get-definition",
+    schema: GetDefinitionArgsSchema,
+    pathParams: [["file", "source"]],
+  },
+  getTypeErrors: {
+    cliName: "get-type-errors",
+    schema: GetTypeErrorsArgsSchema,
+    pathParams: [
+      ["file", "source"],
+      ["tsconfig", "tsconfig"],
+    ],
+  },
+  searchText: { cliName: "search-text", schema: SearchTextArgsSchema, pathParams: [] },
+  deleteFile: {
+    cliName: "delete-file",
+    schema: DeleteFileArgsSchema,
+    pathParams: [["file", "source"]],
+  },
+  replaceText: {
+    cliName: "replace-text",
+    schema: ReplaceTextArgsSchema,
+    pathParams: [["edits[].file", "opaque"]],
+  },
+} satisfies Record<string, OperationSpec>;

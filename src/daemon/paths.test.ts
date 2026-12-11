@@ -4,37 +4,43 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
 import { isDaemonAlive, removeDaemonFiles } from "./daemon.js";
-import { ensureCacheDir, lockfilePath, socketPath } from "./paths.js";
+import { daemonFiles } from "./paths.js";
 
 const WORKSPACE_A = "/tmp/test-workspace-alpha";
 const WORKSPACE_B = "/tmp/test-workspace-beta";
 const CACHE_DIR = path.join(os.homedir(), ".cache", "weaver");
 
-describe("socketPath / lockfilePath", () => {
+describe("daemonFiles", () => {
   it("returns a .sock path inside the cache dir", () => {
-    const p = socketPath(WORKSPACE_A);
+    const p = daemonFiles(WORKSPACE_A).socket;
     expect(p).toMatch(/\.sock$/);
     expect(p.startsWith(CACHE_DIR)).toBe(true);
   });
 
   it("returns a .pid path inside the cache dir", () => {
-    const p = lockfilePath(WORKSPACE_A);
+    const p = daemonFiles(WORKSPACE_A).lockfile;
     expect(p).toMatch(/\.pid$/);
     expect(p.startsWith(CACHE_DIR)).toBe(true);
   });
 
   it("is deterministic — same workspace → same path", () => {
-    expect(socketPath(WORKSPACE_A)).toBe(socketPath(WORKSPACE_A));
-    expect(lockfilePath(WORKSPACE_A)).toBe(lockfilePath(WORKSPACE_A));
+    expect(daemonFiles(WORKSPACE_A).socket).toBe(daemonFiles(WORKSPACE_A).socket);
+    expect(daemonFiles(WORKSPACE_A).lockfile).toBe(daemonFiles(WORKSPACE_A).lockfile);
   });
 
   it("different workspaces → different paths", () => {
-    expect(socketPath(WORKSPACE_A)).not.toBe(socketPath(WORKSPACE_B));
-    expect(lockfilePath(WORKSPACE_A)).not.toBe(lockfilePath(WORKSPACE_B));
+    expect(daemonFiles(WORKSPACE_A).socket).not.toBe(daemonFiles(WORKSPACE_B).socket);
+    expect(daemonFiles(WORKSPACE_A).lockfile).not.toBe(daemonFiles(WORKSPACE_B).lockfile);
+  });
+
+  it("puts every file directly inside dir, the cache directory", () => {
+    const { dir, socket, lockfile, logfile } = daemonFiles(WORKSPACE_A);
+    expect(dir).toBe(CACHE_DIR);
+    expect([socket, lockfile, logfile].map((p) => path.dirname(p))).toEqual([dir, dir, dir]);
   });
 
   it("socket and lockfile paths are different for the same workspace", () => {
-    expect(socketPath(WORKSPACE_A)).not.toBe(lockfilePath(WORKSPACE_A));
+    expect(daemonFiles(WORKSPACE_A).socket).not.toBe(daemonFiles(WORKSPACE_A).lockfile);
   });
 });
 
@@ -56,24 +62,24 @@ describe("isDaemonAlive", () => {
   });
 
   it("returns false when lockfile is malformed (not JSON)", () => {
-    fs.writeFileSync(lockfilePath(testWorkspace), "not-a-pid");
+    fs.writeFileSync(daemonFiles(testWorkspace).lockfile, "not-a-pid");
     expect(isDaemonAlive(testWorkspace)).toBe(false);
   });
 
   it("returns false when lockfile contains a non-existent PID", () => {
     // PID 999999999 is extremely unlikely to exist
     fs.writeFileSync(
-      lockfilePath(testWorkspace),
+      daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: 999999999, startedAt: Date.now() }),
     );
     expect(isDaemonAlive(testWorkspace)).toBe(false);
   });
 
   it("returns true when lockfile has a live PID and socket file exists", () => {
-    fs.mkdirSync(path.dirname(socketPath(testWorkspace)), { recursive: true });
-    fs.writeFileSync(socketPath(testWorkspace), "");
+    fs.mkdirSync(path.dirname(daemonFiles(testWorkspace).socket), { recursive: true });
+    fs.writeFileSync(daemonFiles(testWorkspace).socket, "");
     fs.writeFileSync(
-      lockfilePath(testWorkspace),
+      daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: process.pid, startedAt: Date.now() }),
     );
     expect(isDaemonAlive(testWorkspace)).toBe(true);
@@ -81,7 +87,7 @@ describe("isDaemonAlive", () => {
 
   it("returns false when lockfile has a live PID but socket file is missing", () => {
     fs.writeFileSync(
-      lockfilePath(testWorkspace),
+      daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: process.pid, startedAt: Date.now() }),
     );
     expect(isDaemonAlive(testWorkspace)).toBe(false);
@@ -93,7 +99,7 @@ describe("isDaemonAlive", () => {
     ["a JSON object missing startedAt", JSON.stringify({ pid: 123 })],
   ])("returns false when lockfile content is %s", (_label, lockfileContent) => {
     const memFs = new InMemoryFileSystem();
-    memFs.writeFile(lockfilePath(testWorkspace), lockfileContent);
+    memFs.writeFile(daemonFiles(testWorkspace).lockfile, lockfileContent);
     expect(isDaemonAlive(testWorkspace, memFs)).toBe(false);
   });
 
@@ -103,9 +109,9 @@ describe("isDaemonAlive", () => {
     // readLockfile's typeof check were skipped — this pins that the
     // shape check itself (not process.kill) rejects it.
     const memFs = new InMemoryFileSystem();
-    memFs.writeFile(socketPath(testWorkspace), "");
+    memFs.writeFile(daemonFiles(testWorkspace).socket, "");
     memFs.writeFile(
-      lockfilePath(testWorkspace),
+      daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: String(process.pid), startedAt: Date.now() }),
     );
     expect(isDaemonAlive(testWorkspace, memFs)).toBe(false);
@@ -113,20 +119,12 @@ describe("isDaemonAlive", () => {
 
   it("returns false when lockfile has a non-existent PID even if a stale socket file exists", () => {
     const memFs = new InMemoryFileSystem();
-    memFs.writeFile(socketPath(testWorkspace), "");
+    memFs.writeFile(daemonFiles(testWorkspace).socket, "");
     memFs.writeFile(
-      lockfilePath(testWorkspace),
+      daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: 999999999, startedAt: Date.now() }),
     );
     expect(isDaemonAlive(testWorkspace, memFs)).toBe(false);
-  });
-});
-
-describe("ensureCacheDir", () => {
-  it("creates the cache directory", () => {
-    const memFs = new InMemoryFileSystem();
-    ensureCacheDir(memFs);
-    expect(memFs.exists(CACHE_DIR)).toBe(true);
   });
 });
 
@@ -142,11 +140,11 @@ describe("removeDaemonFiles", () => {
   });
 
   it("removes socket and lockfile when they exist", () => {
-    fs.writeFileSync(socketPath(testWorkspace), "");
-    fs.writeFileSync(lockfilePath(testWorkspace), "");
+    fs.writeFileSync(daemonFiles(testWorkspace).socket, "");
+    fs.writeFileSync(daemonFiles(testWorkspace).lockfile, "");
     removeDaemonFiles(testWorkspace);
-    expect(fs.existsSync(socketPath(testWorkspace))).toBe(false);
-    expect(fs.existsSync(lockfilePath(testWorkspace))).toBe(false);
+    expect(fs.existsSync(daemonFiles(testWorkspace).socket)).toBe(false);
+    expect(fs.existsSync(daemonFiles(testWorkspace).lockfile)).toBe(false);
   });
 
   it("does not throw when files do not exist", () => {

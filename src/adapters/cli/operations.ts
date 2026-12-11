@@ -2,83 +2,10 @@ import * as path from "node:path";
 import type { Command, CommanderError } from "commander";
 import { z } from "zod";
 import { callDaemon, ensureDaemon } from "../../daemon/ensure-daemon.js";
-import { socketPath } from "../../daemon/paths.js";
-import {
-  DeleteFileArgsSchema,
-  ExtractFunctionArgsSchema,
-  FindImportersArgsSchema,
-  FindReferencesArgsSchema,
-  GetDefinitionArgsSchema,
-  GetTypeErrorsBaseSchema,
-  MoveArgsSchema,
-  MoveDirectoryArgsSchema,
-  MoveSymbolArgsSchema,
-  RenameArgsSchema,
-  ReplaceTextBaseSchema,
-  SearchTextArgsSchema,
-  SetExportArgsSchema,
-} from "../../daemon/schema.js";
+import { OPERATION_SPECS } from "../../daemon/operation-specs.js";
+import { daemonFiles } from "../../daemon/paths.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { classifyDaemonError } from "./classify-error.js";
-
-/**
- * Maps each kebab-case CLI subcommand name to the camelCase daemon method name
- * and lists which JSON keys hold file paths (for relative→absolute resolution).
- */
-const SUBCOMMANDS: Record<
-  string,
-  { method: string; pathParams: string[]; schema: z.ZodType | null }
-> = {
-  rename: { method: "rename", pathParams: ["file"], schema: RenameArgsSchema },
-  "move-file": { method: "moveFile", pathParams: ["oldPath", "newPath"], schema: MoveArgsSchema },
-  "move-directory": {
-    method: "moveDirectory",
-    pathParams: ["oldPath", "newPath"],
-    schema: MoveDirectoryArgsSchema,
-  },
-  "move-symbol": {
-    method: "moveSymbol",
-    pathParams: ["sourceFile", "destFile"],
-    schema: MoveSymbolArgsSchema,
-  },
-  "extract-function": {
-    method: "extractFunction",
-    pathParams: ["file"],
-    schema: ExtractFunctionArgsSchema,
-  },
-  "set-export": {
-    method: "setExport",
-    pathParams: ["file"],
-    schema: SetExportArgsSchema,
-  },
-  "find-importers": {
-    method: "findImporters",
-    pathParams: ["file"],
-    schema: FindImportersArgsSchema,
-  },
-  "find-references": {
-    method: "findReferences",
-    pathParams: ["file"],
-    schema: FindReferencesArgsSchema,
-  },
-  "get-definition": {
-    method: "getDefinition",
-    pathParams: ["file"],
-    schema: GetDefinitionArgsSchema,
-  },
-  "get-type-errors": {
-    method: "getTypeErrors",
-    pathParams: ["file", "tsconfig"],
-    schema: GetTypeErrorsBaseSchema,
-  },
-  "search-text": { method: "searchText", pathParams: [], schema: SearchTextArgsSchema },
-  "delete-file": { method: "deleteFile", pathParams: ["file"], schema: DeleteFileArgsSchema },
-  "replace-text": {
-    method: "replaceText",
-    pathParams: ["edits[].file"],
-    schema: ReplaceTextBaseSchema,
-  },
-};
 
 export function writeJsonError(error: string, message: string): void {
   process.stdout.write(`${JSON.stringify({ status: "error", error, message })}\n`);
@@ -120,16 +47,17 @@ export function registerOperationSubcommands(
   program: Command,
   exitOverride: (err: CommanderError) => never,
 ): void {
-  for (const [subcommand, { method, pathParams, schema }] of Object.entries(SUBCOMMANDS)) {
+  for (const [method, { cliName: subcommand, schema, pathParams: declared }] of Object.entries(
+    OPERATION_SPECS,
+  )) {
+    const pathParams = declared.map(([key]) => key);
     const cmd = program
       .command(`${subcommand} [json]`)
       .description(`Invoke the ${method} operation`)
       .option("--workspace <path>", "Root directory of the project", process.cwd())
       .exitOverride(exitOverride);
 
-    if (schema !== null) {
-      cmd.addHelpText("after", () => renderParamsHelp(schema));
-    }
+    cmd.addHelpText("after", () => renderParamsHelp(schema));
 
     cmd.action(async (jsonArg: string | undefined, opts: { workspace: string }) => {
       const workspace = path.resolve(opts.workspace);
@@ -149,7 +77,7 @@ export function registerOperationSubcommands(
 
       try {
         await ensureDaemon(workspace);
-        const response = await callDaemon(socketPath(workspace), { method, params });
+        const response = await callDaemon(daemonFiles(workspace).socket, { method, params });
         process.stdout.write(`${JSON.stringify(response)}\n`);
 
         if ((response as Record<string, unknown>).status === "error") {

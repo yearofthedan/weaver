@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type DispatchResponse, dispatchRequest, pathParamsFor } from "../../daemon/dispatcher.js";
+import { type DispatchResponse, dispatchRequest } from "../../daemon/dispatcher.js";
+import { OPERATION_SPECS, type OperationSpec } from "../../daemon/operation-specs.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { readScenarioMarkdown } from "./scenario-markdown.js";
 import {
@@ -11,6 +12,9 @@ import {
   type Tree,
 } from "./scenario-oracle.js";
 import { type Scenario, type ScenarioFile, scenario } from "./scenario-schema.js";
+
+/** Widened so a scenario step's method, a plain string, can index it. */
+const SPECS: Readonly<Record<string, OperationSpec | undefined>> = OPERATION_SPECS;
 
 export function caseFiles(dir: string): string[] {
   return fs
@@ -83,7 +87,8 @@ export async function executeScenario(
     // Deep copy before resolving: the helper rewrites the values it resolves, descending into
     // arrays, and `rawParams` belongs to the parsed scenario file shared by the whole suite.
     const params = structuredClone(rawParams);
-    resolveRelativePaths(params, pathParamsFor(method), root);
+    const pathParams = SPECS[method]?.pathParams.map(([key]) => key) ?? [];
+    resolveRelativePaths(params, pathParams, root);
     last = await dispatchRequest({ method, params }, root);
     // A stated response says what to expect, failure included; a sequence has no such claim.
     if (scenario.then.response === undefined) {
