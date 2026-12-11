@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/yearofthedan/weaver/compare/weaver-v0.2.0...weaver-v0.2.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **move-symbol:** drop the destination's import of the symbol it receives ([#264](https://github.com/yearofthedan/weaver/issues/264)) ([aaa5703](https://github.com/yearofthedan/weaver/commit/aaa5703e5c4b63df07e93a61c86742e7a6a43ddf))
+
 ## [0.2.0](https://github.com/yearofthedan/weaver/compare/weaver-v0.1.13...weaver-v0.2.0) (2026-12-06)
 
 
