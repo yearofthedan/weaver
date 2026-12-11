@@ -276,18 +276,3 @@ export const MoveDirectoryArgsSchema = z.object({
     .optional()
     .describe("When false, skip the post-write type check; defaults to on"),
 });
-
-export type MoveDirectoryArgs = z.infer<typeof MoveDirectoryArgsSchema>;
-
-export type DeleteFileArgs = z.infer<typeof DeleteFileArgsSchema>;
-export type GetTypeErrorsArgs = z.infer<typeof GetTypeErrorsArgsSchema>;
-export type RenameArgs = z.infer<typeof RenameArgsSchema>;
-export type MoveArgs = z.infer<typeof MoveArgsSchema>;
-export type MoveSymbolArgs = z.infer<typeof MoveSymbolArgsSchema>;
-export type FindReferencesArgs = z.infer<typeof FindReferencesArgsSchema>;
-export type FindImportersArgs = z.infer<typeof FindImportersArgsSchema>;
-export type GetDefinitionArgs = z.infer<typeof GetDefinitionArgsSchema>;
-export type SearchTextArgs = z.infer<typeof SearchTextArgsSchema>;
-export type ReplaceTextArgs = z.infer<typeof ReplaceTextArgsSchema>;
-export type ExtractFunctionArgs = z.infer<typeof ExtractFunctionArgsSchema>;
-export type SetExportArgs = z.infer<typeof SetExportArgsSchema>;
