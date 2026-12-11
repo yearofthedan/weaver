@@ -10,13 +10,13 @@ import type {
 import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
 import { tsDeleteFile } from "./delete-file/delete-file.js";
 import { tsExtractFunction } from "./extract-function/extract-function.js";
-import { tsMoveDirectory } from "./move-file/move-directory.js";
+import { tsMoveDirectory } from "./move-directory/move-directory.js";
 import { tsMoveFile } from "./move-file/move-file.js";
 import { tsMoveSymbol } from "./move-symbol/move-symbol.js";
 import { ProjectHost } from "./project/project-host.js";
 import { tsRename } from "./rename/rename.js";
 import { tsSetExport } from "./set-export/set-export.js";
-import { tsGetTypeErrors } from "./type-errors/get-type-errors.js";
+import { tsGetTypeErrors } from "./type-errors/type-errors.js";
 
 /**
  * The `Engine` the daemon serves. Queries and cache upkeep go to the `ProjectHost`;

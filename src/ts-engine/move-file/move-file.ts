@@ -1,9 +1,9 @@
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import type { MoveFileActionResult } from "../../operations/engine.js";
+import { tsAfterFileRename } from "../file-rename/after-file-rename.js";
+import { applyRenameEdits } from "../file-rename/apply-rename-edits.js";
+import { getEditsForFileRename } from "../file-rename/edits-for-file-rename.js";
 import type { ProjectHost } from "../project/project-host.js";
-import { tsAfterFileRename } from "./after-file-rename.js";
-import { applyRenameEdits } from "./apply-rename-edits.js";
-import { getEditsForFileRename } from "./edits-for-file-rename.js";
 
 /**
  * Full moveFile workflow for TypeScript/JavaScript files.
