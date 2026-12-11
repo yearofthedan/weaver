@@ -15,7 +15,7 @@ import {
   ReplaceTextBaseSchema,
   SearchTextArgsSchema,
   TextEditSchema,
-} from "./schema.js";
+} from "./operation-specs.js";
 
 describe("schema parameter descriptions", () => {
   describe("RenameArgsSchema", () => {

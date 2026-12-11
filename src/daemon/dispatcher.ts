@@ -21,7 +21,6 @@ import {
 import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
 import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
-import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
 import {
   DeleteFileArgsSchema,
   ExtractFunctionArgsSchema,
@@ -36,7 +35,8 @@ import {
   ReplaceTextArgsSchema,
   SearchTextArgsSchema,
   SetExportArgsSchema,
-} from "./schema.js";
+} from "./operation-specs.js";
+import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
 import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.js";
 
 /**

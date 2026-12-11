@@ -2,7 +2,6 @@ import * as path from "node:path";
 import type { Command, CommanderError } from "commander";
 import { z } from "zod";
 import { callDaemon, ensureDaemon } from "../../daemon/ensure-daemon.js";
-import { socketPath } from "../../daemon/paths.js";
 import {
   DeleteFileArgsSchema,
   ExtractFunctionArgsSchema,
@@ -17,7 +16,8 @@ import {
   ReplaceTextBaseSchema,
   SearchTextArgsSchema,
   SetExportArgsSchema,
-} from "../../daemon/schema.js";
+} from "../../daemon/operation-specs.js";
+import { socketPath } from "../../daemon/paths.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { classifyDaemonError } from "./classify-error.js";
 

@@ -42,7 +42,7 @@ Skipped files are returned to the agent in `result.filesSkipped` so it has visib
 
 ### 3. `newName` identifier validation (schema layer)
 
-`schema.ts` defines `newName` as `/^[a-zA-Z_$][a-zA-Z0-9_$]*$/`. The dispatcher validates every request against these Zod schemas at the socket boundary, so invalid identifiers are rejected before the engine is called.
+`operation-specs.ts` defines `newName` as `/^[a-zA-Z_$][a-zA-Z0-9_$]*$/`. The dispatcher validates every request against these Zod schemas at the socket boundary, so invalid identifiers are rejected before the engine is called.
 
 ### 4. JSON framing integrity (wire protocol)
 
