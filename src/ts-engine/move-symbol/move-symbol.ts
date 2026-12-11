@@ -205,7 +205,7 @@ function removeImportsOfMovedSymbol(
   }
 }
 
-export function resolveDeclarationStatement(srcSF: SourceFile, symbolName: string): Node | null {
+function resolveDeclarationStatement(srcSF: SourceFile, symbolName: string): Node | null {
   const rawDecl = srcSF.getExportedDeclarations().get(symbolName)?.[0];
   if (!rawDecl) return null;
   if (Node.isVariableDeclaration(rawDecl)) {
