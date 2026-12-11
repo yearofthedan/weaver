@@ -3,7 +3,8 @@ import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { readTree } from "../__testHelpers__/scenarios/scenario-runner.js";
-import { dispatchRequest, pathParamsFor } from "./dispatcher.js";
+import { dispatchRequest } from "./dispatcher.js";
+import { OPERATION_SPECS, type OperationSpec } from "./operation-specs.js";
 
 const APP_VUE = "src/App.vue";
 const UTILS_TS = "src/utils.ts";
@@ -48,7 +49,10 @@ const EXTRA_PARAMS: Record<string, Record<string, unknown>> = {
 const DESTINATION_PARAMS = new Set(["newPath", "destFile"]);
 
 function analysableParams(method: string): string[] {
-  return pathParamsFor(method).filter((p) => p !== "tsconfig" && p !== "edits[].file");
+  const specs: Readonly<Record<string, OperationSpec>> = OPERATION_SPECS;
+  return specs[method].pathParams
+    .map(([key]) => key)
+    .filter((p) => p !== "tsconfig" && p !== "edits[].file");
 }
 
 function paramsWithVue(method: string, vueParam: string, dir: string): Record<string, unknown> {

@@ -80,9 +80,9 @@ The engine manages a per-tsconfig cache internally, so in a monorepo each packag
 
 ```
 CLI subcommand
-  → src/adapters/cli/operations.ts: SUBCOMMANDS table → resolve relative paths → callDaemon(method, params)
+  → src/adapters/cli/operations.ts: OPERATION_SPECS entry → resolve relative paths → callDaemon(method, params)
   → daemon.ts: socket → dispatchRequest(method, params, workspace)
-  → dispatcher.ts: OPERATIONS[method]
+  → dispatcher.ts: OPERATIONS[method] (OPERATION_SPECS entry + invoke)
       1. validate params (schema.safeParse)
       2. check every declared path against the workspace boundary
       3. validate each path by its declared role (existence, supported extension, tsconfig file)
@@ -90,7 +90,7 @@ CLI subcommand
       5. return { status: "success" | "warn", ...result }
 ```
 
-Adding a new operation requires one entry in `OPERATIONS` (dispatcher.ts) and one entry in `SUBCOMMANDS` (`src/adapters/cli/operations.ts`); declare each path param in both, with its role in the dispatcher.
+Adding a new operation requires one entry in `OPERATION_SPECS` (`src/daemon/operation-specs.ts`) — CLI name, schema, and each path param with its role — and one `invoke` in `OPERATIONS` (dispatcher.ts). The type checker rejects an `OPERATIONS` table that misses an operation.
 
 ---
 

@@ -1,8 +1,10 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OPERATION_NAMES } from "../../src/daemon/dispatcher.js";
+import { OPERATION_SPECS } from "../../src/daemon/operation-specs.js";
 import { FIXTURES_DIR, operationToSubcommand } from "../harness/fixtures.js";
 import { CASES, isFrontLoadedCase } from "./cases.js";
+
+const OPERATION_NAMES = Object.keys(OPERATION_SPECS);
 
 const commandCases = CASES.filter(isFrontLoadedCase);
 const commandSubcommands = new Set(commandCases.map((c) => c.expect.command));

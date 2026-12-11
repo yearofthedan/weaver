@@ -4,8 +4,8 @@ import type { ToolCall } from "./call-model.js";
 /**
  * Classifies every weaver CLI subcommand as `"mutating"` (writes to the
  * workspace) or `"read-only"` (inspects it). The completeness-guard test in
- * `grade.test.ts` iterates `OPERATION_NAMES` from the dispatcher's operation
- * registry — the single source of truth — so a new operation added without a
+ * `grade.test.ts` iterates the operations in `OPERATION_SPECS` —
+ * the single source of truth — so a new operation added without a
  * classification here fails loud instead of silently falling through the
  * agentic grader.
  */
