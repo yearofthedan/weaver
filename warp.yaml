@@ -67,21 +67,21 @@ root:
           dependencies: [domain, ports, utils, project, 'npm:ts-morph', 'node:path']
           exposes: all
           test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
-        file-rename:
-          description: Computing, applying and following up the import edits a file rename needs; shared by move-file and move-directory
-          dir: file-rename
-          dependencies: [domain, operations, utils, project, imports]
-          exposes: all
+        relocate:
+          description: Moves a file or directory on disk and repoints its imports
+          dir: relocate
+          dependencies: [domain, operations, utils, project, imports, 'node:path']
+          entry: relocate.ts
           test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
         move-file:
           dir: move-file
           archetype: capability
-          dependencies: [base, operations, file-rename]
+          dependencies: [base, operations, relocate]
           test: { dependencies: [testing, ports, type-errors] }
         move-directory:
           dir: move-directory
           archetype: capability
-          dependencies: [base, operations, ports, utils, file-rename, 'node:path']
+          dependencies: [base, ports, utils, relocate, 'node:path']
           test: { dependencies: [testing, ports, type-errors] }
         delete-file:
           dir: delete-file

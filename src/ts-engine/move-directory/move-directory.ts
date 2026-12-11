@@ -1,21 +1,14 @@
 import * as path from "node:path";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { FileTextEdit } from "../../operations/engine.js";
 import type { FileSystem } from "../../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../../utils/extensions.js";
 import { walkRecursive } from "../../utils/file-walk.js";
-import { tsAfterFileRename } from "../file-rename/after-file-rename.js";
-import { applyRenameEdits, mergeFileEdits } from "../file-rename/apply-rename-edits.js";
-import { getEditsForFileRename } from "../file-rename/edits-for-file-rename.js";
 import type { ProjectHost } from "../project/project-host.js";
+import { relocate } from "../relocate/relocate.js";
 
 /**
- * Full moveDirectory workflow for TypeScript/JavaScript projects.
- *
- * Computes import edits for all source files before any physical move,
- * applies external edits, atomically renames the directory on disk, updates
- * the project graph for each moved source file, and records all moved files
- * (source and non-source) in scope.
+ * Moves a directory and repoints the imports of the source files in it, then
+ * records every file now under `newPath`, source or not, as modified.
  *
  * Precondition: `oldPath` must exist and be a valid directory.
  */
@@ -36,30 +29,11 @@ export async function tsMoveDirectory(
     }
   }
 
-  const mappings = sourceFiles.map((oldFilePath) => ({
-    oldFilePath,
-    newFilePath: path.join(absNew, path.relative(absOld, oldFilePath)),
+  const files = sourceFiles.map((oldFilePath) => ({
+    oldPath: oldFilePath,
+    newPath: path.join(absNew, path.relative(absOld, oldFilePath)),
   }));
-
-  const allEdits: FileTextEdit[][] = [];
-  for (const { oldFilePath, newFilePath } of mappings) {
-    allEdits.push(await getEditsForFileRename(engine, oldFilePath, newFilePath));
-  }
-
-  // Filter out edits targeting files inside the moved directory — the language
-  // service doesn't know about the batch move and would corrupt intra-directory
-  // specifiers that are still valid after the move.
-  const externalEdits = mergeFileEdits(allEdits).filter(
-    (e) => !e.fileName.startsWith(absOld + path.sep) && e.fileName !== absOld,
-  );
-  applyRenameEdits(engine, externalEdits, scope);
-
-  scope.fs.mkdir(path.dirname(absNew), { recursive: true });
-  scope.fs.rename(absOld, absNew);
-
-  for (const { oldFilePath, newFilePath } of mappings) {
-    await tsAfterFileRename(engine, oldFilePath, newFilePath, scope);
-  }
+  await relocate(engine, absOld, absNew, files, scope);
 
   // Enumerate all files now at absNew (source + non-source, skipping SKIP_DIRS)
   const filesMoved: string[] = [];
