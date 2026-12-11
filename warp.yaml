@@ -1,6 +1,10 @@
 tsconfig: [tsconfig.json, tsconfig.test.json]
 plugins:
   local: ./warp/single-export.ts
+rulesets:
+  toolkit:
+    extends: [warp:toolkit]
+    rules: { local/single-value-export: off }
 root:
   modules:
     domain:
@@ -21,7 +25,7 @@ root:
       dir: src/utils
       exposes: [helpers, project]
       modules:
-        helpers: { files: '*.ts', dependencies: [domain, ports, 'node:child_process', 'node:path'], exposes: all }
+        helpers: { files: '*.ts', dependencies: [domain, ports, 'node:child_process', 'node:path'], exposes: all, ruleset: [toolkit] }
         project: { files: ts-project.ts, dependencies: ['node:fs', 'node:path'], exposes: all }
       test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, domain, ports] } } }
     operations:
@@ -130,7 +134,7 @@ root:
       dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
       test: { modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [testing] } } }
   test:
-    ruleset: [warp:test]
+    ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
     modules:
       shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
