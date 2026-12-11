@@ -11,7 +11,6 @@ import {
 } from "../../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
-import { getEditsForFileRename } from "../file-rename/edits-for-file-rename.js";
 import { ProjectHost } from "../project/project-host.js";
 import { tsGetTypeErrors } from "../type-errors/type-errors.js";
 import { tsMoveFile } from "./move-file.js";
@@ -75,7 +74,7 @@ describe("tsMoveFile - ProjectHost integration", () => {
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       const engine = new ProjectHost();
-      await getEditsForFileRename(engine, `${dir}/src/utils.ts`, `${dir}/src/utils2.ts`);
+      engine.getProjectForFile(`${dir}/src/utils.ts`);
 
       const newHelper = path.join(dir, "src", "newHelper.ts");
       fs.writeFileSync(newHelper, 'import { greetUser } from "./utils";\nexport { greetUser };\n');
@@ -133,13 +132,10 @@ describe("tsMoveFile - ProjectHost integration", () => {
       fs.writeFileSync(consumerPath, 'import { help } from "./helper";\nconsole.log(help());\n');
 
       const engine = new ProjectHost();
-      await getEditsForFileRename(engine, helperOldPath, helperNewPath);
-
-      fs.mkdirSync(path.join(dir, "lib"), { recursive: true });
-      fs.renameSync(helperOldPath, helperNewPath);
+      await tsMoveFile(engine, helperOldPath, helperNewPath, makeScope(dir));
 
       await expect(
-        getEditsForFileRename(engine, consumerPath, path.join(dir, "lib", "consumer.ts")),
+        tsMoveFile(engine, consumerPath, path.join(dir, "lib", "consumer.ts"), makeScope(dir)),
       ).resolves.not.toThrow();
     });
   });
