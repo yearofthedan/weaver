@@ -62,7 +62,7 @@ root:
           exposes: all
           test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
         relocate:
-          description: Moving files or a directory on disk with every import repointed; shared by move-file and move-directory
+          description: Moves a file or directory on disk and repoints its imports
           dir: relocate
           dependencies: [domain, operations, utils, project, imports, 'node:path']
           entry: relocate.ts

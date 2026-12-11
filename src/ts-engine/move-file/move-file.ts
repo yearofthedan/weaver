@@ -4,7 +4,7 @@ import type { ProjectHost } from "../project/project-host.js";
 import { relocate } from "../relocate/relocate.js";
 
 /**
- * Full moveFile workflow for TypeScript/JavaScript files.
+ * Moves one file and repoints its importers and its own imports.
  *
  * Precondition: `oldPath` must exist.
  */

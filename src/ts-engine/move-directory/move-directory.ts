@@ -7,11 +7,8 @@ import type { ProjectHost } from "../project/project-host.js";
 import { relocate } from "../relocate/relocate.js";
 
 /**
- * Full moveDirectory workflow for TypeScript/JavaScript projects.
- *
- * Loads the directory's source files into the project, relocates them as one
- * move, and records every file now under `newPath` (source and non-source)
- * in scope.
+ * Moves a directory and repoints the imports of the source files in it, then
+ * records every file now under `newPath`, source or not, as modified.
  *
  * Precondition: `oldPath` must exist and be a valid directory.
  */
