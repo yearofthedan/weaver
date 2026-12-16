@@ -3,7 +3,7 @@
 Edit text across workspace files. Two modes:
 
 - **Pattern mode** — regex replace-all across the workspace, best-effort per file.
-- **Surgical mode** — exact position-verified edits fed from [`search-text`](./search-text.md), atomic.
+- **Surgical mode** — exact position-verified edits fed from [`search-text`](./search-text.md). Every edit is validated before any file is written.
 
 Works on arbitrary text — not just identifiers. For symbol-level renames use [`rename`](./rename.md) (compiler-aware, scope-safe).
 
@@ -47,7 +47,7 @@ Exactly one mode must be provided — `pattern` + `replacement` *or* `edits`, no
 | `edits` | object[] | yes | Each edit: `file`, 1-based `line`, `col`, `oldText`, `newText`. `file` is absolute or relative to the workspace root. |
 | `checkTypeErrors` | boolean | no | Default `true`. |
 
-`oldText` is verified at `(line, col)` before the write. Mismatch → fail atomically.
+`oldText` is verified at `(line, col)` before any write. A mismatch fails the request and no file is modified.
 
 ## Output
 
@@ -84,7 +84,7 @@ weaver replace-text '{"edits":[{"file":"/repo/src/api.ts","line":42,"col":1,"old
 
 - Pattern mode replaces all matches with no per-file or per-match confirmation. Use `search-text` first to preview.
 - Pattern mode silently skips files outside the workspace boundary or flagged sensitive.
-- Surgical mode validates every edit up front — any failure means no file is modified.
+- Surgical mode validates every edit up front — any validation failure means no file is modified. A write error partway through the writes (for example a read-only file) leaves the files already written as they are and returns `INTERNAL_ERROR`.
 - `edits` combined with `glob`/`excludeGlob` is rejected with `VALIDATION_ERROR` — surgical edits already name their target files, so there is nothing for a glob to filter.
 - Surgical edits within the same file must not overlap.
 - Post-write type checking covers `.ts`/`.tsx`/`.mts`/`.cts` — other types in `filesModified` are silently skipped for type checking.
