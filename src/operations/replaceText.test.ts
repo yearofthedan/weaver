@@ -155,6 +155,16 @@ describe("replaceText operation", () => {
         }),
       ).rejects.toMatchObject({ code: "WORKSPACE_VIOLATION" });
     });
+
+    test("rejects an outside path before reading it, even when oldText would not match", async ({
+      dir,
+    }) => {
+      await expect(
+        replaceText(makeScope(dir), {
+          edits: [{ file: "/etc/passwd", line: 1, col: 1, oldText: "no-such-text", newText: "x" }],
+        }),
+      ).rejects.toMatchObject({ code: "WORKSPACE_VIOLATION" });
+    });
   });
 
   // ─── Surgical mode ──────────────────────────────────────────────────────
