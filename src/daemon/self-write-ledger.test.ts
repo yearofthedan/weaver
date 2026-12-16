@@ -37,6 +37,24 @@ describe("self-write ledger", () => {
       expect(ledger.shouldSuppress(path)).toBe(false);
     });
 
+    it("does not suppress an external edit that leaves the mtime unchanged", () => {
+      class SameTickFileSystem extends InMemoryFileSystem {
+        override stat(path: string) {
+          return { ...super.stat(path), mtimeMs: 1 };
+        }
+      }
+      const fs = new SameTickFileSystem();
+      const path = "/workspace/same-tick.ts";
+      fs.writeFile(path, "written by the daemon");
+
+      const ledger = createSelfWriteLedger(fs);
+      ledger.recordWrite(path);
+
+      fs.writeFile(path, "edited externally");
+
+      expect(ledger.shouldSuppress(path)).toBe(false);
+    });
+
     it("consumes the entry once matched, so a second check on the same untouched file no longer suppresses", () => {
       const fs = new InMemoryFileSystem();
       const path = "/workspace/c.ts";

@@ -150,13 +150,13 @@ export function conformanceSuite(
         expect(mtimeMs).toBeGreaterThan(0);
       });
 
-      it("reports a strictly greater mtimeMs after rewriting the same path", () => {
+      it("never reports an earlier mtimeMs after rewriting the same path", () => {
         const p = `${root}/stat-mtime-rewrite.txt`;
         vfs.writeFile(p, "first");
         const before = vfs.stat(p).mtimeMs;
         vfs.writeFile(p, "second");
         const after = vfs.stat(p).mtimeMs;
-        expect(after).toBeGreaterThan(before);
+        expect(after).toBeGreaterThanOrEqual(before);
       });
 
       it("throws when statting a path that does not exist", () => {
