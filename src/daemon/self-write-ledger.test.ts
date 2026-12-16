@@ -13,7 +13,7 @@ describe("self-write ledger", () => {
   });
 
   describe("recording a write", () => {
-    it("suppresses an event for a path whose mtime still matches the recorded stamp", () => {
+    it("suppresses an event for a path whose content still matches what was recorded", () => {
       const fs = new InMemoryFileSystem();
       const path = "/workspace/a.ts";
       fs.writeFile(path, "content");

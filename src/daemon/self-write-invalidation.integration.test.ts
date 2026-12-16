@@ -152,9 +152,6 @@ describe("daemon self-write invalidation", () => {
     await handle.ready;
 
     getSharedFileSystem().writeFile(file, "written by the daemon\n");
-    // A real external edit landing before the watcher's debounced event fires
-    // for the daemon's write — the file's mtime moves past the ledger's
-    // recorded stamp, so the eventual event must not be swallowed.
     await wait(20);
     nodeFs.writeFileSync(file, "then overwritten by an editor\n");
     await wait(DEBOUNCE_MARGIN_MS);
