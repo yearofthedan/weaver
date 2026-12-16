@@ -114,9 +114,7 @@ function applyPatternReplace(
 
 // ─── Surgical mode ────────────────────────────────────────────────────────────
 
-function applySurgicalEdits(scope: WorkspaceScope, edits: TextEdit[]): ReplaceTextResult {
-  // Resolve each edit's path against the scope, validate it, and group by the resolved file.
-  // Every path and sensitive-file check for the whole list completes before the first write.
+function groupEditsByFile(scope: WorkspaceScope, edits: TextEdit[]): Map<string, TextEdit[]> {
   const byFile = new Map<string, TextEdit[]>();
 
   for (const edit of edits) {
@@ -140,41 +138,48 @@ function applySurgicalEdits(scope: WorkspaceScope, edits: TextEdit[]): ReplaceTe
     }
   }
 
-  let replacementCount = 0;
+  return byFile;
+}
 
-  for (const [filePath, fileEdits] of byFile) {
-    let content = scope.fs.readFile(filePath);
-    const lines = content.split("\n");
+function applyEditsLastToFirst(filePath: string, original: string, fileEdits: TextEdit[]): string {
+  const lines = original.split("\n");
+  const sorted = [...fileEdits].sort((a, b) => {
+    if (b.line !== a.line) return b.line - a.line;
+    return b.col - a.col;
+  });
 
-    // Sort edits by position descending (last → first) so earlier offsets
-    // stay valid as we apply each change.
-    const sorted = [...fileEdits].sort((a, b) => {
-      if (b.line !== a.line) return b.line - a.line;
-      return b.col - a.col;
-    });
-
-    for (const edit of sorted) {
-      // Convert 1-based (line, col) to 0-based offset into `content`
-      const lineIdx = edit.line - 1;
-      if (lineIdx < 0 || lineIdx >= lines.length) {
-        throw new EngineError(`Line ${edit.line} is out of range in ${filePath}`, "TEXT_MISMATCH");
-      }
-      const offset =
-        lines.slice(0, lineIdx).reduce((sum, l) => sum + l.length + 1, 0) + (edit.col - 1);
-      const actual = content.slice(offset, offset + edit.oldText.length);
-      if (actual !== edit.oldText) {
-        throw new EngineError(
-          `Text mismatch at ${filePath}:${edit.line}:${edit.col} — expected "${edit.oldText}", found "${actual}"`,
-          "TEXT_MISMATCH",
-        );
-      }
-      content =
-        content.slice(0, offset) + edit.newText + content.slice(offset + edit.oldText.length);
-      replacementCount++;
+  let content = original;
+  for (const edit of sorted) {
+    const lineIdx = edit.line - 1;
+    if (lineIdx < 0 || lineIdx >= lines.length) {
+      throw new EngineError(`Line ${edit.line} is out of range in ${filePath}`, "TEXT_MISMATCH");
     }
+    const offset =
+      lines.slice(0, lineIdx).reduce((sum, l) => sum + l.length + 1, 0) + (edit.col - 1);
+    const actual = content.slice(offset, offset + edit.oldText.length);
+    if (actual !== edit.oldText) {
+      throw new EngineError(
+        `Text mismatch at ${filePath}:${edit.line}:${edit.col} — expected "${edit.oldText}", found "${actual}"`,
+        "TEXT_MISMATCH",
+      );
+    }
+    content = content.slice(0, offset) + edit.newText + content.slice(offset + edit.oldText.length);
+  }
+  return content;
+}
 
+function applySurgicalEdits(scope: WorkspaceScope, edits: TextEdit[]): ReplaceTextResult {
+  const byFile = groupEditsByFile(scope, edits);
+
+  const writes: [string, string][] = [];
+  for (const [filePath, fileEdits] of byFile) {
+    const updated = applyEditsLastToFirst(filePath, scope.fs.readFile(filePath), fileEdits);
+    writes.push([filePath, updated]);
+  }
+
+  for (const [filePath, content] of writes) {
     scope.writeFile(filePath, content);
   }
 
-  return { filesModified: scope.modified, replacementCount };
+  return { filesModified: scope.modified, replacementCount: edits.length };
 }
