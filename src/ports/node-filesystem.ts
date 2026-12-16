@@ -42,7 +42,7 @@ export class NodeFileSystem implements FileSystem {
     return nodePath.resolve(...segments);
   }
 
-  stat(path: string): { isDirectory(): boolean; mtimeMs: number } {
+  stat(path: string): { isDirectory(): boolean } {
     return nodeFs.statSync(path);
   }
 

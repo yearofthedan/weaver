@@ -142,23 +142,6 @@ export function conformanceSuite(
         expect(vfs.stat(p).isDirectory()).toBe(false);
       });
 
-      it("reports a finite positive mtimeMs for a freshly written path", () => {
-        const p = `${root}/stat-mtime.txt`;
-        vfs.writeFile(p, "content");
-        const { mtimeMs } = vfs.stat(p);
-        expect(Number.isFinite(mtimeMs)).toBe(true);
-        expect(mtimeMs).toBeGreaterThan(0);
-      });
-
-      it("never reports an earlier mtimeMs after rewriting the same path", () => {
-        const p = `${root}/stat-mtime-rewrite.txt`;
-        vfs.writeFile(p, "first");
-        const before = vfs.stat(p).mtimeMs;
-        vfs.writeFile(p, "second");
-        const after = vfs.stat(p).mtimeMs;
-        expect(after).toBeGreaterThanOrEqual(before);
-      });
-
       it("throws when statting a path that does not exist", () => {
         expect(() => vfs.stat(`${root}/stat-missing.txt`)).toThrow();
       });

@@ -35,14 +35,14 @@ describe("InMemoryFileSystem", () => {
       expect(vfs.stat("/project/dist/").isDirectory()).toBe(true);
     });
 
-    it("does not report a stale mtimeMs for a path removed by rename", () => {
+    it("no longer stats a path removed by rename", () => {
       const vfs = new InMemoryFileSystem();
       vfs.writeFile("/project/stale-src.txt", "content");
       vfs.rename("/project/stale-src.txt", "/project/stale-dst.txt");
       expect(() => vfs.stat("/project/stale-src.txt")).toThrow();
     });
 
-    it("does not report a stale mtimeMs for a path removed by unlink", () => {
+    it("no longer stats a path removed by unlink", () => {
       const vfs = new InMemoryFileSystem();
       vfs.writeFile("/project/stale-unlink.txt", "content");
       vfs.unlink("/project/stale-unlink.txt");
@@ -55,12 +55,6 @@ describe("InMemoryFileSystem", () => {
       const vfs = new InMemoryFileSystem();
       vfs.mkdir("/project/logs");
       expect(vfs.exists("/project/logs")).toBe(true);
-    });
-
-    it("stamps the created directory with a positive mtimeMs, queryable without a trailing slash", () => {
-      const vfs = new InMemoryFileSystem();
-      vfs.mkdir("/project/logs");
-      expect(vfs.stat("/project/logs").mtimeMs).toBeGreaterThan(0);
     });
   });
 
@@ -87,14 +81,6 @@ describe("InMemoryFileSystem", () => {
       expect(() => vfs.rename("/no/such/file.ts", "/dst.ts")).toThrow();
     });
 
-    it("stamps the destination with a fresh mtimeMs greater than the source's original stamp", () => {
-      const vfs = new InMemoryFileSystem();
-      vfs.writeFile("/project/src.ts", "content");
-      const before = vfs.stat("/project/src.ts").mtimeMs;
-      vfs.rename("/project/src.ts", "/project/dst.ts");
-      expect(vfs.stat("/project/dst.ts").mtimeMs).toBeGreaterThan(before);
-    });
-
     it("moves only the renamed directory's own subtree, leaving a sibling alone", () => {
       const vfs = new InMemoryFileSystem();
       vfs.writeFile("/project/utils/a.ts", "a");
@@ -107,16 +93,6 @@ describe("InMemoryFileSystem", () => {
       expect(vfs.exists("/project/lib/b.ts")).toBe(false);
     });
 
-    it("stamps each file carried along by a directory rename", () => {
-      const vfs = new InMemoryFileSystem();
-      vfs.writeFile("/project/utils/a.ts", "a");
-      const before = vfs.stat("/project/utils/a.ts").mtimeMs;
-
-      vfs.rename("/project/utils", "/project/lib");
-
-      expect(vfs.stat("/project/lib/a.ts").mtimeMs).toBeGreaterThan(before);
-    });
-
     it("renames a directory that has no children, which exists only as its own marker", () => {
       const vfs = new InMemoryFileSystem();
       vfs.mkdir("/project/empty");
@@ -125,7 +101,6 @@ describe("InMemoryFileSystem", () => {
 
       expect(vfs.exists("/project/moved")).toBe(true);
       expect(vfs.stat("/project/moved").isDirectory()).toBe(true);
-      expect(vfs.stat("/project/moved").mtimeMs).toBeGreaterThan(0);
     });
   });
 });

@@ -63,7 +63,7 @@ export class RecordingFileSystem implements FileSystem {
     return this.inner.resolve(...segments);
   }
 
-  stat(path: string): { isDirectory(): boolean; mtimeMs: number } {
+  stat(path: string): { isDirectory(): boolean } {
     return this.inner.stat(path);
   }
 
