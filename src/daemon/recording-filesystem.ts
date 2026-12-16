@@ -1,5 +1,6 @@
 import * as nodePath from "node:path";
 import type { DirEntry, FileSystem } from "../ports/filesystem.js";
+import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkRecursive } from "../utils/file-walk.js";
 import type { SelfWriteLedger } from "./self-write-ledger.js";
 
@@ -83,8 +84,10 @@ export class RecordingFileSystem implements FileSystem {
     for (const newFile of walkRecursive(newPath, this.inner)) {
       const relative = nodePath.relative(newPath, newFile);
       const oldFile = nodePath.join(oldPath, relative);
-      this.ledger.recordRemoval(oldFile);
-      this.ledger.recordWrite(newFile);
+      if (TS_EXTENSIONS.has(nodePath.extname(newFile))) {
+        this.ledger.recordRemoval(oldFile);
+        this.ledger.recordWrite(newFile);
+      }
       this.onMutated(oldFile);
       this.onMutated(newFile);
     }

@@ -128,6 +128,18 @@ describe("RecordingFileSystem", () => {
       expect(ledger.shouldSuppress("/workspace/newdir")).toBe(false);
     });
 
+    it("records only the files the watcher observes, leaving other files in the moved subtree unrecorded", () => {
+      const { innerFs, ledger, recordingFs } = setup();
+      innerFs.writeFile("/workspace/olddir/top.ts", "top");
+      innerFs.writeFile("/workspace/olddir/notes.md", "notes");
+
+      recordingFs.rename("/workspace/olddir", "/workspace/newdir");
+
+      expect(ledger.shouldSuppress("/workspace/newdir/top.ts")).toBe(true);
+      expect(ledger.shouldSuppress("/workspace/newdir/notes.md")).toBe(false);
+      expect(ledger.shouldSuppress("/workspace/olddir/notes.md")).toBe(false);
+    });
+
     it("does not suppress a file outside the moved subtree", () => {
       const { innerFs, ledger, recordingFs } = setup();
       innerFs.writeFile("/workspace/olddir/top.ts", "top");
