@@ -16,7 +16,7 @@
     {
       "matchDepNames": ["node"],
       "groupName": "node.js",
-      "description": "Group node version bumps (dockerfile / devcontainer)"
+      "description": "Group node version bumps (devcontainer)"
     },
     {
       "matchDepNames": ["typescript"],
@@ -29,5 +29,5 @@
       "description": "Vitest 5 matches testNamePattern against the suite chain joined with ' > ', while @stryker-mutator/vitest-runner 10.0.0 builds its filter from space-joined names. No mutant then selects a test to run, so every covered mutant is reported Survived. Unpin when stryker-mutator/stryker-js#6214 ships (issue #6210)."
     }
   ],
-  "enabledManagers": ["npm", "dockerfile", "devcontainer"]
+  "enabledManagers": ["npm", "devcontainer"]
 }
