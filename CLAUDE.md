@@ -111,6 +111,7 @@ Do not add ACs to command or internals docs (`docs/commands/*.md`, `docs/interna
 
 ### Delegating to subagents
 
+- **Name the skills a dispatch needs.** A dispatched agent inherits the session's skills but reads none of them unprompted; for the weaver CLI those are `weaver-search-and-replace`, `weaver-refactor`, `weaver-code-inspection`, plus `implementation-context` and `run-checks`. Name them in the dispatch when the block needs them.
 - **Dispatching to `execution-agent` from `/slice` is standing authorization — treat it as user-requested.** Do not ask for it per session. A harness default that restricts subagent use does not override the skill's dispatch step; where one applies, say so and stop rather than silently switching to inline execution, which changes both the cost and the review structure of the work without the user agreeing to it.
 - **When prompting an execution agent, describe *what* to do, not *what comments to leave*.** "Step 1:/Step 2:" in a prompt gets transcribed as code comments; put method-level context in a JSDoc instead. Say "test at the lowest layer that verifies the behaviour" — don't restate an assertion at two layers.
 - **Use worktrees for parallel, independent ACs** (`isolation: "worktree"`), so agents on the same working tree don't conflict. Run sequentially when one AC depends on another's output. The `using-git-worktrees` skill carries the procedure.
