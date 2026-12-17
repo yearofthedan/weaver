@@ -1,0 +1,9 @@
+#!/bin/sh
+# help: Run warp with the arguments given, e.g. `./do warp diff origin/main --fail`.
+
+set -eu
+
+cd "$(dirname "$0")/.."
+PATH="$PWD/node_modules/.bin:$PATH"
+export PATH
+exec warp "$@"
