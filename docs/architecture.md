@@ -119,6 +119,7 @@ Input validation is at the dispatcher layer; output filtering is at the operatio
 - `contains(path)` — delegates to `isWithinWorkspace` (preserves symlink-resolution security)
 - `writeFile(path, content)` — writes via `FileSystem`, records as modified, throws `WORKSPACE_VIOLATION` if outside workspace
 - `recordModified(path)` / `recordSkipped(path)` — modification tracking
+- `recordRename(from, to)` — retracts `from` and records `to`
 - `modified` / `skipped` getters — return tracked paths
 
 The dispatcher constructs a `WorkspaceScope` from the workspace string and a `NodeFileSystem` instance, then passes it to the operation. All mutating operations use `WorkspaceScope`.

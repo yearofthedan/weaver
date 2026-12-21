@@ -14,13 +14,14 @@ tool call
   │   │     language service computes per-file text spans for all import path rewrites
   │   ├─ boundary-check each rewrite target → write passing files; add others to filesSkipped
   │   ├─ renameSync(oldPath → newPath) — physical file move on disk
-  │   └─ afterFileRename() — compiler hook
+  │   ├─ afterFileRename() — compiler hook
   │         TsMorphEngine: incremental project graph update (remove old path, add new)
   │         rewriteMovedFileOwnImports() adjusts relative specifiers
   │           inside the moved file when directory depth changes
   │         rewriteImportersOfMovedFile() fallback walk rewrites
   │           specifiers in TS/JS files the language service missed
   │           (out-of-project files, stale cache, .js extension imports)
+  │   └─ scope.recordRename(oldPath, newPath) — the moved file's own-import write is re-recorded at its destination
   ▼ dispatcher appends type errors for filesModified (unless checkTypeErrors: false)
   ▼ result { status, filesModified, filesSkipped, typeErrors }
 ```
