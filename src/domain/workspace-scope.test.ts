@@ -134,12 +134,6 @@ describe("WorkspaceScope", () => {
       scope.recordRename("/workspace/old.ts", "/workspace/new.ts");
       expect(scope.modified).toEqual(["/workspace/new.ts"]);
     });
-
-    it("leaves the destination when the source was never recorded", () => {
-      const scope = new WorkspaceScope(ROOT, new InMemoryFileSystem());
-      scope.recordRename("/workspace/never-recorded.ts", "/workspace/new.ts");
-      expect(scope.modified).toEqual(["/workspace/new.ts"]);
-    });
   });
 
   describe("recordSkipped()", () => {

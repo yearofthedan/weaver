@@ -47,7 +47,7 @@ describe("moveFile action", () => {
         moveFile: vi.fn().mockImplementation((_old, _new, scope) => {
           scope.recordModified(inFile);
           scope.recordModified(_new);
-          return Promise.resolve({ oldPath: _old, newPath: _new });
+          return Promise.resolve();
         }),
       });
 
@@ -68,7 +68,7 @@ describe("moveFile action", () => {
       const compiler = makeMockCompiler({
         moveFile: vi.fn().mockImplementation((_old, _new, scope) => {
           scope.recordSkipped(outFile);
-          return Promise.resolve({ oldPath: _old, newPath: _new });
+          return Promise.resolve();
         }),
       });
 

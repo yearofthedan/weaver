@@ -16,7 +16,7 @@ export function makeMockCompiler(overrides: Partial<Engine> = {}): Engine {
       newName: "",
       locationCount: 0,
     }),
-    moveFile: vi.fn().mockResolvedValue({ oldPath: "", newPath: "" }),
+    moveFile: vi.fn().mockResolvedValue(undefined),
     moveSymbol: vi.fn().mockResolvedValue(undefined),
     setExport: vi.fn().mockResolvedValue({
       filesModified: [],

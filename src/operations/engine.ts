@@ -65,7 +65,7 @@ export interface Engine {
   /**
    * Full moveFile workflow: compute import edits, apply them, physically move
    * the file, run post-rename scans (own imports + importers), and record the
-   * new path as modified.
+   * moved file at its destination.
    *
    * Precondition: `oldPath` must exist.
    */
