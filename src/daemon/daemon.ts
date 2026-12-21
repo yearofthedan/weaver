@@ -263,8 +263,10 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     now: Date.now,
     evict: evictAllDiagnosticParses,
   });
-  const enqueue = createRequestQueue((socket: net.Socket, line: string) =>
-    handleSocketRequest(socket, line, absWorkspace, logger, idleTimer.reset),
+  const enqueue = createRequestQueue(
+    (socket: net.Socket, line: string) =>
+      handleSocketRequest(socket, line, absWorkspace, logger, idleTimer.reset),
+    (err) => logSocketError(logger, err),
   );
 
   await runLifecycle({

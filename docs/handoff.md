@@ -82,7 +82,8 @@ src/
     *.test.ts              ← colocated unit tests
   daemon/
     operation-specs.ts           ← OPERATION_SPECS: each operation's CLI name, Zod schema and path params, read by the dispatcher and the CLI
-    daemon.ts                    ← thin runDaemon adapter (wires real process/net/fs, delegates to runLifecycle); promise-chain mutex; isDaemonAlive/removeDaemonFiles/stopDaemon/runStop; --verbose per-request logging. The socket handler serialises whatever dispatchRequest returns and owns only PARSE_ERROR
+    daemon.ts                    ← thin runDaemon adapter (wires real process/net/fs, delegates to runLifecycle); isDaemonAlive/removeDaemonFiles/stopDaemon/runStop; --verbose per-request logging. The socket handler serialises whatever dispatchRequest returns and owns only PARSE_ERROR
+    request-queue.ts             ← createRequestQueue: promise-chain mutex serialising requests, catching a failed one so the next still runs
     lifecycle.ts                 ← runLifecycle: ordered startup behind FileSystem port + DaemonHost (onSignal/exit) seam — signal handlers installed before the daemon is discoverable; shutdown safe at any stage
     ensure-daemon.ts             ← ensureDaemon (build check + auto-spawn); callDaemon (socket client); spawnDaemon; forwards --verbose
     build-id.ts                  ← CLI_ENTRY + readBuildId (mtime of the built entry) + isSameBuild; daemons are reused only when running the build on disk
@@ -176,8 +177,6 @@ Tiering asks one question: **what does this change make possible, or prevent?** 
 Something else is waiting on it, or a user is hitting the failure now.
 
 These came from using weaver on real work, where a gap costs a user something.
-
-- **One throw in `handleSocketRequest` permanently wedges the daemon** `[needs design]` — requests are serialised with `queue = queue.then(() => handleSocketRequest(…))`. A rejection leaves `queue` permanently rejected, so every later `.then()` short-circuits and no further request on any connection is answered; Node's default `--unhandled-rejections=throw` then takes the process down. [The dispatch-response spec](specs/archive/20260823-total-dispatch-response.md) removes the reachable path through response serialisation, leaving `logger.log` and `socket.write` as the remaining throw sources. Design: whether the chain gets a `.catch()` that resets it, whether the mutex should be a structure that cannot be poisoned, and how either is tested without asserting on unreachable code.
 
 - **`move-file` refuses a destination inside the workspace when the workspace path goes through a symlink** `[needs investigation]` — **Observed 2026-12-17:** in a project under `/tmp/…` (on macOS `/tmp` links to `/private/tmp`), `move-file '{"oldPath":"/tmp/p/src/c.ts","newPath":"/tmp/p/src/lib/c.ts"}' --workspace /tmp/p` returns `WORKSPACE_VIOLATION: newPath is outside the workspace`, though both paths are inside it. The same call with `/private/tmp/…` paths succeeds. Likely mechanism, not yet confirmed: the workspace (and an existing `oldPath`) are resolved to real paths, but a `newPath` that doesn't exist yet can't be `realpath`ed and is compared as given. Any path that reaches the workspace through a link would hit this, so `move-directory` probably does too. The omp `weaver-rewrite` extension works around it by resolving paths through their nearest existing parent before calling weaver.
 

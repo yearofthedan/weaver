@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createRequestQueue } from "./request-queue.js";
 
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -8,7 +8,7 @@ describe("createRequestQueue", () => {
     const order: number[] = [];
     const enqueue = createRequestQueue((n: number) => {
       order.push(n);
-    });
+    }, vi.fn());
 
     enqueue(1);
     enqueue(2);
@@ -30,7 +30,7 @@ describe("createRequestQueue", () => {
       started.push(n);
       if (n === 1) await gate;
       finished.push(n);
-    });
+    }, vi.fn());
 
     enqueue(1);
     enqueue(2);
@@ -44,5 +44,25 @@ describe("createRequestQueue", () => {
 
     expect(started).toEqual([1, 2]);
     expect(finished).toEqual([1, 2]);
+  });
+
+  it("reports a failed request and keeps serving the next one", async () => {
+    const failure = new Error("handler boom");
+    const report = vi.fn();
+    const ran: number[] = [];
+
+    const enqueue = createRequestQueue((n: number) => {
+      ran.push(n);
+      if (n === 1) return Promise.reject(failure);
+      return Promise.resolve();
+    }, report);
+
+    enqueue(1);
+    enqueue(2);
+    await flush();
+
+    expect(ran).toEqual([1, 2]);
+    expect(report).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledWith(failure);
   });
 });
