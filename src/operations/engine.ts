@@ -69,7 +69,7 @@ export interface Engine {
    *
    * Precondition: `oldPath` must exist.
    */
-  moveFile(oldPath: string, newPath: string, scope: WorkspaceScope): Promise<MoveFileActionResult>;
+  moveFile(oldPath: string, newPath: string, scope: WorkspaceScope): Promise<void>;
 
   /**
    * Full moveSymbol workflow: performs AST surgery on in-project files via the
@@ -187,9 +187,4 @@ export interface Engine {
 
 export interface DeleteFileActionResult {
   importRefsRemoved: number;
-}
-
-export interface MoveFileActionResult {
-  oldPath: string;
-  newPath: string;
 }

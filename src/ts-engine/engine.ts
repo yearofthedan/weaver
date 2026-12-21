@@ -4,7 +4,6 @@ import type {
   DeleteFileActionResult,
   Engine,
   ExtractFunctionResult,
-  MoveFileActionResult,
   SpanLocation,
 } from "../operations/engine.js";
 import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
@@ -81,12 +80,8 @@ export class TsMorphEngine implements Engine {
    * Full moveFile workflow: delegates to `tsMoveFile` which handles import
    * rewriting, physical move, project graph update, and fallback importer scan.
    */
-  async moveFile(
-    oldPath: string,
-    newPath: string,
-    scope: WorkspaceScope,
-  ): Promise<MoveFileActionResult> {
-    return tsMoveFile(this.host, oldPath, newPath, scope);
+  async moveFile(oldPath: string, newPath: string, scope: WorkspaceScope): Promise<void> {
+    await tsMoveFile(this.host, oldPath, newPath, scope);
   }
 
   /**

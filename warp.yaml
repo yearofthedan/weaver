@@ -76,7 +76,7 @@ root:
         move-file:
           dir: move-file
           archetype: capability
-          dependencies: [base, operations, relocate]
+          dependencies: [base, relocate]
           test: { dependencies: [testing, ports, type-errors] }
         move-directory:
           dir: move-directory
