@@ -4,9 +4,6 @@ import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
 import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
 import { moveFile } from "./moveFile.js";
 
-// assertFileExists (called inside moveFile) still uses the real filesystem — it is not yet
-// migrated to the FileSystem port. In unit tests that mock the compiler, we pass a path
-// that is guaranteed to exist on disk so that guard passes without creating extra files.
 const EXISTING_FILE = new URL(import.meta.url).pathname;
 
 // URL.pathname for a directory URL ends with "/". Strip it so that paths built as
@@ -23,7 +20,7 @@ describe("moveFile action", () => {
 
       const moveFileFn = vi.fn().mockImplementation((_old, _new, scope) => {
         scope.recordModified(_new);
-        return Promise.resolve({ oldPath: EXISTING_FILE, newPath: newFilePath });
+        return Promise.resolve();
       });
       const compiler = makeMockCompiler({ moveFile: moveFileFn });
 
