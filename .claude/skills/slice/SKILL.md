@@ -7,7 +7,7 @@ metadata:
 
 # Slice Workflow
 
-`/implement` is this project's default entry point; this workflow runs when it is invoked directly, on a task that already has a spec.
+`/implement` is this project's default entry point; this workflow runs when it is invoked directly.
 
 ## Agent model
 
