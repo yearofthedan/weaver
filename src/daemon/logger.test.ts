@@ -117,8 +117,6 @@ describe("createLogger", () => {
 
     const content = fs.readFileSync(logger.logPath, "utf8");
     expect(content).toBe(logLine(recent));
-    expect(JSON.parse(content)).toMatchObject({ method: "final-entry" });
-    expect(content.length).toBeLessThan(logLine(older).length + logLine(recent).length);
     logger.cleanup();
   });
 
