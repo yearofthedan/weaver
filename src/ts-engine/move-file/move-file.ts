@@ -15,7 +15,7 @@ export async function tsMoveFile(
   scope: WorkspaceScope,
 ): Promise<MoveFileActionResult> {
   await relocate(engine, oldPath, newPath, [{ oldPath, newPath }], scope);
-  scope.recordModified(newPath);
+  scope.recordRename(oldPath, newPath);
 
   return { oldPath, newPath };
 }

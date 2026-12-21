@@ -40,6 +40,11 @@ export class WorkspaceScope {
     this._modified.add(filePath);
   }
 
+  recordRename(from: string, to: string): void {
+    this._modified.delete(from);
+    this._modified.add(to);
+  }
+
   recordSkipped(filePath: string): void {
     this._skipped.add(filePath);
   }

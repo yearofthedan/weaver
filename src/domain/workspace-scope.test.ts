@@ -127,6 +127,21 @@ describe("WorkspaceScope", () => {
     });
   });
 
+  describe("recordRename()", () => {
+    it("drops the source path and keeps the destination", () => {
+      const scope = new WorkspaceScope(ROOT, new InMemoryFileSystem());
+      scope.recordModified("/workspace/old.ts");
+      scope.recordRename("/workspace/old.ts", "/workspace/new.ts");
+      expect(scope.modified).toEqual(["/workspace/new.ts"]);
+    });
+
+    it("leaves the destination when the source was never recorded", () => {
+      const scope = new WorkspaceScope(ROOT, new InMemoryFileSystem());
+      scope.recordRename("/workspace/never-recorded.ts", "/workspace/new.ts");
+      expect(scope.modified).toEqual(["/workspace/new.ts"]);
+    });
+  });
+
   describe("recordSkipped()", () => {
     it("adds the path to skipped", () => {
       const scope = new WorkspaceScope(ROOT, new InMemoryFileSystem());

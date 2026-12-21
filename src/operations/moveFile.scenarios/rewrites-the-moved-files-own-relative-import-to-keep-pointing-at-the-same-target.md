@@ -33,7 +33,6 @@ weaver move-file '{"oldPath": "tests/utils.test.ts", "newPath": "tests/unit/util
 {
   "status": "success",
   "filesModified": [
-    "tests/utils.test.ts",
     "tests/unit/utils.test.ts"
   ],
   "filesSkipped": [],

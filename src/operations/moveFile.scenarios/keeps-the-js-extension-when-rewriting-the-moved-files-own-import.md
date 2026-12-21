@@ -31,7 +31,6 @@ weaver move-file '{"oldPath": "tests/js-ext.test.ts", "newPath": "tests/unit/js-
 {
   "status": "success",
   "filesModified": [
-    "tests/js-ext.test.ts",
     "tests/unit/js-ext.test.ts"
   ],
   "filesSkipped": [],

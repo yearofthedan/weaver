@@ -32,7 +32,6 @@ weaver move-file '{"oldPath": "tests/mixed.test.ts", "newPath": "tests/unit/mixe
 {
   "status": "warn",
   "filesModified": [
-    "tests/mixed.test.ts",
     "tests/unit/mixed.test.ts"
   ],
   "filesSkipped": [],
