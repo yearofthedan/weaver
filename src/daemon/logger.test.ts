@@ -100,6 +100,20 @@ describe("createLogger", () => {
     expect(fs.existsSync(logger.logPath)).toBe(false);
   });
 
+  it("does not throw when the log file has been cleaned up", () => {
+    const logger = createLogger(workspace);
+    logger.cleanup();
+
+    expect(() =>
+      logger.log({
+        ts: "2026-03-21T00:00:00.000Z",
+        method: "rename",
+        durationMs: 1,
+        status: "success",
+      }),
+    ).not.toThrow();
+  });
+
   it("logPath matches the workspace's logfile", () => {
     const logger = createLogger(workspace);
     expect(logger.logPath).toBe(daemonFiles(workspace).logfile);
