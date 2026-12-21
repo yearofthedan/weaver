@@ -44,7 +44,7 @@ digraph brainstorming {
     "User approves design?" [shape=diamond];
     "Write spec via spec workflow" [shape=box];
     "User reviews spec?" [shape=diamond];
-    "Implement via slice workflow" [shape=doublecircle];
+    "Implement via implement workflow" [shape=doublecircle];
 
     "Explore project context" -> "Ask clarifying questions";
     "Ask clarifying questions" -> "Propose 2-3 approaches";
@@ -54,11 +54,11 @@ digraph brainstorming {
     "User approves design?" -> "Write spec via spec workflow" [label="yes"];
     "Write spec via spec workflow" -> "User reviews spec?";
     "User reviews spec?" -> "Write spec via spec workflow" [label="changes requested"];
-    "User reviews spec?" -> "Implement via slice workflow" [label="approved"];
+    "User reviews spec?" -> "Implement via implement workflow" [label="approved"];
 }
 ```
 
-**The terminal state is the `slice` workflow.** This project's workflow is `handoff → spec → slice`.
+**The terminal state is the `implement` workflow.** This project's workflow is `handoff → implement`, with a design pass (a `/spec` or an `implement` plan) when the solution is unsettled.
 
 ## The Process
 
