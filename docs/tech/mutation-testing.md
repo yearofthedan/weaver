@@ -74,8 +74,8 @@ Measuring whether a change cost coverage means running the same set of files bef
 
 Compare the survivor *positions*, not the headline score. Two runs can both read 95.10% with a different mutant surviving in each, and a score that holds is not evidence on its own — see [code-standards § Layer fit](../code-standards.md) on why mutation parity does not license deleting a test.
 
-**Never commit while a mutation run is in flight.**
-The pre-commit hook runs `rm -rf dist && tsc` and the full test suite. Two heavy vitest jobs on one machine kill the Stryker run part-way, silently — it stops mid-progress rather than reporting an error. Sequence the work: finish the run, read the numbers, then commit.
+**Never run `pnpm check` while a mutation run is in flight.**
+`pnpm check` runs `rm -rf dist && tsc` and the full test suite. Two heavy vitest jobs on one machine kill the Stryker run part-way, silently — it stops mid-progress rather than reporting an error. Sequence the work: finish the run, read the numbers, then check.
 
 **Kill stryker processes before cleaning `.stryker-tmp`.**
 Stryker's sandbox directories (`.stryker-tmp/sandbox-*`) can't be removed by `rm -rf` while worker processes still have them open. Run `pkill -f stryker` and wait a moment before cleaning. Stale sandboxes also cause Biome to error with "Found a nested root configuration" — run `rm -rf .stryker-tmp` before `pnpm check`.
