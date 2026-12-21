@@ -41,7 +41,8 @@ weaver search-text '{"pattern": "calculateTotal", "glob": "**/*.ts", "context": 
       "surroundingText": "// Compute the order total\n\n  return calculateTotal(items);\n  const tax = computeTax(total);\n  return { total, tax };"
     }
   ],
-  "truncated": false
+  "truncated": false,
+  "filesSkipped": []
 }
 ```
 
@@ -49,6 +50,7 @@ weaver search-text '{"pattern": "calculateTotal", "glob": "**/*.ts", "context": 
 | --- | --- |
 | `matches` | Each entry: `file`, 1-based `line`/`col`, `matchText`. `surroundingText` is included only when `context > 0`. |
 | `truncated` | `true` when more matches existed than `maxResults`. Narrow the pattern or glob. |
+| `filesSkipped` | Paths found but not searched — one resolving outside the workspace, or one that could not be read. An empty `matches` beside entries here means that part of the tree was not searched. |
 
 See [response format](../reference/response-format.md).
 
@@ -77,5 +79,6 @@ weaver search-text '{"pattern":"oldName","excludeGlob":"docs/archive/**"}'
 - Glob supports brace groups (`{a,b}`) but not character classes (`[abc]`) or nested braces. Passing unsupported syntax throws `INVALID_GLOB`.
 - No fixed-string mode; literal regex metacharacters must be escaped.
 - Binary files and sensitive files are skipped automatically.
+- A path that resolves outside the workspace is skipped and listed in `filesSkipped`.
 
 → Internals: [docs/internals/search-text.md](../internals/search-text.md)

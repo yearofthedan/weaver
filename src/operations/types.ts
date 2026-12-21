@@ -81,8 +81,8 @@ export interface SearchMatch {
 
 export interface SearchTextResult {
   matches: SearchMatch[];
-  /** True if the result set was capped at the internal limit. */
   truncated: boolean;
+  filesSkipped: string[];
 }
 
 export interface TextEdit {

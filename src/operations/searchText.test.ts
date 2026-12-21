@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
@@ -211,6 +212,24 @@ describe("searchText operation", () => {
     expect(scope.skipped).toContain(unreadable);
   });
 
+  fixtureTest(
+    "skips a symlink that resolves outside the workspace and reports it",
+    async ({ dir }) => {
+      const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+      execSync("git init", { cwd: dir, env: gitEnv, stdio: "pipe" });
+      fs.writeFileSync(path.join(dir, "secret.ts"), "const SECRET_SENTINEL = 1;\n");
+      fs.mkdirSync(path.join(dir, "src"));
+      fs.symlinkSync(path.join("..", "secret.ts"), path.join(dir, "src", "link.ts"));
+      execSync("git add .", { cwd: dir, env: gitEnv, stdio: "pipe" });
+
+      const workspace = path.join(dir, "src");
+      const result = await searchText("SECRET_SENTINEL", makeScope(workspace));
+
+      expect(result.matches).toEqual([]);
+      expect(result.filesSkipped).toEqual([path.join(workspace, "link.ts")]);
+    },
+  );
+
   fixtureTest("each match reports the correct matchText", async ({ seedNamedFixture }) => {
     const sharedDir = await seedNamedFixture(FIXTURES.simpleTs.name);
     // Verifies that m[0] (the actual match) is stored, not a mutated value.
@@ -221,6 +240,25 @@ describe("searchText operation", () => {
       expect(match.matchText).toBe("Hello");
     }
   });
+
+  fixtureTest("finds adjacent matches without skipping a character", async ({ dir }) => {
+    fs.writeFileSync(path.join(dir, "adjacent.ts"), "aaaa\n");
+
+    const result = await searchText("aa", makeScope(dir));
+
+    expect(result.matches.map((m) => m.col)).toEqual([1, 3]);
+  });
+
+  fixtureTest(
+    "searches a file whose null byte sits past the binary sniff window",
+    async ({ dir }) => {
+      fs.writeFileSync(path.join(dir, "late-null.ts"), `${"a".repeat(600)}\0needle\n`);
+
+      const result = await searchText("needle", makeScope(dir));
+
+      expect(result.matches.map((m) => m.file)).toEqual([path.join(dir, "late-null.ts")]);
+    },
+  );
 
   fixtureTest(
     "trailing newline stripping: identical results for files with and without trailing newline",

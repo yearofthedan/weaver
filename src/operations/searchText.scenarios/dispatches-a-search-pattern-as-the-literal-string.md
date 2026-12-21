@@ -31,7 +31,8 @@ weaver search-text '{"pattern": "foo"}'
       "matchText": "foo"
     }
   ],
-  "truncated": false
+  "truncated": false,
+  "filesSkipped": []
 }
 ```
 
