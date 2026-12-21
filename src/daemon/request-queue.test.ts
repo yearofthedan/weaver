@@ -65,4 +65,23 @@ describe("createRequestQueue", () => {
     expect(report).toHaveBeenCalledOnce();
     expect(report).toHaveBeenCalledWith(failure);
   });
+
+  it("reports a handler that throws synchronously and keeps serving the next one", async () => {
+    const failure = new Error("handler boom");
+    const report = vi.fn();
+    const ran: number[] = [];
+
+    const enqueue = createRequestQueue((n: number) => {
+      ran.push(n);
+      if (n === 1) throw failure;
+    }, report);
+
+    enqueue(1);
+    enqueue(2);
+    await flush();
+
+    expect(ran).toEqual([1, 2]);
+    expect(report).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledWith(failure);
+  });
 });
