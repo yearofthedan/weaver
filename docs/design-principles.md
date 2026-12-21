@@ -1,11 +1,11 @@
 **Purpose:** The design-time decisions that shape weaver — what the right *shape* of a change is, before any code is written.
-**Audience:** Anyone deciding the shape of a change — during `/spec`, `/brainstorm`, or review.
+**Audience:** Anyone deciding the shape of a change — while planning it, or in review.
 
 ---
 
 # Design Principles
 
-These answer one question: *"is this the right shape?"* — and they are consulted at **design time**. They are distinct from [code standards](code-standards.md), which answer *"is this written well?"* at implementation time. The distinction matters because of cost: a bad shape caught in review is expensive to unpick; caught in the spec, it never gets built. When `/spec` or `/brainstorm` decides where logic lives, what the boundaries are, and what gets exposed, it decides against this file.
+These answer one question: *"is this the right shape?"* — and they are consulted at **design time**. They are distinct from [code standards](code-standards.md), which answer *"is this written well?"* at implementation time. The distinction matters because of cost: a bad shape caught in review is expensive to unpick; caught in the plan, it never gets built. When a plan decides where logic lives, what the boundaries are, and what gets exposed, it decides against this file.
 
 ## The Dependency Rule
 

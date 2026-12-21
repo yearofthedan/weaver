@@ -1,13 +1,13 @@
 ---
 name: implementation-context
-description: Use before writing code for an AC. Reads neighbouring code to absorb local patterns and find reusable code — so implementation fits the codebase, not just passes tests.
+description: Use before writing code for a plan step. Reads neighbouring code to absorb local patterns and find reusable code — so implementation fits the codebase, not just passes tests.
 metadata:
   internal: true
 ---
 
 # Implementation Context
 
-Run this before writing tests for each AC. The goal: understand how the *nearby code* does things so your implementation fits naturally.
+Run this before writing tests for each step. The goal: understand how the *nearby code* does things so your implementation fits naturally.
 
 This is a fast "look around before you type" step — not a planning phase. 2-3 minutes of reading, not 20.
 
@@ -45,12 +45,12 @@ Use what exists. Extend what almost exists. Only create when nothing fits.
 In your agent notes file, record:
 - Which files you read and what patterns you'll follow
 - What existing code you'll reuse
-- Anything the neighbourhood handles that your AC doesn't mention but probably should (e.g. every similar operation validates input — yours should too)
+- Anything the neighbourhood handles that your step doesn't mention but probably should (e.g. every similar operation validates input — yours should too)
 
-If something in the neighbourhood contradicts the AC or the dispatch brief, note it and match the codebase — the code that's already there and working wins over a brief that may not have seen it. Flag the deviation in your notes so the orchestrator knows.
+If something in the neighbourhood contradicts the step or the dispatch brief, note it and match the codebase — the code that's already there and working wins over a brief that may not have seen it. Flag the deviation in your notes so the orchestrator knows.
 
 ## When to stop and report back
 
-- The AC requires infrastructure that doesn't exist and isn't trivial to add
-- You found a bug in existing code that your AC would build on top of
-- The neighbourhood reveals the AC's approach won't work (e.g. the integration point doesn't support the assumed interface)
+- The step requires infrastructure that doesn't exist and isn't trivial to add
+- You found a bug in existing code that your step would build on top of
+- The neighbourhood reveals the step's approach won't work (e.g. the integration point doesn't support the assumed interface)

@@ -1,7 +1,7 @@
-**Purpose:** Current state, source layout, and prioritised next work items. Each task either links to a spec file (ready to implement) or is marked `[needs design]` (needs a `/spec` pass first).
+**Purpose:** Current state, source layout, and prioritised next work items. Each task carries a tag that says which workflow picks it up.
 **Audience:** Engineers implementing features, AI agents working on the codebase.
 **Status:** Current
-**Related docs:** [Why](why.md) (product rationale), [Commands](commands/) (per-command reference), [Internals](internals/) (implementation), [Specs](specs/) (task specifications)
+**Related docs:** [Why](why.md) (product rationale), [Commands](commands/) (per-command reference), [Internals](internals/) (implementation), [Specs](specs/) (spike findings, and the archived specs of the earlier workflow)
 
 ---
 
@@ -18,19 +18,17 @@ Context that isn't in the command or internals docs — things you need to know 
 4. [`docs/architecture.md`](architecture.md) — compiler/operation architecture; read before touching anything in `src/`
 5. [`docs/quality.md`](quality.md) — testing and reliability expectations
 
-**Picking up a task?** Tasks have one of four states:
-- **`[chore]`** → implementation is unambiguous; implement directly, no spec needed. Any decision context is in the task description. Use for deferred admin tasks (dependency bumps, doc edits, config changes, dead code removal). Inline refactors spotted during a session don't need an entry — apply them in a separate commit and move on.
-- **`[needs investigation]`** → something is broken, root cause not yet confirmed. Run `/investigate` to reproduce the failure, observe the mechanism, and record a confirmed root cause, then route the fix to `/slice` or `/spec`.
-- **`[needs design]`** → problem understood, solution not yet agreed. Run `/spec` to create a spec with the user before writing code.
-- **Has a spec link** → already designed. Read the spec, then run `/slice`.
+**Picking up a task?** Tasks have one of three tags:
+- **`[chore]`** → implementation is unambiguous; do it directly, with no plan. Any decision context is in the task description. Use for deferred admin tasks (dependency bumps, doc edits, config changes, dead code removal). Inline refactors spotted during a session don't need an entry — apply them in a separate commit and move on.
+- **`[needs investigation]`** → something is broken, root cause not yet confirmed. Run `investigate` to reproduce the failure and confirm the cause; it writes both into the entry and re-tags it.
+- **`[needs design]`** → problem understood, solution not yet agreed. Run `implement`, which plans the change with the user before building it.
 
 An agent discovering new work should add a `[needs design]` entry and move on — do not design it in the same session.
 
-**Finishing a task?** The spec's Done-when section is the checklist. Key items:
-1. Archive the spec to `docs/specs/archive/` with an Outcome section
-2. Remove or update the entry below
-3. Update docs if public surfaces changed (see Done-when in the spec)
-4. Write gotchas to the relevant `docs/internals/` or `docs/tech/` doc; cross-cutting process rules go in `CLAUDE.md` (route by its "Where the rules live" table)
+**Finishing a task?**
+1. Remove the entry below in the same commit as the fix
+2. Update docs if public surfaces changed
+3. Write gotchas to the relevant `docs/internals/` or `docs/tech/` doc, and design reasons to a decision record; cross-cutting process rules go in `CLAUDE.md` (route by its "Where the rules live" table)
 
 ---
 
@@ -239,8 +237,6 @@ Cheap and unblocked first — none of these needs a spec session.
 - **Project-cache coherence rides on the post-write type check repairing it by accident** `[needs design]` — `tsAfterFileRename` evicts the moved file's old entry from the cached ts-morph project (`after-file-rename.ts:23-26`) so a later call in the same daemon session computes edit offsets against text that still matches disk. Remove that eviction and a second move splices the import into nonsense — `"../src/utilsutils"` — but only when `checkTypeErrors: false`. On the default path the diagnostics pass calls `getLanguageServiceForFile` over every modified file, which reloads it and resyncs the project as a side effect, hiding the fault in both the response and the workspace. Isolated 2026-08-24 by flipping only that param: with it off a two-move scenario detects five of the seven mutants in that branch, with it on none of them. Nothing is broken today — the eviction is present and both paths are correct. The problem is that a repair nobody declared sits behind an option callers may switch off, so a refactor of the diagnostics path can silently un-fix sequential moves. Design: whether the move should own cache coherence explicitly, whether a diagnostics pass should be mutating compiler state at all, and what holds the uncompensated path.
 
 - **A write that precedes a step still able to fail leaves a half-applied state, in three operations** `[needs design]` — `tsMoveFile` computes its own edits, writes them, and only then renames. A throw anywhere in that second half — a `WORKSPACE_VIOLATION` from its `applyRenameEdits`, a failing `scope.fs.rename` — leaves importers naming the destination while the file is still at the source, which is the half-applied state `docs/architecture.md` principle 6 (compute before mutate) exists to prevent. Raised by review 2026-08-29. Writing importers before the rename is the pre-existing shape — `tsMoveFile` has always done it, and `moveDirectory` has the same ordering. Design: whether the move flow separates compute from apply, and what happens to an edit naming the file being moved. Sequencing with the `filesModified` defect is worth checking — both come from the same edit landing at the old path. **The third operation is `replace-text`'s surgical mode.** It validates and splices every file before the first write, but the writes themselves can still fail midway. Measured 2026-12-16 with `src/a.ts` writable and `src/b.ts` read-only, one request editing both: `replaceText` threw `EACCES` on `b.ts` after `a.ts` already held its new text, and the dispatcher maps a raw `Error` to `INTERNAL_ERROR` (`toDispatchError`, `src/daemon/dispatcher.ts`), so the caller gets no list of the files already written. Design: snapshot the originals and restore them when a write throws, and what a failed restore reports.
-
-- **Agent definitions in `.claude/agents/` are invisible to omp, so the slice workflow's dispatch step has no target there** `[needs design]` — observed 2026-09-12. `.claude/agents/execution-agent.md` is tracked, and the slice skill tells the orchestrator to dispatch to `execution-agent`; omp instead discovers project agents from `.omp/agents/*.md` and user agents from `~/.omp/agent/agents/*.md`, and deliberately skips cross-harness roots (`.claude/agents`, `.codex/agents`, `.gemini/agents`) as a different frontmatter contract. Under omp the dispatch fails preflight with `Unknown agent "execution-agent"`, and the roster is only the bundled `scout`, `reviewer`, `security-reviewer`, `task`, `sonic` — so a slice run there silently has no implementation agent. Repro: write a definition into `.claude/agents/` and dispatch it (fails), then move it to `.omp/agents/` and dispatch again (resolves, including its `model:` selector). Design: mirror the definition into `.omp/agents/`, extract the shared body and give each harness a thin wrapper, or have the skill check which harness it is running under and degrade to inline execution.
 
 - **Nothing reaps a daemon for a workspace that is never addressed again** `[needs design]` — observed 2026-09-12: 37 daemons from scratchpad fixtures, 5–7 days old, holding sockets and lockfiles against directories long deleted. Reaping is demand-driven: `stopDaemon` fires on an explicit stop, on a signal, or from `ensureDaemon`'s build-id mismatch (`ensure-daemon.ts:53-59`) — all of which need a *next call for that same workspace*. `startIdleTimer`'s eviction (`daemon.ts:226`) drops diagnostic parses and deliberately keeps the process up, so it does not cover this. Same shape in `~/.cache/weaver`, where 8 workspace hashes' sockets and pidfiles from unclean deaths go back to 21 Jun. Developing weaver is the heaviest producer, since fixture workspaces are disposable by construction. Design: whether a daemon should exit when its workspace root no longer resolves, whether a process-level idle ceiling belongs alongside the parse-eviction timer, and whether startup should sweep `~/.cache/weaver` for hashes with no live PID.
 
