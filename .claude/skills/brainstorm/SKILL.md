@@ -31,7 +31,7 @@ You MUST create a task for each of these items and complete them in order:
 4. **Present design** — in sections scaled to their complexity, get user approval after each section
 5. **Write spec** — use the `spec` workflow to create the spec file (this project's spec workflow handles location, template, and handoff.md integration)
 6. **User reviews written spec** — ask user to review the spec file before proceeding
-7. **Transition to implementation** — use the `slice` workflow to implement the spec
+7. **Transition to implementation** — use the `implement` workflow to implement the spec
 
 ## Process Flow
 
@@ -66,7 +66,7 @@ digraph brainstorming {
 
 - Check out the current project state first (files, docs, recent commits)
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
-- If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → slice cycle.
+- If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → implement cycle.
 - For appropriately-scoped projects, ask questions one at a time to refine the idea
 - Prefer multiple choice questions when possible, but open-ended is fine too
 - Only one question per message - if a topic needs more exploration, break it into multiple questions
@@ -125,7 +125,7 @@ Wait for the user's response. If they request changes, make them and re-run the 
 
 **Implementation:**
 
-- Use the `slice` workflow to implement the spec.
+- Use the `implement` workflow to implement the spec.
 
 ## Key Principles
 

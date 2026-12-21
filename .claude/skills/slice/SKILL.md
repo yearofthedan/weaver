@@ -1,11 +1,13 @@
 ---
 name: slice
-description: Pick up the next task — if it needs a spec, create one first; if it has a spec, implement it.
+description: Implement a task that already has a spec, creating the spec first when one is needed.
 metadata:
   internal: true
 ---
 
 # Slice Workflow
+
+`/implement` is this project's default entry point; this workflow runs when it is invoked directly, on a task that already has a spec.
 
 ## Agent model
 

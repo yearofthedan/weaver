@@ -1,4 +1,4 @@
-**Purpose:** Current state, source layout, and prioritised next work items. Each task either links to a spec file (ready to implement) or is marked `[needs design]` (needs a `/spec` pass first).
+**Purpose:** Current state, source layout, and prioritised next work items. Each task either links to a spec file (ready to implement) or is marked `[needs design]` (needs a design pass first — a `/spec`, or an `/implement` plan whose decisions the builder approved).
 **Audience:** Engineers implementing features, AI agents working on the codebase.
 **Status:** Current
 **Related docs:** [Why](why.md) (product rationale), [Commands](commands/) (per-command reference), [Internals](internals/) (implementation), [Specs](specs/) (task specifications)

@@ -8,7 +8,7 @@ metadata:
 # Investigate Workflow
 
 Find a *confirmed* root cause for a bug — not design or implement the fix.
-Distinct from the `spec` workflow (design discipline) and `slice` (execution discipline).
+Distinct from the `spec` workflow (design discipline) and `implement` (execution discipline).
 Output: a bug spec with a recorded reproduction and a root cause backed by
 evidence, with the **fix** routed to `implement` (unambiguous) or a design pass
 (needs design).
