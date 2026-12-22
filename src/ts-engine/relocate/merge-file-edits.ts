@@ -1,12 +1,5 @@
 import type { FileTextEdit } from "../../operations/engine.js";
 
-/**
- * Merge multiple `getEditsForFileRename` result sets into a single array keyed
- * by target file. When multiple edit sets target the same file, their
- * `textChanges` are concatenated and duplicate spans (same start + length +
- * newText) are removed — the TS language service may produce identical edits
- * when two files in the same directory are both renamed.
- */
 export function mergeFileEdits(editSets: FileTextEdit[][]): FileTextEdit[] {
   const byFile = new Map<
     string,

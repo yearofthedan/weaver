@@ -1,18 +1,12 @@
 export interface IdleTimerOpts {
-  /** Returns the current time in milliseconds (e.g. `Date.now`). */
   now: () => number;
-  /** Called when the idle timeout has been reached. */
   evict: () => void;
-  /** Duration of inactivity in milliseconds before `evict` is called (default: 5 min). */
   timeoutMs?: number;
-  /** How often to check for idle state in milliseconds (default: 60 s). */
   intervalMs?: number;
 }
 
 export interface IdleTimer {
-  /** Resets the idle countdown — call on every operation request. */
   reset: () => void;
-  /** Stops the interval and prevents `evict` from ever being called. */
   stop: () => void;
 }
 
@@ -33,8 +27,6 @@ export function startIdleTimer(opts: IdleTimerOpts): IdleTimer {
     }
   }, intervalMs);
 
-  // `unref` only decides whether this timer alone keeps the event loop alive, which no
-  // in-process assertion can observe — an accepted equivalent survivor.
   handle.unref();
 
   return {

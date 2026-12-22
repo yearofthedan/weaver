@@ -18,11 +18,11 @@ function commanderExitOverride(err: CommanderError): never {
     process.exit(0);
   }
   jsonError(err.message);
-  throw err; // unreachable; jsonError calls process.exit(1)
+  throw err;
 }
 
-// cli.js sits at dist/adapters/cli/, so the package root is three levels up.
-const pkgRoot = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../../..");
+const distCliDir = nodePath.dirname(fileURLToPath(import.meta.url));
+const pkgRoot = nodePath.resolve(distCliDir, "../../..");
 
 function readPackageVersion(root: string): string {
   const pkg = JSON.parse(readFileSync(nodePath.join(root, "package.json"), "utf-8")) as {
@@ -37,7 +37,7 @@ program
   .name("weaver")
   .description("Headless CLI refactoring engine for AI agents")
   .version(readPackageVersion(pkgRoot))
-  .configureOutput({ writeErr: () => {} }) // suppress Commander's own stderr text
+  .configureOutput({ writeErr: () => {} })
   .exitOverride(commanderExitOverride);
 
 program

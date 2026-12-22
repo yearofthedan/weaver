@@ -4,20 +4,7 @@ import { JS_TS_PAIRS } from "../../utils/extensions.js";
 import { computeRelativeImportPath, toRelBase } from "../../utils/relative-path.js";
 import { createThrowawaySourceFile } from "./throwaway-project.js";
 
-/**
- * Rewrites named imports and re-exports of a moved symbol across a set of files.
- *
- * Uses throwaway in-memory ts-morph projects to parse and mutate import/export
- * declarations — no regex for import syntax.
- */
 export class ImportRewriter {
-  /**
-   * Rewrite named imports and re-exports of `symbolName` from `oldSource`
-   * to `newSource` across a set of files.
-   *
-   * Each file is read via `scope.fs.readFile()` and written via
-   * `scope.writeFile()`. Files outside the workspace are recorded as skipped.
-   */
   rewrite(
     files: Iterable<string>,
     symbolName: string,
@@ -38,16 +25,6 @@ export class ImportRewriter {
     }
   }
 
-  /**
-   * Rewrite import/export declarations in a single script string.
-   *
-   * `filePath` is used only for computing relative specifiers — the content
-   * does not need to exist on disk. Returns the rewritten text, or `null`
-   * if no matching declarations were found.
-   *
-   * This is the public entry point for callers that supply the file content
-   * themselves rather than reading it from disk.
-   */
   rewriteScript(
     filePath: string,
     content: string,
@@ -73,7 +50,6 @@ export class ImportRewriter {
     return sf.getFullText();
   }
 
-  /** Import and re-export declarations in `sf` whose specifier resolves to `sourceFile`. */
   private *declarationsResolvingTo(
     sf: import("ts-morph").SourceFile,
     relBase: string,
@@ -192,9 +168,7 @@ export class ImportRewriter {
     if (!specifier) return false;
     const fromDir = path.dirname(filePath);
     const relBase = toRelBase(fromDir, newSource);
-    // Bare specifier (no extension).
     if (specifier === relBase) return true;
-    // JS-family and TS-family extensions.
     for (const [jsExt, tsExt] of JS_TS_PAIRS) {
       if (specifier === relBase + jsExt) return true;
       if (specifier === relBase + tsExt) return true;

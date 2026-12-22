@@ -11,19 +11,11 @@ export function writeJsonError(error: string, message: string): void {
   process.stdout.write(`${JSON.stringify({ status: "error", error, message })}\n`);
 }
 
-/**
- * Render a parameter breakdown block from a Zod object schema. Derives each
- * field's name, description, and whether it's optional from the schema, so the
- * help text can never drift from validation. Type is left to the description
- * (e.g. "Line number (1-based)") rather than coupling the help to Zod's
- * type-name rendering.
- */
 function renderParamsHelp(schema: z.ZodType): string {
   const json = z.toJSONSchema(schema);
   const required = new Set(json.required ?? []);
   const rows: { name: string; desc: string }[] = [];
   for (const [name, prop] of Object.entries(json.properties ?? {})) {
-    // JSON Schema permits a boolean in place of a property schema; ours never are.
     if (typeof prop === "boolean") continue;
     const optional = required.has(name) ? "" : "(optional) ";
     rows.push({ name, desc: `${optional}${prop.description ?? ""}` });
@@ -38,11 +30,6 @@ function renderParamsHelp(schema: z.ZodType): string {
   return lines.join("\n");
 }
 
-/**
- * Register all operation subcommands on the given Commander program.
- * Each subcommand accepts a single positional JSON argument or reads from stdin
- * when stdin is not a TTY.
- */
 export function registerOperationSubcommands(
   program: Command,
   exitOverride: (err: CommanderError) => never,
@@ -63,7 +50,7 @@ export function registerOperationSubcommands(
       const workspace = path.resolve(opts.workspace);
 
       const raw = await resolveInput(jsonArg, subcommand);
-      if (raw === null) return; // resolveInput already printed help and exited
+      if (raw === null) return;
 
       let params: Record<string, unknown>;
       try {

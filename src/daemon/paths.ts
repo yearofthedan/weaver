@@ -9,13 +9,10 @@ function workspaceHash(workspaceRoot: string): string {
   let canonical = workspaceRoot;
   try {
     canonical = fs.realpathSync(workspaceRoot);
-  } catch {
-    // Path doesn't exist yet or filesystem doesn't support symlinks — use as-is.
-  }
+  } catch {}
   return crypto.createHash("sha1").update(canonical).digest("hex").slice(0, 16);
 }
 
-/** The files a workspace's daemon keeps, all inside the shared cache directory `dir`. */
 export function daemonFiles(workspaceRoot: string): {
   dir: string;
   socket: string;

@@ -3,19 +3,12 @@ import { watch } from "chokidar";
 import { SKIP_DIRS } from "../utils/file-walk.js";
 
 export interface WatcherCallbacks {
-  /** A watched file's content changed in place. Use for selective TS refresh. */
   onFileChanged: (filePath: string) => void;
-  /** A new watched file was created. Requires full engine rebuild. */
   onFileAdded: (filePath: string) => void;
-  /** A watched file was deleted. Requires full engine rebuild. */
   onFileRemoved: (filePath: string) => void;
 }
 
 export interface WatcherHandle {
-  /**
-   * Resolves once chokidar's initial scan has finished. Awaiting it after `stop()` never
-   * settles, because closing the watcher drops the listener before `ready` can fire.
-   */
   ready: Promise<void>;
   stop: () => Promise<void>;
 }
@@ -32,7 +25,6 @@ export function startWatcher(
   extensions: ReadonlySet<string>,
   callbacks: WatcherCallbacks,
 ): WatcherHandle {
-  // Per-file pending timers — last event type wins within the debounce window.
   const pending = new Map<string, { type: "change" | "add" | "unlink"; timer: NodeJS.Timeout }>();
 
   function schedule(filePath: string, type: "change" | "add" | "unlink"): void {
@@ -52,7 +44,6 @@ export function startWatcher(
   const watcher = watch(workspaceRoot, {
     ignored: (filePath: string) => shouldIgnore(filePath),
     ignoreInitial: true,
-    // Don't keep the event loop alive — the daemon's socket server does that.
     persistent: false,
   });
 

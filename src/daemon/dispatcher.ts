@@ -25,18 +25,9 @@ import { OPERATION_SPECS, type OperationSpec } from "./operation-specs.js";
 import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
 import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.js";
 
-/**
- * Every dispatched operation shares this instance rather than constructing
- * its own, so a write one operation makes is visible — through the same
- * object — to every `WorkspaceScope` built for the requests that follow.
- * Mirrors the `defaultFs` precedent in `daemon.ts`.
- */
 const defaultFs = getSharedFileSystem();
 
-// ─── Operation descriptor table ───────────────────────────────────────────
-
 interface OperationDescriptor extends OperationSpec {
-  /** Call the appropriate compiler method and return the raw result. */
   invoke(
     getEngine: () => Promise<Engine>,
     params: Record<string, unknown>,
@@ -221,13 +212,10 @@ const OPERATIONS: Readonly<Record<string, OperationDescriptor>> = {
   },
 } satisfies Record<keyof typeof OPERATION_SPECS, OperationDescriptor>;
 
-// ─── Response types ────────────────────────────────────────────────────────
-
 export type DispatchError = {
   status: "error";
   error: ErrorCode;
   message: string;
-  /** Frame lines only, present exclusively on INTERNAL_ERROR. */
   stack?: string;
 };
 
@@ -235,18 +223,10 @@ export type DispatchResponse =
   | ({ status: "success" | "warn" } & Record<string, unknown>)
   | DispatchError;
 
-/**
- * Strip the workspace prefix from absolute paths in a stack trace so that
- * responses are portable and don't leak the full host path.
- *
- * `workspace` always arrives resolved (validateWorkspace runs path.resolve and
- * rejects "/"), so it never carries a trailing slash to normalise away.
- */
 function stripWorkspacePrefix(stack: string, workspace: string): string {
   return stack.replaceAll(`${workspace}/`, "");
 }
 
-/** Frame lines only (drops the leading `Name: message` line), capped and workspace-stripped. */
 function formatStack(stack: string, workspace: string): string {
   const frames = stack.split("\n").slice(1, 11);
   return stripWorkspacePrefix(frames.join("\n"), workspace);
@@ -312,21 +292,12 @@ function validatePathParams(
   return null;
 }
 
-// ─── Dispatcher ────────────────────────────────────────────────────────────
-
 export async function dispatchRequest(
   req: { method: string; params: Record<string, unknown> },
   workspace: string,
-  /**
-   * Invoked once the request has been dispatched, whatever its outcome. The
-   * daemon passes its idle timer's `reset`, so the countdown measures the gap
-   * between finishing one request and starting the next.
-   */
   onActivity?: () => void,
 ): Promise<DispatchResponse> {
   try {
-    // Fresh per dispatch so a tsconfig.json added since the last request is picked up
-    // before project discovery.
     resetDiscoveryCaches();
 
     const descriptor = OPERATIONS[req.method];
@@ -382,20 +353,10 @@ export async function dispatchRequest(
   }
 }
 
-/**
- * Re-read everything this dispatch wrote into whichever engines are loaded, after the
- * operation has returned and holds no nodes into the project. A write made with
- * `checkTypeErrors: false` has no other refresh: the post-write check never runs, and the
- * watcher suppresses the write.
- */
 function refreshWrittenFiles(): void {
   for (const filePath of drainPendingMutations()) {
     try {
       refreshWrittenFile(filePath);
-    } catch {
-      // A refresh prepares later requests, so losing it for one path leaves that path stale.
-      // It must not fail the dispatch: the write is already on disk, and the caller still
-      // needs its response.
-    }
+    } catch {}
   }
 }

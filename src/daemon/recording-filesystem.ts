@@ -4,14 +4,6 @@ import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkRecursive } from "../utils/file-walk.js";
 import type { SelfWriteLedger } from "./self-write-ledger.js";
 
-/**
- * Decorates a `FileSystem` so every mutation the daemon performs is reported
- * to a `SelfWriteLedger` and to `onMutated`, keeping the port itself free of
- * daemon-specific policy.
- *
- * `mkdir` reports to the ledger only: a directory carries no parsed content,
- * so there is nothing for `onMutated` to evict.
- */
 export class RecordingFileSystem implements FileSystem {
   constructor(
     private readonly inner: FileSystem,
@@ -72,14 +64,6 @@ export class RecordingFileSystem implements FileSystem {
     return this.inner.readdir(path);
   }
 
-  /**
-   * The watcher never reports a directory rename as such — it reports one
-   * `unlink` per file at the old location and one `add` per file at the new
-   * one. Recording only the two directory paths would leave that whole
-   * event burst unsuppressed, so each file in the moved subtree is recorded
-   * individually: the old path derived by re-parenting the new path's
-   * relative position under `oldPath`.
-   */
   private recordDirectoryRename(oldPath: string, newPath: string): void {
     for (const newFile of walkRecursive(newPath, this.inner)) {
       const relative = nodePath.relative(newPath, newFile);

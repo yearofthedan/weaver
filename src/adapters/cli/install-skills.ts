@@ -14,14 +14,6 @@ interface InstallSkillsOptions {
   force: boolean;
 }
 
-/**
- * Copy shipped skills from sourceDir to destDir, reporting the outcome per skill.
- * For each skill: src = <sourceDir>/<name>/SKILL.md, dest = <destDir>/<name>/SKILL.md.
- * - dest absent → write, outcome "installed"
- * - dest present and byte-identical → no write, "up-to-date"
- * - dest present and differs, force off → no write, "skipped-diverged"
- * - dest present and differs, force on → write, "overwritten"
- */
 function installSkills(
   skillNames: readonly string[],
   sourceDir: string,
@@ -65,12 +57,6 @@ interface PackageJson {
   files?: string[];
 }
 
-/**
- * Derive the list of skill directory names from the package.json "files" array.
- * Keeps entries under ".claude/skills/" and returns the basename of each.
- * This is the single source of truth: the "files" array is exactly the manifest
- * of what ships in the npm tarball.
- */
 function deriveSkillNamesFromPackageJson(packageJsonContent: string): string[] {
   const pkg = JSON.parse(packageJsonContent) as PackageJson;
   const files = pkg.files ?? [];
@@ -79,7 +65,6 @@ function deriveSkillNamesFromPackageJson(packageJsonContent: string): string[] {
     .map((entry) => nodePath.basename(entry));
 }
 
-/** Render one human-readable stdout line per install outcome. */
 function formatInstallReport(report: InstallReport, displayDir: string): string[] {
   const lines: string[] = [];
   for (const { name, outcome } of report) {
@@ -103,17 +88,10 @@ function formatInstallReport(report: InstallReport, displayDir: string): string[
 
 export interface InstallSkillsContext {
   fs: FileSystem;
-  /** Root of the installed weaver package — holds package.json and .claude/skills. */
   pkgRoot: string;
   write: (line: string) => void;
 }
 
-/**
- * Orchestrate `weaver skills install`: derive the shipped skill names from the
- * package manifest, copy them into the destination, and print the per-skill
- * outcome. The "installed" line shows the raw `opts.dir` as the user typed it;
- * the copy itself resolves it to an absolute path.
- */
 export function runInstallSkills(
   opts: { dir: string; force?: boolean },
   context: InstallSkillsContext,

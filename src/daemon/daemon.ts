@@ -20,21 +20,8 @@ import { validateWorkspace } from "./validate-workspace.js";
 import type { WatcherCallbacks } from "./watcher.js";
 import { startWatcher } from "./watcher.js";
 
-/**
- * Identity of the build this process is running, captured at module load
- * rather than read per request.
- *
- * A rebuild replaces the entry file on disk while this process keeps serving
- * the code it already loaded, so reading the mtime per ping would report the
- * daemon as current at exactly the moment it went stale.
- */
 const RUNNING_BUILD_ID = readBuildId();
 
-/**
- * Filesystem reads go through the injected `FileSystem` port so the daemon
- * control-plane is testable in memory. Callers that legitimately touch real
- * disk rely on this production default.
- */
 const defaultFs = new NodeFileSystem();
 
 function readLockfile(
@@ -62,12 +49,10 @@ export function isDaemonAlive(workspaceRoot: string, fs: FileSystem = defaultFs)
   const lock = readLockfile(workspaceRoot, fs);
   if (lock === null) return false;
   try {
-    process.kill(lock.pid, 0); // throws if process doesn't exist
+    process.kill(lock.pid, 0);
   } catch {
     return false;
   }
-  // A running daemon always has a socket file. If the socket is gone but the
-  // PID is alive, it's likely a recycled PID from a crashed daemon.
   return fs.exists(daemonFiles(workspaceRoot).socket);
 }
 
@@ -76,17 +61,10 @@ export function removeDaemonFiles(workspaceRoot: string, fs: FileSystem = defaul
   for (const p of [socket, lockfile]) {
     try {
       fs.unlink(p);
-    } catch {
-      // already gone
-    }
+    } catch {}
   }
 }
 
-/**
- * Send SIGTERM to the daemon for this workspace, wait up to `timeoutMs` for
- * it to stop, then remove any leftover socket/lockfile. Safe to call when no
- * daemon is running — it's a no-op in that case.
- */
 export async function stopDaemon(
   workspaceRoot: string,
   opts: { timeoutMs?: number; fs?: FileSystem } = {},
@@ -96,9 +74,7 @@ export async function stopDaemon(
   if (lock === null) return;
   try {
     process.kill(lock.pid, "SIGTERM");
-  } catch {
-    // already gone
-  }
+  } catch {}
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (!isDaemonAlive(workspaceRoot, fs)) break;
@@ -133,14 +109,12 @@ export async function runStop(opts: { workspace: string }): Promise<void> {
   }
   process.kill(lock.pid, "SIGTERM");
 
-  // Wait for daemon to stop; it removes its own files on SIGTERM
   const deadline = Date.now() + 5_000;
   while (Date.now() < deadline) {
     if (!isDaemonAlive(absWorkspace)) break;
     await new Promise((r) => setTimeout(r, 50));
   }
 
-  // Defensive cleanup in case the daemon didn't remove files before exiting
   removeDaemonFiles(absWorkspace);
 
   if (isDaemonAlive(absWorkspace)) {
@@ -153,13 +127,6 @@ export async function runStop(opts: { workspace: string }): Promise<void> {
   process.stdout.write(`${JSON.stringify({ status: "success", stopped: true })}\n`);
 }
 
-/**
- * Wraps the registry's invalidation callbacks so a watcher event first
- * checks whether it's the daemon's own write — recorded by the self-write
- * ledger when the operation made it — before dropping any compiler state.
- * An external edit still invalidates; only the daemon's own writes are
- * skipped.
- */
 export function buildWatcherCallbacks(deps: {
   shouldSuppress: (filePath: string) => boolean;
   invalidateFile: (filePath: string) => void;
@@ -292,7 +259,6 @@ const RequestEnvelopeSchema = z.object({
   params: z.record(z.string(), z.unknown()).default({}),
 });
 
-/** Write operations that return a filesModified count in their response. */
 const WRITE_METHODS = new Set([
   "rename",
   "moveFile",
@@ -303,7 +269,6 @@ const WRITE_METHODS = new Set([
   "replaceText",
 ]);
 
-/** Parse a socket line as JSON, isolating the one throw source in the request path. */
 function parseLine(line: string): { ok: true; value: unknown } | { ok: false; message: string } {
   try {
     return { ok: true, value: JSON.parse(line) };

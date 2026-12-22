@@ -2,13 +2,6 @@ import * as nodeFs from "node:fs";
 import * as nodePath from "node:path";
 import type { DirEntry, FileSystem } from "./filesystem.js";
 
-/**
- * Production implementation that delegates to `node:fs` synchronous methods
- * and `node:path` for path resolution.
- *
- * Intended to be constructed once at daemon startup and shared across all
- * operations via `WorkspaceScope`.
- */
 export class NodeFileSystem implements FileSystem {
   readFile(path: string): string {
     return nodeFs.readFileSync(path, "utf8");

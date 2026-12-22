@@ -2,11 +2,6 @@ import ts from "typescript";
 import type { GetTypeErrorsResult, TypeDiagnostic } from "../../operations/types.js";
 import { MAX_DIAGNOSTICS } from "../../operations/types.js";
 
-/**
- * The semantic errors the language service reports for `fileNames`, as a response:
- * warnings, suggestions and messages are dropped, and the list is capped at
- * MAX_DIAGNOSTICS while `errorCount` keeps the true total.
- */
 export function semanticErrorReport(
   ls: Pick<ts.LanguageService, "getSemanticDiagnostics">,
   fileNames: readonly string[],
