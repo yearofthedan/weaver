@@ -1,6 +1,6 @@
 # moves three symbols out of one source
 
-Known wrong, pinned as it behaves today. `src/a.ts` keeps an import of `Shape` that nothing uses once `Box` has gone ([#286](https://github.com/yearofthedan/weaver/issues/286)). It also ends with two imports of one module and without the blank lines around the moved declarations ([#287](https://github.com/yearofthedan/weaver/issues/287)), and `src/types.ts` imports from itself ([#284](https://github.com/yearofthedan/weaver/issues/284)). `src/b.ts` loses its `container` alias ([#285](https://github.com/yearofthedan/weaver/issues/285)). The new imports use `.js` paths in a project that imports `.ts` ([#282](https://github.com/yearofthedan/weaver/issues/282)) and import types as values ([#283](https://github.com/yearofthedan/weaver/issues/283)).
+`src/a.ts` ends with one import per module it still uses: its import of `Shape` goes once `Box`, the last user of it, has moved. `src/types.ts` declares `Shape` itself, so receiving `Box` adds no import of it.
 
 ## Given
 
@@ -51,16 +51,17 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "Box", "destFile": 
 ## Then
 
 ```ts src/a.ts
-import { Box } from "./types.js";
-import { Shape } from "./types.js";
-import { name } from "./names.js";
+import { name } from './names.ts';
+import type { Box } from './types.ts';
+
 export const other = 1;
+
 export const use = (box: Box): string => `${name} ${box.shape.size}`;
 ```
 
 ```ts src/b.ts
-import { type Box } from './types.js';
-import { name } from "./names.js";
+import { type Box } from './types.ts';
+import { name as container } from './names.ts';
 
 export const show = (box: Box) => `${container} ${box.shape.size}`;
 ```
@@ -70,8 +71,6 @@ export const name = 'harness-gateway';
 ```
 
 ```ts src/types.ts
-import { Shape } from "./types.js";
-
 export type Shape = { size: number };
 
 export type Box = { shape: Shape };

@@ -1,6 +1,6 @@
 # carries an import the moved declaration depends on
 
-`Foo`'s signature names `Bar`, so the destination gets its own import of it. The source keeps its now-unused import of `Bar`; pinned as it behaves today.
+`Foo`'s signature names `Bar`, so the destination gets its own import of it, as a type. Nothing left in the source uses `Bar`, so its import goes.
 
 ## Given
 
@@ -50,7 +50,7 @@ weaver move-symbol '{"sourceFile": "src/source.ts", "symbolName": "Foo", "destFi
 ```
 
 ```ts src/dest.ts
-import { Bar } from "./types.js";
+import type { Bar } from "./types";
 
 export function Foo(b: Bar): string {
   return b.value;
@@ -58,7 +58,6 @@ export function Foo(b: Bar): string {
 ```
 
 ```ts src/source.ts
-import { Bar } from "./types";
 ```
 
 ```ts src/types.ts

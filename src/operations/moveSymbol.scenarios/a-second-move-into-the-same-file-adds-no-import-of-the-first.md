@@ -1,6 +1,6 @@
-# a second move into the same file imports the first from itself
+# a second move into the same file adds no import of the first
 
-Known wrong, pinned as it behaves today. `Location` references `Span`, which the first call already moved into `src/engine.ts`, and the second call adds `import { Span } from "./engine.js"` to `src/engine.ts` itself — `tsc` rejects that with TS2440. It also leaves the emptied `src/types.ts` holding a dead import of `Span`, and both imports drop the `type` modifier. Tracked in `docs/handoff.md`.
+`Location` references `Span`, which the first call already moved into `src/engine.ts`, so the second call adds no import of `Span` there, and the emptied `src/types.ts` keeps none.
 
 ## Given
 
@@ -49,8 +49,6 @@ weaver move-symbol '{"sourceFile": "src/types.ts", "symbolName": "Location", "de
 ```
 
 ```ts src/engine.ts
-import { Span } from "./engine.js";
-
 export interface Span {
   start: number;
 }
@@ -68,7 +66,6 @@ export const here: Location = { file: "a", span: { start: 0 } };
 ```
 
 ```ts src/types.ts
-import { Span } from "./engine.js";
 ```
 
 ```json tsconfig.json

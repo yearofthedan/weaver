@@ -39,6 +39,29 @@ describe("tsMoveSymbol", () => {
       expect(readFile(dir, "lib/consumer.ts")).toContain("../src/utils");
     });
 
+    test("leaves a re-export outside the workspace boundary alone and records it as skipped", async ({
+      seedInlineFixture,
+    }) => {
+      const dir = await seedInlineFixture({
+        "tsconfig.json": TSCONFIG,
+        "src/a.ts": "export const first = 1;\n",
+        "lib/index.ts": 'export { first } from "../src/a";\n',
+      });
+      const scope = makeScope(path.join(dir, "src"));
+
+      await tsMoveSymbol(
+        new ProjectHost(),
+        path.join(dir, "src/a.ts"),
+        "first",
+        path.join(dir, "src/b.ts"),
+        scope,
+      );
+
+      expect(scope.skipped).toEqual([path.join(dir, "lib/index.ts")]);
+      expect(scope.modified).toEqual([path.join(dir, "src/a.ts"), path.join(dir, "src/b.ts")]);
+      expect(readFile(dir, "lib/index.ts")).toBe('export { first } from "../src/a";\n');
+    });
+
     test("skipped includes dirty source file outside the workspace root", async ({
       seedInlineFixture,
     }) => {
@@ -82,5 +105,30 @@ describe("tsMoveSymbol", () => {
       expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
       expect(bytes.indexOf(Buffer.from([0xef, 0xbb, 0xbf]), 1)).toBe(-1);
     });
+  });
+
+  test("keeps the source's CRLF line endings in the source and the destination", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts":
+        "export const base = 1;\r\n\r\nexport const first = base;\r\n\r\nexport const second = first;\r\n",
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/a.ts")).toBe(
+      'import { first } from "./b";\r\n\r\nexport const base = 1;\r\n\r\nexport const second = first;\r\n',
+    );
+    expect(readFile(dir, "src/b.ts")).toBe(
+      'import { base } from "./a";\r\n\r\nexport const first = base;\r\n',
+    );
   });
 });

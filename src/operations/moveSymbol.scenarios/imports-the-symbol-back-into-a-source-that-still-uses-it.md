@@ -48,7 +48,8 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "Foo", "destFile": 
 ```
 
 ```ts src/a.ts
-import { Foo } from "./dest.js";
+import { Foo } from "./dest";
+
 export function Bar(): string {
   return Foo();
 }

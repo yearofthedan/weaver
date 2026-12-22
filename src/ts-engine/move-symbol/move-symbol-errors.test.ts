@@ -55,4 +55,26 @@ describe("tsMoveSymbol — error cases and conflict detection", () => {
       ).rejects.toMatchObject({ code: "SYMBOL_EXISTS" });
     });
   });
+
+  test("throws NOT_SUPPORTED, writing nothing, when dest is not a TypeScript or JavaScript file", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": "{}",
+      "src/a.ts": "export const FOO = 1;\n",
+    });
+    const scope = makeScope(dir);
+
+    await expect(
+      tsMoveSymbol(
+        new ProjectHost(),
+        path.join(dir, "src/a.ts"),
+        "FOO",
+        path.join(dir, "src/b.vue"),
+        scope,
+      ),
+    ).rejects.toMatchObject({ code: "NOT_SUPPORTED" });
+    expect(scope.modified).toEqual([]);
+    expect(fs.existsSync(path.join(dir, "src/b.vue"))).toBe(false);
+  });
 });

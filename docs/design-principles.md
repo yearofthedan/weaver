@@ -36,7 +36,7 @@ When an operation touches multiple interdependent files, compute all changes aga
 
 ## Domain services are format-agnostic
 
-A domain service operates on script content only — it never switches on file extensions or registers format-specific handlers. `ImportRewriter` sees script text, not files: `rewrite` reads each file through the scope and hands its content to `rewriteScript`, and a caller that already holds the content calls `rewriteScript` directly. A file-format concern that reaches a domain service means the abstraction is wrong — this is the [Dependency Rule](#the-dependency-rule) and [information hiding](#information-hiding) applied to file formats.
+A domain service operates on script content only — it never switches on file extensions or registers format-specific handlers. A file-format concern that reaches a domain service means the abstraction is wrong — this is the [Dependency Rule](#the-dependency-rule) and [information hiding](#information-hiding) applied to file formats.
 
 ## Specs describe *what*, not *how*
 

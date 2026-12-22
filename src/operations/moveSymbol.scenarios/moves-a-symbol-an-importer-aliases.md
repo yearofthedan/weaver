@@ -1,6 +1,6 @@
 # moves a symbol an importer aliases
 
-Known wrong, pinned as it behaves today. `src/b.ts` imports `name as container`; the repointed import drops the alias, so its use of `container` is undefined ([#285](https://github.com/yearofthedan/weaver/issues/285)). The new imports also say `.js` in a project that imports `.ts` ([#282](https://github.com/yearofthedan/weaver/issues/282)) and use double quotes among single ones ([#287](https://github.com/yearofthedan/weaver/issues/287)).
+`src/b.ts` imports `name as container`, and the repointed import keeps the alias its body uses. The new imports end in `.ts` and use single quotes, as the project's own code does.
 
 ## Given
 
@@ -44,7 +44,7 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "name", "destFile":
 
 ```json
 {
-  "status": "warn",
+  "status": "success",
   "filesModified": [
     "src/a.ts",
     "src/names.ts",
@@ -54,22 +54,13 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "name", "destFile":
   "symbolName": "name",
   "sourceFile": "src/a.ts",
   "destFile": "src/names.ts",
-  "typeErrors": [
-    {
-      "file": "src/b.ts",
-      "line": 4,
-      "col": 38,
-      "code": 2304,
-      "message": "Cannot find name 'container'."
-    }
-  ],
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrors": "none"
 }
 ```
 
 ```ts src/a.ts
-import { name } from "./names.js";
+import { name } from './names.ts';
+
 export const other = 1;
 
 export type Shape = { size: number };
@@ -81,7 +72,7 @@ export const use = (box: Box): string => `${name} ${box.shape.size}`;
 
 ```ts src/b.ts
 import { type Box } from './a.ts';
-import { name } from "./names.js";
+import { name as container } from './names.ts';
 
 export const show = (box: Box) => `${container} ${box.shape.size}`;
 ```

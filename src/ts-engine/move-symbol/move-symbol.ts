@@ -1,14 +1,13 @@
 import * as path from "node:path";
-import { Node, type Project, type SourceFile } from "ts-morph";
+import type { ImportDeclaration, Project, SourceFile } from "ts-morph";
 import { EngineError } from "../../domain/errors.js";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { computeRelativeImportPath } from "../../utils/relative-path.js";
-import { ImportRewriter } from "../imports/import-rewriter.js";
-import { collectTransitiveImports, type TransitiveImport } from "../imports/transitive-imports.js";
-import { persistSourceFile, splitLeadingBom } from "../project/persist-source-file.js";
+import { mergeNamedImports } from "../imports/merge-named-imports.js";
+import { repointReExports } from "../imports/repoint-re-exports.js";
+import { persistSourceFile } from "../project/persist-source-file.js";
 import type { ProjectHost } from "../project/project-host.js";
+import { moveToFile } from "./move-to-file.js";
 import { findNonExportedDeclaration } from "./non-exported-declaration.js";
-import { hasRefsOutsideDeclaration } from "./refs-outside-declaration.js";
 import { SymbolRef } from "./symbol-ref.js";
 
 export async function tsMoveSymbol(
@@ -34,42 +33,33 @@ export async function tsMoveSymbol(
   const dstSF = openDestination(project, absDest, scope);
   const destRef = clearDestinationConflict(dstSF, symbolName, absDest, force);
 
-  removeImportsOfMovedSymbol(dstSF, absSource, symbolName);
+  removeNamedImports(dstSF, absSource, (name) => name === symbolName);
+  if (destRef?.isDirectExport()) destRef.remove();
 
-  const importerPaths = project
-    .getSourceFiles()
-    .map((sf) => sf.getFilePath() as string)
-    .filter((fp) => fp !== absSource && fp !== absDest);
+  try {
+    includeJavaScriptImporters(project, absDest);
+    const barrels = repointReExports(srcSF, symbolName, dstSF, scope);
+    const moved = moveToFile(project, sourceRef.statement, dstSF, scope);
+    removeNamedImports(dstSF, absDest, () => true);
 
-  const declStmt = resolveDeclarationStatement(srcSF, symbolName);
-  const sourceHasRemainingRefs = declStmt !== null && hasRefsOutsideDeclaration(srcSF, declStmt);
-  const transitiveImports = declStmt !== null ? collectTransitiveImports(srcSF, declStmt) : [];
+    const changed = new Set([...barrels, ...moved]);
+    const importsOfDest = [...changed]
+      .filter((sf) => sf !== dstSF)
+      .map((sf) => importsFrom(sf, absDest));
+    importsOfDest.forEach(mergeNamedImports);
 
-  sourceRef.remove();
-  destRef?.remove();
-
-  const existingText = dstSF.getText().trimEnd();
-  const parts = importLinesMissingFromDest(dstSF, absDest, transitiveImports);
-  if (existingText.length > 0) parts.push(existingText);
-  parts.push(sourceRef.declarationText);
-  dstSF.replaceWithText(`${parts.join("\n\n")}\n`);
-
-  for (const sf of [srcSF, dstSF]) {
-    const fp = sf.getFilePath() as string;
-    if (scope.contains(fp)) {
-      persistSourceFile(sf, scope);
-    } else {
-      scope.recordSkipped(fp);
+    for (const sf of new Set([srcSF, dstSF, ...changed])) {
+      if (changed.has(sf)) persistSourceFile(sf, scope);
     }
+  } finally {
+    tsCompiler.invalidateProject(absSource);
   }
+}
 
-  if (sourceHasRemainingRefs && scope.contains(absSource)) {
-    importMovedSymbolInSource(absSource, symbolName, absDest, scope);
-  }
-
-  new ImportRewriter().rewrite(importerPaths, symbolName, absSource, absDest, scope);
-
-  tsCompiler.invalidateProject(absSource);
+function includeJavaScriptImporters(project: Project, absDest: string): void {
+  project.compilerOptions.set({ allowJs: true });
+  // workaround: TypeScript 6.0.2 reuses a program built without allowJs until its list of files changes; remove when setting the option alone adds the .js files.
+  project.createSourceFile(`${absDest}.allow-js.ts`, "", { overwrite: true });
 }
 
 function openDestination(project: Project, absDest: string, scope: WorkspaceScope): SourceFile {
@@ -124,53 +114,13 @@ function findExport(sourceFile: SourceFile, symbolName: string): SymbolRef | nul
   }
 }
 
-function importLinesMissingFromDest(
-  dstSF: SourceFile,
-  absDest: string,
-  transitiveImports: TransitiveImport[],
-): string[] {
-  const rewriter = new ImportRewriter();
-  return transitiveImports
-    .filter(
-      (imp) =>
-        !dstSF
-          .getImportDeclarations()
-          .some((id) =>
-            rewriter.matchesDestSpecifier(
-              id.getModuleSpecifierValue(),
-              absDest,
-              imp.resolvedAbsPath,
-            ),
-          ),
-    )
-    .map((imp) => {
-      const specifier = computeRelativeImportPath(absDest, imp.resolvedAbsPath);
-      const names = imp.namedImports
-        .map((n) => (n.alias ? `${n.name} as ${n.alias}` : n.name))
-        .join(", ");
-      return `import { ${names} } from "${specifier}";`;
-    });
-}
-
-function importMovedSymbolInSource(
-  absSource: string,
-  symbolName: string,
-  absDest: string,
-  scope: WorkspaceScope,
+function removeNamedImports(
+  sourceFile: SourceFile,
+  fromFile: string,
+  shouldRemove: (name: string) => boolean,
 ): void {
-  const relPath = computeRelativeImportPath(absSource, absDest);
-  const { bom, body } = splitLeadingBom(scope.fs.readFile(absSource));
-  scope.writeFile(absSource, `${bom}import { ${symbolName} } from "${relPath}";\n${body}`);
-}
-
-function removeImportsOfMovedSymbol(
-  dstSF: SourceFile,
-  absSource: string,
-  symbolName: string,
-): void {
-  for (const decl of dstSF.getImportDeclarations()) {
-    if (decl.getModuleSpecifierSourceFile()?.getFilePath() !== absSource) continue;
-    const matching = decl.getNamedImports().filter((spec) => spec.getName() === symbolName);
+  for (const decl of importsFrom(sourceFile, fromFile)) {
+    const matching = decl.getNamedImports().filter((spec) => shouldRemove(spec.getName()));
     if (matching.length === 0) continue;
     for (const spec of matching) {
       spec.removeAliasWithRename();
@@ -182,11 +132,8 @@ function removeImportsOfMovedSymbol(
   }
 }
 
-function resolveDeclarationStatement(srcSF: SourceFile, symbolName: string): Node | null {
-  const rawDecl = srcSF.getExportedDeclarations().get(symbolName)?.[0];
-  if (!rawDecl) return null;
-  if (Node.isVariableDeclaration(rawDecl)) {
-    return rawDecl.getVariableStatement() ?? null;
-  }
-  return rawDecl;
+function importsFrom(sourceFile: SourceFile, fromFile: string): ImportDeclaration[] {
+  return sourceFile
+    .getImportDeclarations()
+    .filter((decl) => decl.getModuleSpecifierSourceFile()?.getFilePath() === fromFile);
 }

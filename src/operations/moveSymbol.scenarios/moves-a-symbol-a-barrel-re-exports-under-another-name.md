@@ -1,6 +1,6 @@
 # moves a symbol a barrel re-exports under another name
 
-Known wrong, pinned as it behaves today. `src/index.ts` re-exports `first as one`; the split re-export drops the alias, so the barrel no longer exports the `one` that `src/main.ts` imports ([#285](https://github.com/yearofthedan/weaver/issues/285), in a re-export). The new path is also `./b.js` in a barrel that writes `./a.ts` ([#282](https://github.com/yearofthedan/weaver/issues/282)). The response still says there are no type errors, because it checks only the files the move modified.
+`src/index.ts` re-exports `first as one`; the split re-export keeps the alias `src/main.ts` imports, and the `.ts` ending of the path it came from.
 
 ## Given
 
@@ -67,7 +67,7 @@ export const first = 1;
 
 ```ts src/index.ts
 export { second } from "./a.ts";
-export { first } from "./b.js";
+export { first as one } from "./b.ts";
 ```
 
 ```ts src/main.ts

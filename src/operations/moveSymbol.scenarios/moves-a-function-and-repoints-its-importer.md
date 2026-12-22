@@ -1,6 +1,6 @@
 # moves a function and repoints its importer
 
-The importer's specifier comes back as `./helpers.js` although the importer wrote `./utils` with no extension. It type-checks, but `move-file` keeps the importer's style and `move-symbol` does not; pinned as it behaves today and queued in `docs/handoff.md`. The emptied source stays on disk as a blank file.
+The importer keeps writing its specifiers with no extension. The emptied source stays on disk as a blank file.
 
 ## Given
 
@@ -54,7 +54,7 @@ export function greetUser(name: string): string {
 ```
 
 ```ts src/main.ts
-import { greetUser } from "./helpers.js";
+import { greetUser } from "./helpers";
 
 console.log(greetUser("World"));
 ```

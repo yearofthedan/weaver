@@ -91,9 +91,13 @@ ts-morph's `SourceFile.delete()` removes the file from the in-memory project gra
 
 `extractFunction` delegates to the TypeScript language service's built-in "Extract Symbol" refactor via `ls.getApplicableRefactors()` + `ls.getEditsForRefactor()`. ts-morph does not add higher-level abstractions over this — `project.getLanguageService().compilerObject` is the intended access path. No hand-rolled reimplementation here.
 
-### Import rewriting (`ImportRewriter`) — no native ts-morph alternative
+### `moveSymbol` — TypeScript's "Move to file" refactor
 
-ts-morph has no API for "rewrite imports of symbol X from file A to file B". The closest is `sourceFile.move()` (rewrites all imports of the file, not a specific symbol), which is broken for our use cases (see above). `ImportRewriter` uses throwaway in-memory ts-morph Projects for AST parsing and mutation — this is appropriate given that no library API exists for symbol-level import rewriting.
+ts-morph has no API for "move symbol X from file A to file B"; its `sourceFile.move()` moves a whole file and is broken for our use cases (see above). `move-symbol` asks the language service for the "Move to file" refactor instead, through `project.getLanguageService().compilerObject`. ts-morph's own `getEditsForRefactor` wrapper has no parameter for the target file. What weaver adds around that refactor, and the TypeScript faults it works around, is in [move-symbol's internals](../internals/move-symbol.md).
+
+### `compilerOptions.set()` marks every file unsaved and may not take effect
+
+Verified against ts-morph 28.0.0 and TypeScript 6.0.2. After `project.compilerOptions.set()`, `isSaved()` is false for every source file, so it can't say which files an operation changed. A program that already exists is also reused as it was: setting `allowJs` adds no `.js` file until the project's list of files changes.
 
 ### Summary
 
@@ -103,7 +107,7 @@ ts-morph has no API for "rewrite imports of symbol X from file A to file B". The
 | `moveDirectory` | `dir.move()` — buggy | Yes — per-file `getEditsForFileRename` |
 | `deleteFile` | `sourceFile.delete()` — incomplete | Yes — manual importer cleanup |
 | `extractFunction` | TS LS `getEditsForRefactor` ✓ | Yes — already using it |
-| Import rewriting | None for symbol-level | Yes — `ImportRewriter` with in-memory AST |
+| `moveSymbol` | TS LS `getEditsForRefactor` ✓ | Yes — already using it |
 
 ### What ts-morph actually provides
 
@@ -155,9 +159,3 @@ one — the flag is a private own-property, and `compilerNode.hasBOM` is undefin
 supported way to detect it is to read the file's existing bytes before overwriting them. That is
 what `persistSourceFile` (`src/ts-engine/project/persist-source-file.ts`) does, and why it reads a file it
 is about to replace.
-
-The related trap is not the write itself but anything that *prefixes* content afterwards. A BOM is
-only an encoding hint at byte 0; pushed anywhere else it becomes a stray U+FEFF in the source.
-`move-symbol` prepends an import to the source file when the moved symbol still has references
-behind it, so it splits the mark off first. Any code that prepends to a file's existing text needs
-`splitLeadingBom` rather than plain concatenation.

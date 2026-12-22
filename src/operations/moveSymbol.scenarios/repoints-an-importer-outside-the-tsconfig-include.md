@@ -57,7 +57,7 @@ export function greetUser(name: string): string {
 ```
 
 ```ts tests/utils.test.ts
-import { greetUser } from "../src/helpers.js";
+import { greetUser } from "../src/helpers";
 
 console.log(greetUser("Test"));
 ```

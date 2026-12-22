@@ -55,13 +55,13 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "add", "destFil
 ```
 
 ```ts src/featureA.ts
-import { add } from "./helpers.js";
+import { add } from "./helpers";
 
 export const a = add(1, 2);
 ```
 
 ```ts src/featureB.ts
-import { add } from "./helpers.js";
+import { add } from "./helpers";
 
 export const b = add(3, 4);
 ```

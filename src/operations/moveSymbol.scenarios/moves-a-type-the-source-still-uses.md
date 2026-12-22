@@ -1,6 +1,6 @@
 # moves a type the source still uses
 
-Known wrong, pinned as it behaves today. `Box` stays in `src/a.ts` and refers to `Shape`, so `src/a.ts` imports it back, but as a value ([#283](https://github.com/yearofthedan/weaver/issues/283)) and from a `.js` path the project does not use ([#282](https://github.com/yearofthedan/weaver/issues/282)). Both fail when Node runs the `.ts` files directly, though the type check is clean. The new import also uses double quotes among single ones, and the blank line before `Box` is gone ([#287](https://github.com/yearofthedan/weaver/issues/287)).
+`Box` stays in `src/a.ts` and refers to `Shape`, so `src/a.ts` imports it back, as a type and from a `.ts` path: Node runs the `.ts` files directly and fails on a value import of a type. The blank line before `Box` stays.
 
 ## Given
 
@@ -58,9 +58,11 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "Shape", "destFile"
 ```
 
 ```ts src/a.ts
-import { Shape } from "./types.js";
+import type { Shape } from './types.ts';
+
 export const name = 'harness-gateway';
 export const other = 1;
+
 export type Box = { shape: Shape };
 
 export const use = (box: Box): string => `${name} ${box.shape.size}`;

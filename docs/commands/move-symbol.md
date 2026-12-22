@@ -51,10 +51,13 @@ Move and overwrite an existing same-named declaration:
 weaver move-symbol '{"sourceFile":"src/a.ts","symbolName":"foo","destFile":"src/b.ts","force":true}'
 ```
 
+Imports and re-exports of the symbol keep the ending (`./a`, `./a.js`, `./a.ts`), quotes and alias of the ones they replace. An import that only the moved declaration used goes with it, and a non-exported declaration it uses is exported from the source so the destination can import it. The declaration keeps its text and the comments attached to it.
+
 ## Limitations
 
 - The symbol must be a direct exported declaration (`export function`, `export const`, `export class`, …). Re-exports via `export { foo }` return `NOT_SUPPORTED`.
 - Class methods are not supported — top-level exports only.
 - `destFile` must be inside the workspace.
+- An importer that reaches the symbol through `export * from` the source is not repointed.
 
 → Internals: [docs/internals/move-symbol.md](../internals/move-symbol.md)
