@@ -1,4 +1,4 @@
-# The mechanically enforced subset of docs/communication-standards.md.
+# The mechanically enforced subset of the dev-skills writing rules (yearofthedan/snippets).
 #
 # One rule per line, tab-separated: <pattern><TAB><rule label>. Blank lines and
 # lines starting with # are ignored.
