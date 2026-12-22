@@ -32,14 +32,6 @@ export const FIXTURES = {
     name: "move-dir-ts",
     desc: "Nested utils/{a,b,nested/c} with sibling imports, no ESM extensions",
   },
-  moveDirTsEsm: {
-    name: "move-dir-ts-esm",
-    desc: "Same topology as moveDirTs but with .js ESM extensions and nodenext resolution",
-  },
-  moveDirSubproject: {
-    name: "move-dir-subproject",
-    desc: "Subproject (pkg/) with own tsconfig, root tsconfig excludes it",
-  },
 } as const satisfies Record<string, { name: string; desc: string }>;
 
 export type FixtureName = (typeof FIXTURES)[keyof typeof FIXTURES]["name"];
