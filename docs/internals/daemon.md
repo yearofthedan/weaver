@@ -53,7 +53,9 @@ If `serve` connects while the daemon is still loading, incoming tool calls are r
 
 ## Request serialisation
 
-The daemon processes one request at a time using a promise-chain mutex in `daemon.ts`. Concurrent socket connections are queued rather than interleaved. This prevents concurrent mutations from corrupting the in-memory project graph.
+The daemon processes one request at a time using a promise-chain mutex in `request-queue.ts`. Concurrent socket connections are queued rather than interleaved. This prevents concurrent mutations from corrupting the in-memory project graph.
+
+A request whose handling throws is reported and logged, and does not stop the requests behind it: the queue catches the failure, so the next enqueue still runs. The failure path writes no response — `logger.log` is the last statement of `handleSocketRequest`, so a throw can follow a successful `socket.write`, and a second write would splice another JSON line into that connection's stream for the client to misparse; a request that dies before its write is answered by the client's own timeout. The reporter is the last line of defence and must not throw, or it re-poisons the chain. A non-verbose daemon has no logger, so a failed request is dropped silently.
 
 ## Path params
 
@@ -114,7 +116,7 @@ Exported from `daemon.ts`. Reads the lockfile PID, sends SIGTERM, polls until `i
 `handleSocketRequest` in `daemon.ts` intercepts `method === "ping"` before calling `dispatchRequest`, returning `{ status: "success", buildId }` directly. This avoids adding `ping` to the `OPERATIONS` table and keeps the dispatcher clean of protocol-level concerns.
 
 **`dispatchRequest` is total — the socket handler only serialises.**
-Every failure, including anything an operation throws, is caught inside `dispatchRequest` and returned as a `DispatchResponse` discriminated on `status`. The handler does not map `EngineError` to a code; it owns only `PARSE_ERROR`, which describes a malformed wire message rather than a failed operation, and which is the sole remaining throw source in the request path (`JSON.parse`). A second transport therefore needs no error-shaping logic of its own.
+Every failure, including anything an operation throws, is caught inside `dispatchRequest` and returned as a `DispatchResponse` discriminated on `status`. The handler does not map `EngineError` to a code; it owns only `PARSE_ERROR`, which describes a malformed wire message rather than a failed operation, and which is guarded at its parse site. Any other throw out of the handler is caught by the queue — see Request serialisation. A second transport therefore needs no error-shaping logic of its own.
 
 **A daemon is reused only if it is running the build on disk.**
 `build-id.ts` defines the build as the mtime of `dist/adapters/cli/cli.js` — the entry both the CLI and the daemon it spawns run from. The daemon captures it at module load into `RUNNING_BUILD_ID` and reports it from `ping`; `ensureDaemon` compares against a fresh read and, on mismatch, calls `stopDaemon` and respawns.

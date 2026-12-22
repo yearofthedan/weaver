@@ -28,17 +28,15 @@ export function createLogger(workspace: string): DaemonLogger {
     logPath,
 
     log(entry: LogEntry): void {
-      const line = `${JSON.stringify(entry)}\n`;
-      fs.appendFileSync(fd, line);
-
       try {
+        const line = `${JSON.stringify(entry)}\n`;
+        fs.appendFileSync(fd, line);
+
         const stat = fs.fstatSync(fd);
         if (stat.size > MAX_LOG_SIZE) {
           truncateFromHead(logPath, fd, stat.size);
         }
-      } catch {
-        // stat failure is non-fatal
-      }
+      } catch {}
     },
 
     cleanup(): void {

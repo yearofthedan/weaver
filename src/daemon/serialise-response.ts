@@ -3,11 +3,10 @@ import type { DispatchResponse } from "./dispatcher.js";
 /**
  * Serialise a `DispatchResponse` for the socket, newline-terminated.
  *
- * `handleSocketRequest` runs inside a promise-chain mutex — if it ever
- * rejects, the queue stays rejected and every later request is silently
- * dropped. `JSON.stringify` throws on a circular result (a mistake in an
- * operation's return value, not a caller error), so it is guarded here
- * rather than left as the one remaining unguarded throw on that path.
+ * `JSON.stringify` throws on a circular result — a mistake in an operation's
+ * return value, not a caller error — so it is guarded here. The guard keeps
+ * the wire contract: an unserialisable result still reaches the client as an
+ * error envelope rather than leaving it with no response at all.
  */
 export function serialiseResponse(response: DispatchResponse): string {
   try {

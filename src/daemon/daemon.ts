@@ -13,6 +13,7 @@ import { runLifecycle } from "./lifecycle.js";
 import type { DaemonLogger, LogEntry } from "./logger.js";
 import { createLogger } from "./logger.js";
 import { daemonFiles } from "./paths.js";
+import { createRequestQueue } from "./request-queue.js";
 import { shouldSuppressSelfWrite } from "./self-write-state.js";
 import { serialiseResponse } from "./serialise-response.js";
 import { validateWorkspace } from "./validate-workspace.js";
@@ -198,17 +199,6 @@ function logSocketError(logger: DaemonLogger | null, err: Error): void {
   });
 }
 
-function createRequestQueue(
-  absWorkspace: string,
-  logger: DaemonLogger | null,
-  resetIdle: () => void,
-): (socket: net.Socket, line: string) => void {
-  let queue: Promise<void> = Promise.resolve();
-  return (socket, line) => {
-    queue = queue.then(() => handleSocketRequest(socket, line, absWorkspace, logger, resetIdle));
-  };
-}
-
 function createRequestServer(
   enqueue: (socket: net.Socket, line: string) => void,
   logError: (err: Error) => void,
@@ -273,7 +263,11 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     now: Date.now,
     evict: evictAllDiagnosticParses,
   });
-  const enqueue = createRequestQueue(absWorkspace, logger, idleTimer.reset);
+  const enqueue = createRequestQueue(
+    (socket: net.Socket, line: string) =>
+      handleSocketRequest(socket, line, absWorkspace, logger, idleTimer.reset),
+    (err) => logSocketError(logger, err),
+  );
 
   await runLifecycle({
     sockPath,
