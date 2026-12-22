@@ -1,3 +1,4 @@
+import { EngineError } from "../domain/errors.js";
 import { isSensitiveFile } from "../domain/security.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { assertFileExists } from "../utils/assert-file.js";
@@ -12,9 +13,7 @@ export async function deleteFile(
   const absTarget = assertFileExists(targetFile, scope.fs);
 
   if (isSensitiveFile(absTarget)) {
-    throw Object.assign(new Error(`Refusing to delete sensitive file: ${absTarget}`), {
-      code: "SENSITIVE_FILE",
-    });
+    throw new EngineError(`Refusing to delete sensitive file: ${absTarget}`, "SENSITIVE_FILE");
   }
 
   const { importRefsRemoved } = await engine.deleteFile(absTarget, scope);
