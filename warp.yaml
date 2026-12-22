@@ -107,7 +107,7 @@ root:
           dir: extract-function
           archetype: capability
           dependencies: [base, operations, utils, 'npm:ts-morph', 'node:path']
-          test: { dependencies: [testing, ports] }
+          test: { dependencies: [testing] }
         type-errors:
           dir: type-errors
           archetype: capability
