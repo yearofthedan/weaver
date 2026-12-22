@@ -37,7 +37,7 @@ If the socket file exists but the process is not running (stale lockfile), the s
 
 ## Auto-spawn
 
-`serve` auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the `serve` session that created it.
+`serve` auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the `serve` session that created it. Once the ready signal arrives, `spawnDaemon` destroys the child's piped stderr as well as calling `child.unref()`: the pipe is a separate handle, and leaving it open keeps the parent's event loop alive.
 
 `serve` calls `ensureDaemon` at startup and again per tool call. If the daemon dies mid-session, the next tool call attempts to reconnect/spawn and may briefly return `DAEMON_STARTING` while the new daemon is coming up.
 
@@ -71,6 +71,7 @@ Implemented in `src/daemon/watcher.ts` using chokidar.
 - Filters to `TS_EXTENSIONS` — `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
 - Debounces file events (200ms) to avoid thrash during save bursts.
 - Skips events for writes the daemon made itself. Those writes are observed twice: the retained diagnostic parse is evicted as the write lands, and the engine is brought to the written text at the end of the dispatch that wrote. Neither is gated on the post-write type check, so a write that suppresses it still reaches the ts-morph project and the diagnostic program.
+- The self-write ledger tracks at most 1,000 paths. The largest single operation measured on a real app wrote about 22 files, so a directory move ten times that size still fits and eviction engages only on a pathological run.
 - Calls `invalidateFile(path)` on content changes.
 - Calls `invalidateAll()` on add/remove events.
 

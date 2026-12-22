@@ -36,6 +36,9 @@ The specifier forms a project can use are open-ended — `paths` aliases, `baseU
 
 One consequence worth knowing: TypeScript resolves `./x.js` to `x.ts` under every `moduleResolution` mode when the `.js` is not itself in the program, so it offers to repoint a specifier naming a real hand-written `.js` that is staying put; `isCoexistingJsFileEdit` (`ts-engine/imports/rewrite-importers-of-moved-file.ts`) suppresses that.
 
+**Paths reach the language service unresolved.**
+ts-morph stores a source file under the path the OS handed back, symlinks and all (`/var/folders/…` on macOS, not `/private/var/folders/…`). `getEditsForFileRename` passes `oldPath` and `newPath` as given; resolving them through `realpath` first produces a path the language service matches to no source file, and it returns zero edits.
+
 **Why incremental graph updates instead of full invalidation?**
 ts-morph caches project state keyed by file path. After `renameSync`, the old path no longer exists but may still be in the cache. `TsMorphEngine` updates the graph incrementally (remove old source file, add new) rather than rebuilding the entire project. Full invalidation (`invalidateProject`) destroys the in-memory project graph, losing knowledge of files moved in previous calls within the same daemon session — causing ENOENT on sequential moves. Incremental updates keep the graph accurate across calls. See [docs/tech/ts-morph-apis.md](../tech/ts-morph-apis.md) for why `sourceFile.move()` is not used for this.
 
