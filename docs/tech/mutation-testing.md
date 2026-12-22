@@ -60,7 +60,7 @@ The dry run runs the full suite (1401 tests) to build the `perTest` coverage map
 Use an explicit env var (e.g. `STRYKER_RELATED=false`) and two named scripts (`test:mutate` / `test:mutate:ci`) instead.
 
 **Stryker JSON reporter must be explicitly enabled.**
-The config must list `json` in `reporters` and configure `jsonReporter.fileName`. It is not on by default. Required for the `/mutate-triage` skill to parse structured output.
+The config must list `json` in `reporters` and configure `jsonReporter.fileName`. It is not on by default. Required for the `mutation-triage` skill to parse structured output.
 
 **`.pnpm-store` must be in `ignorePatterns`.**
 The dev container keeps pnpm's content-addressed store at `/workspaces/weaver/.pnpm-store`. Stryker's sandbox copy resolves symlinks and fails with `ENOENT` when link targets don't exist in the sandbox (e.g. stale worktree symlinks in `.pnpm-store/v10/projects/`). Adding `".pnpm-store"` to `ignorePatterns` excludes it from the copy.
@@ -79,6 +79,17 @@ Compare the survivor *positions*, not the headline score. Two runs can both read
 
 **Kill stryker processes before cleaning `.stryker-tmp`.**
 Stryker's sandbox directories (`.stryker-tmp/sandbox-*`) can't be removed by `rm -rf` while worker processes still have them open. Run `pkill -f stryker` and wait a moment before cleaning. Stale sandboxes also cause Biome to error with "Found a nested root configuration" — run `rm -rf .stryker-tmp` before `pnpm check`.
+
+## Triaging survivors
+
+The dev-skills `mutation-triage` skill classifies survivors. It asks for a scope, a report path, an accepted-survivors list, and where to record a noise survivor. Weaver records a noise survivor in its lane's known-survivors section, the last column below:
+
+| Lane | Report | Targeted run | Accepted survivors |
+|---|---|---|---|
+| src | `reports/mutation/mutation.json` | `pnpm test:mutate:file <path>` | [Known surviving mutants](#known-surviving-mutants-current) |
+| eval | `reports/mutation-eval/mutation.json` | `pnpm test:mutate:eval:file <path>` | [Eval harness — known surviving mutants](#eval-harness--known-surviving-mutants) |
+
+The incremental caches (`reports/stryker-incremental.json`, `reports/stryker-eval-incremental.json`) are untracked: CI publishes them and `pnpm mutate:cache` fetches them.
 
 ---
 
@@ -223,7 +234,7 @@ Fixed gaps are removed. Remaining survivors by category:
 
 ## Hard-won lessons
 
-A mutation threshold is an alarm, not a target — the CI floor of 75 is not something to "hit". When a mutant survives, classify it: (a) **real gap** — the suite can't catch this logic inversion, write the missing assertion; (b) **noise** — structurally unreachable or equivalent, document exactly why (the catalog below is that record); (c) **dead code** — the branch can't be reached, remove it (see [code-standards § Defensive code vs. dead branches](../code-standards.md)). "We hit 75%" is not a classification. Optional chaining, default values, and defensive guards that silently swallow impossible states are the most dangerous survivors — they turn future bugs into silent wrong answers instead of loud crashes. If the code is supposed to always find what it looks for, make it throw when it doesn't. `/mutate-triage` carries this discipline.
+A mutation threshold is an alarm, not a target — the CI floor of 75 is not something to "hit". When a mutant survives, classify it: (a) **real gap** — the suite can't catch this logic inversion, write the missing assertion; (b) **noise** — structurally unreachable or equivalent, document exactly why (the catalog below is that record); (c) **dead code** — the branch can't be reached, remove it (see [code-standards § Defensive code vs. dead branches](../code-standards.md)). "We hit 75%" is not a classification. Optional chaining, default values, and defensive guards that silently swallow impossible states are the most dangerous survivors — they turn future bugs into silent wrong answers instead of loud crashes. If the code is supposed to always find what it looks for, make it throw when it doesn't. The dev-skills `mutation-triage` skill carries this discipline.
 
 **The incremental report cannot tell you a test is redundant.**
 Each mutant's `killedBy` records only the *first* test that killed it (always length 1), so a test that isn't a recorded killer of anything may still independently kill mutants an earlier test reached first. Using "kills no mutant" from `stryker-*-incremental.json` to hunt redundant tests over-flags massively (one trim pass measured 321 of 417 tests as non-killers). It is a *candidate* signal at best. The only sound check that a test is redundant is to remove it and re-run `pnpm test:mutate:eval:file <source>` (or `test:mutate:file`): if the survivor set is unchanged, the test carried no unique coverage. Verify one candidate at a time before/after — never cut on the report alone.

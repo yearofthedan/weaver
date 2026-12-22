@@ -2,7 +2,7 @@
 # commit-msg gate over the prose a commit introduces — its subject line, added
 # markdown, and added code comments. The literal phrases in
 # docs/communication-phrases.txt reject the commit: same input, same verdict,
-# every time. The rest of docs/communication-standards.md needs judgment, which
+# every time. The rest of the dev-skills writing rules needs judgment, which
 # prose-reviewer gives when implement reviews a block.
 #
 # commit-msg fires with the index staged and before the commit object exists, so
