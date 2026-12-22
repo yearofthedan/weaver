@@ -1,11 +1,3 @@
-/**
- * Runs the gate lane once per roster model and fails the command if any
- * model's run failed. A thin spawning adapter over the pure plan builder in
- * `eval/harness/gate-plan.ts` — no gating logic lives here.
- *
- * Usage: pnpm eval:gate [-t <case-regex>]
- * WEAVER_EVAL_TRIALS, if set, overrides every model's roster trial count.
- */
 import { spawn } from "node:child_process";
 import { GATING_MODELS } from "../eval/harness/config.js";
 import { buildGatePlans, extractRunCost, type GateRunPlan } from "../eval/harness/gate-plan.js";

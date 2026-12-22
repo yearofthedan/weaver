@@ -11,7 +11,6 @@ const config = {
   mutate: [
     "eval/harness/**/*.ts",
     "!eval/**/*.test.ts",
-    // Content fixtures, not logic — see docs/tech/mutation-testing.md.
     "!eval/harness/clutter.ts",
     "!eval/harness/tools.ts",
   ],
@@ -30,9 +29,6 @@ const config = {
     low: 60,
     break: 75,
   },
-  // src/ must stay in the sandbox: eval unit tests import OPERATION_NAMES from
-  // the dispatcher. .claude/skills/ must too: skill-file/context tests read the
-  // shipped SKILL.md bodies. Everything the eval tests don't need is ignored.
   ignorePatterns: [
     ".pnpm-store",
     "dist",

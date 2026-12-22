@@ -1,15 +1,7 @@
-// Renders a Stryker JSON report as a GitHub step summary.
-//
-// Distinguishes a run that produced a low score from one that never produced a
-// report at all: the second is a broken run, and reporting it as a quality
-// problem sends the reader looking for survivors that do not exist.
-//
-// Usage: node scripts/mutation-summary.mjs <report.json> <lane label>
 import { readFileSync } from "node:fs";
 
 const [reportPath, lane] = process.argv.slice(2);
 
-/** Mutant statuses that represent a real verdict, and so belong in the denominator. */
 const SCORED = new Set(["Killed", "Survived", "NoCoverage", "Timeout"]);
 const KILLED = new Set(["Killed", "Timeout"]);
 
@@ -50,9 +42,6 @@ function render() {
     "not comparable to a full-scope run. Download the report artifact for detail.",
   ];
 
-  // A timeout counts as killed, so a run full of them reports a healthy score
-  // while having evaluated far less than it appears to. Say so rather than
-  // letting the headline number flatter the run.
   if (timedOut > killed / 4) {
     lines.push(
       "",

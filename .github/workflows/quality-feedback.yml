@@ -5,10 +5,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Runs share one incremental cache per lane. Without a group, two pushes close
-# together both restore the same baseline and the later save discards the
-# other's results. Queue instead of cancelling: a cancelled run never reaches
-# its save step, losing everything it computed.
 concurrency:
   group: quality-feedback
   cancel-in-progress: false
@@ -32,9 +28,6 @@ jobs:
 
       - run: pnpm build
 
-      # Caches saved on a branch are invisible to sibling branches, but every
-      # branch can read the default branch's. Running on push to main is what
-      # makes this baseline shared rather than per-ref.
       - name: Restore Stryker incremental cache
         uses: actions/cache/restore@v5
         with:
@@ -55,8 +48,6 @@ jobs:
           path: reports/stryker-incremental.json
           key: stryker-incremental-${{ github.run_id }}
 
-      # Published separately from the report so `scripts/pull-mutation-cache.sh`
-      # can fetch the baseline alone. Short retention: only the newest is useful.
       - name: Upload incremental cache artifact
         uses: actions/upload-artifact@v7
         if: always()
@@ -78,10 +69,6 @@ jobs:
         if: always()
         run: node scripts/mutation-summary.mjs reports/mutation/mutation.json "Src lane" >> "$GITHUB_STEP_SUMMARY"
 
-      # The score itself does not gate: an incremental run scores only the
-      # mutants the cache did not cover, so comparing that subset to a
-      # project-wide threshold is meaningless. A run that produced no report at
-      # all is a real breakage and does fail the job.
       - name: Fail if the run produced no report
         if: always()
         run: test -f reports/mutation/mutation.json
