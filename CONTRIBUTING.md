@@ -32,6 +32,10 @@ pnpm eval        # full LLM skill eval (needs a local model server — see docs/
 pnpm check       # biome + build + coverage + test:eval (full check; also what CI runs)
 ```
 
+Tests that use `runBuiltCliCommand` (`src/__testHelpers__/process-helpers.ts`) run `dist/`, not `src/`, because build identity is only observable on the built entry. They need `pnpm build` first; `pnpm check` builds before it tests.
+
+`src/__testHelpers__/test-cleanup.ts` deletes git's repository-discovery variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest) from the test process. A git hook exports them, and a child `git` that inherits them ignores its `cwd`. In a linked worktree `GIT_DIR` is absolute, so a test's `git commit` in a temp directory would write into the real repository.
+
 The pre-commit hook (`scripts/pre-commit.sh`) runs biome on the staged files and
 type-checks the source, the tests and the eval harness, so a commit takes seconds.
 The test suites run in `pnpm check`, which `implement` runs before each block
