@@ -78,8 +78,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "26.6.12",
     "@types/tmp": "0.2.6",
     "@vitest/coverage-v8": "4.1.12",
