@@ -54,7 +54,7 @@ export const VERSION = "1.0.0";
 ```
 
 ```ts src/consumer.ts
-import { VERSION } from "./constants.js";
+import { VERSION } from "./constants";
 
 export const v = VERSION;
 ```

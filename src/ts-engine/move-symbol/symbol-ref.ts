@@ -8,6 +8,8 @@ export class SymbolRef {
 
   readonly declarationText: string;
 
+  readonly statement: Node;
+
   private readonly _removeFn: () => void;
   private readonly _isDirectExport: boolean;
   private _removed = false;
@@ -16,12 +18,14 @@ export class SymbolRef {
     filePath: string,
     name: string,
     declarationText: string,
+    statement: Node,
     removeFn: () => void,
     isDirectExport: boolean,
   ) {
     this.filePath = filePath;
     this.name = name;
     this.declarationText = declarationText;
+    this.statement = statement;
     this._removeFn = removeFn;
     this._isDirectExport = isDirectExport;
   }
@@ -49,6 +53,7 @@ export class SymbolRef {
       sourceFile.getFilePath() as string,
       symbolName,
       declarationText,
+      stmt,
       removeFn,
       isDirectExport,
     );

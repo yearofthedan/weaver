@@ -30,7 +30,7 @@ sequenceDiagram
     participant O as moveSymbol operation
     participant E as engine (TsMorphEngine)
     participant TMS as tsMoveSymbol
-    participant IR as ImportRewriter
+    participant LS as TypeScript language service
     participant SR as SymbolRef
     participant WS as WorkspaceScope
 
@@ -40,15 +40,13 @@ sequenceDiagram
     D->>O: moveSymbol(engine, ..., scope)
     O->>E: moveSymbol(source, symbol, dest, scope)
     E->>TMS: tsMoveSymbol(projectHost, source, symbol, dest, scope)
-    TMS->>SR: SymbolRef.from(sourceFile, symbolName)
+    TMS->>SR: SymbolRef.fromExport(sourceFile, symbolName)
     SR-->>TMS: resolved symbol ref
-    TMS->>TMS: AST surgery (copy decl, add export)
-    TMS->>IR: rewrite(importerFiles, symbol, oldSource, newSource, scope)
-    IR->>WS: writeFile() for each rewritten importer
-    TMS->>SR: remove() from source file
-    TMS->>WS: writeFile(source), writeFile(dest)
-    E->>E: fallback walk (files outside tsconfig.include)
-    E->>WS: writeFile() for additional importers
+    TMS->>TMS: repoint re-exports of the symbol
+    TMS->>LS: getEditsForRefactor("Move to file")
+    LS-->>TMS: edits to source, destination and importers
+    TMS->>TMS: apply edits, keep the declaration's own text, merge imports
+    TMS->>WS: writeFile() for each changed file
     E-->>O: done
     O-->>D: { filesModified: scope.modified, filesSkipped: scope.skipped }
     D-->>T: { status: "success", filesModified, filesSkipped }
@@ -123,12 +121,6 @@ Input validation is at the dispatcher layer; output filtering is at the operatio
 - `modified` / `skipped` getters — return tracked paths
 
 The dispatcher constructs a `WorkspaceScope` from the workspace string and a `NodeFileSystem` instance, then passes it to the operation. All mutating operations use `WorkspaceScope`.
-
-`ImportRewriter` (`src/ts-engine/imports/import-rewriter.ts`) rewrites named imports and re-exports of a moved symbol across a set of files. It provides:
-- `rewrite(files, symbolName, oldSource, newSource, scope)` — scan files, rewrite matching import/export declarations, write via `scope.writeFile()`
-- `rewriteScript(filePath, content, symbolName, oldSource, newSource, scope)` — rewrite a single script string; the public entry point for a caller that supplies the content itself (`rewrite` calls it once per file)
-
-The rewriter uses throwaway in-memory ts-morph projects for AST-based rewriting. It handles full-move (repoint specifier), partial-move (split and add new import), and merge (combine with existing destination import). It operates on script text rather than files on disk.
 
 ---
 

@@ -57,7 +57,7 @@ export const FOO = 1;
 ```
 
 ```ts src/importer.ts
-import { FOO } from "./b.js";
+import { FOO } from "./b";
 
 export const x = FOO;
 ```

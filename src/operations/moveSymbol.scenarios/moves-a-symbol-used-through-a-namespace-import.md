@@ -1,6 +1,6 @@
 # moves a symbol used through a namespace import
 
-Known wrong, pinned as it behaves today. `src/main.ts` calls `A.greet()` through `import * as A`, and the move leaves it calling a function `./a` no longer exports. The response still says there are no type errors, because it checks only the files the move modified.
+`src/main.ts` calls `A.greet()` through `import * as A`, so it gains a namespace import of the destination and calls `greet` through that.
 
 ## Given
 
@@ -40,7 +40,8 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "greet", "destFile"
   "status": "success",
   "filesModified": [
     "src/a.ts",
-    "src/b.ts"
+    "src/b.ts",
+    "src/main.ts"
   ],
   "filesSkipped": [],
   "symbolName": "greet",
@@ -64,8 +65,9 @@ export function greet(): string {
 
 ```ts src/main.ts
 import * as A from "./a";
+import * as b from "./b";
 
-export const words = [A.greet(), A.part()];
+export const words = [b.greet(), A.part()];
 ```
 
 ```json tsconfig.json
