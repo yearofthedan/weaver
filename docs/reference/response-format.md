@@ -56,10 +56,10 @@ With type errors after the write:
 ```json
 {
   "status": "success",
+  "symbolName": "verify",
   "references": [
     { "file": "/repo/src/api.ts", "line": 5, "col": 3, "length": 6 }
-  ],
-  "message": "Found 1 references"
+  ]
 }
 ```
 
@@ -73,7 +73,7 @@ Read-only results are never filtered to the workspace boundary. Hiding cross-pac
 {
   "status": "error",
   "error": "SYMBOL_NOT_FOUND",
-  "message": "Could not find symbol at line 5, column 10"
+  "message": "No symbol at line 5, col 10 in /repo/src/api.ts"
 }
 ```
 
