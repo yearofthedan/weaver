@@ -29,7 +29,7 @@ weaver move-directory '{"oldPath": "src/utils", "newPath": "src/helpers"}'
 {
   "status": "success",
   "filesMoved": ["src/helpers/a.ts", "src/helpers/b.ts", "src/helpers/icon.svg"],
-  "filesModified": ["src/main.ts", "src/components/Total.ts"],
+  "filesModified": ["src/main.ts", "src/helpers/a.ts", "src/helpers/b.ts", "src/helpers/icon.svg"],
   "filesSkipped": [],
   "oldPath": "src/utils",
   "newPath": "src/helpers"
@@ -39,7 +39,7 @@ weaver move-directory '{"oldPath": "src/utils", "newPath": "src/helpers"}'
 | Field | Description |
 | --- | --- |
 | `filesMoved` | Every file physically moved (source + non-source). |
-| `filesModified` | Files outside the moved directory whose imports were rewritten. |
+| `filesModified` | Files outside the moved directory whose imports were rewritten, plus every moved file at its new path. |
 | `filesSkipped` | Importers outside the workspace boundary. |
 
 See [response format](../reference/response-format.md).
@@ -57,8 +57,8 @@ weaver move-directory '{"oldPath": "/repo/src/utils", "newPath": "/repo/src/help
 ## Limitations
 
 - Both paths must be inside the workspace.
-- `node_modules`, `.git`, and similar `SKIP_DIRS` nested inside the source directory are not enumerated and stay where they are.
-- Symbolic links are skipped.
+- `node_modules`, `.git`, and similar `SKIP_DIRS` nested inside the source directory move with it, since the directory moves in one rename, but their files are not listed in `filesMoved` or `filesModified` and their imports are not rewritten.
+- Symlinks inside the source directory move with it but are not listed in `filesMoved`.
 - Dynamic `import()` calls with computed paths are not updated.
 - Sub-project boundaries (nested `tsconfig.json`) are respected — internal imports are preserved.
 
