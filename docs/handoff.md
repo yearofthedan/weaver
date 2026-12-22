@@ -204,6 +204,8 @@ These came from using weaver on real work, where a gap costs a user something.
 
 Real gains that nothing else is blocked on.
 
+- **`extract-function` writes the new function unformatted** `[needs design]` — `applyExtractSymbol` (`extract-symbol.ts`) passes `{}` as `getEditsForRefactor`'s format options, so the body comes back unindented with no spaces around operators or after commas (`function add(x: number,y: number) {\nreturn x+y;\n}`), and the call site loses its comma space too. **Measured 2026-12-22:** the same refactor with `ts.getDefaultFormatCodeSettings("\n")` returns `function add(x: number, y: number) {\n    return x + y;\n}` — formatted, but at four-space indent, which is not what a two-space project wants either. Decide where the settings come from (the project's editorconfig or formatter config, the indent of the surrounding code, a fixed default). The four success cases in `src/operations/extractFunction.scenarios/` pin today's output; update their `## Then` with the fix.
+
 Cheap and unblocked first — none of these needs a spec session.
 
 - **Two one-line wipes on the move path** `[chore]` — found by the review pass over the `filesModified` fix on 2026-12-21, both outside that change's range. `src/ts-engine/imports/rewrite-own-imports.ts:50-51` calls the `scope.modified` getter twice to answer two membership tests, and the getter copies the whole set on every call (`src/domain/workspace-scope.ts:64`); snapshot it once and test the snapshot. `src/ts-engine/relocate/relocate.ts:34-36` asks `exists(destDir)` before `mkdir(destDir, { recursive: true })`, which is already idempotent — one redundant stat per call, and the check-then-act shape.
