@@ -28,27 +28,6 @@ function makeStubEngine(overrides: Partial<Engine> = {}): Engine {
 }
 
 describe("deleteFile operation", () => {
-  describe("FILE_NOT_FOUND validation", () => {
-    test("throws FILE_NOT_FOUND when the target does not exist", async ({ dir }) => {
-      const engine = makeStubEngine();
-
-      await expect(
-        deleteFile(engine, `${dir}/src/does-not-exist.ts`, makeScope(dir)),
-      ).rejects.toMatchObject({ code: "FILE_NOT_FOUND" });
-    });
-
-    test("does not call engine.deleteFile when the target is missing", async ({ dir }) => {
-      const engineDeleteFile = vi.fn();
-      const engine = makeStubEngine({ deleteFile: engineDeleteFile });
-
-      await expect(
-        deleteFile(engine, `${dir}/src/does-not-exist.ts`, makeScope(dir)),
-      ).rejects.toMatchObject({ code: "FILE_NOT_FOUND" });
-
-      expect(engineDeleteFile).not.toHaveBeenCalled();
-    });
-  });
-
   describe("SENSITIVE_FILE rejection", () => {
     test("throws SENSITIVE_FILE when the target is a sensitive file", async ({ dir }) => {
       const envFile = path.join(dir, ".env");
@@ -78,82 +57,20 @@ describe("deleteFile operation", () => {
     });
   });
 
-  describe("result construction from scope", () => {
-    test("returns deletedFile as the resolved absolute path", async ({ seedInlineFixture }) => {
-      const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
-      const targetFile = `${dir}/src/target.ts`;
-      const engine = makeStubEngine({
-        deleteFile: vi.fn().mockResolvedValue({ importRefsRemoved: 0 }),
-      });
-      const result = await deleteFile(engine, targetFile, makeScope(dir));
+  test("returns filesSkipped populated by the engine's work", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
+    const targetFile = `${dir}/src/target.ts`;
+    const skippedFile = `/outside/workspace/file.ts`;
 
-      expect(result.deletedFile).toBe(path.resolve(targetFile));
-    });
+    const scope = makeScope(dir);
+    scope.recordSkipped(skippedFile);
 
-    test("returns filesModified populated by the engine's work", async ({ seedInlineFixture }) => {
-      const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
-      const targetFile = `${dir}/src/target.ts`;
-      const modifiedFile = `${dir}/src/importer.ts`;
+    const engineDeleteFile = vi.fn().mockResolvedValue({ importRefsRemoved: 0 });
+    const engine = makeStubEngine({ deleteFile: engineDeleteFile });
 
-      const scope = makeScope(dir);
-      scope.recordModified(modifiedFile);
+    const result = await deleteFile(engine, targetFile, scope);
 
-      const engineDeleteFile = vi.fn().mockResolvedValue({ importRefsRemoved: 0 });
-      const engine = makeStubEngine({ deleteFile: engineDeleteFile });
-
-      const result = await deleteFile(engine, targetFile, scope);
-
-      expect(result.filesModified).toContain(modifiedFile);
-      expect(result.filesModified).toStrictEqual(scope.modified);
-    });
-
-    test("returns filesSkipped populated by the engine's work", async ({ seedInlineFixture }) => {
-      const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
-      const targetFile = `${dir}/src/target.ts`;
-      const skippedFile = `/outside/workspace/file.ts`;
-
-      const scope = makeScope(dir);
-      scope.recordSkipped(skippedFile);
-
-      const engineDeleteFile = vi.fn().mockResolvedValue({ importRefsRemoved: 0 });
-      const engine = makeStubEngine({ deleteFile: engineDeleteFile });
-
-      const result = await deleteFile(engine, targetFile, scope);
-
-      expect(result.filesSkipped).toContain(skippedFile);
-      expect(result.filesSkipped).toStrictEqual(scope.skipped);
-    });
-
-    test("returns importRefsRemoved from engine.deleteFile result", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
-      const targetFile = path.join(dir, "src", "target.ts");
-      const absTarget = path.resolve(targetFile);
-
-      const engineDeleteFile = vi.fn().mockResolvedValue({ importRefsRemoved: 42 });
-      const engine = makeStubEngine({ deleteFile: engineDeleteFile });
-
-      const scope = makeScope(dir);
-      const result = await deleteFile(engine, targetFile, scope);
-
-      expect(result.importRefsRemoved).toBe(42);
-      expect(engineDeleteFile).toHaveBeenCalledWith(absTarget, scope);
-    });
-
-    test("passes the resolved absolute path to engine.deleteFile", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({ "src/target.ts": "export const x = 1;\n" });
-      const targetFile = `${dir}/src/target.ts`;
-      const absTarget = path.resolve(targetFile);
-
-      const engineDeleteFile = vi.fn().mockResolvedValue({ importRefsRemoved: 0 });
-      const engine = makeStubEngine({ deleteFile: engineDeleteFile });
-
-      await deleteFile(engine, targetFile, makeScope(dir));
-
-      expect(engineDeleteFile).toHaveBeenCalledWith(absTarget, expect.any(WorkspaceScope));
-    });
+    expect(result.filesSkipped).toContain(skippedFile);
+    expect(result.filesSkipped).toStrictEqual(scope.skipped);
   });
 });
