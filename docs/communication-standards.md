@@ -15,7 +15,7 @@
 - editorialising lead-ins ("honestly…", "the honest read is…")
 - the phrases "earns its place" and "load-bearing"
 
-Four strings from that list are matched mechanically: the commit-msg hook rejects a subject line or an added markdown/comment line that uses one of the phrases listed in [communication-phrases.txt](communication-phrases.txt), ignoring fenced code, inline code, and quoted text. The rest need judgment, so a model reviews them instead of a matcher.
+Four strings from that list are matched mechanically: the commit-msg hook rejects a subject line or an added markdown/comment line that uses one of the phrases listed in [communication-phrases.txt](communication-phrases.txt), ignoring fenced code, inline code, and quoted text. The rest need judgment, so `prose-reviewer` judges them when `implement` reviews a block.
 
 When communicating with the user, protect their cognitive load. Prefer a table, a concise list, or bare fact over a paragraph that leads up to one.
 

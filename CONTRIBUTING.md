@@ -32,11 +32,11 @@ pnpm eval        # full LLM skill eval (needs a local model server — see docs/
 pnpm check       # biome + build + coverage + test:eval (full check; also what CI runs)
 ```
 
-The pre-commit hook (`scripts/pre-commit.sh`) picks a tier from what the commit
-touches: a change confined to `eval/` and `docs/` runs only biome + `test:eval`,
-while anything touching `src/`, skills, or a root config runs the full
-`biome + build + test:all` gate. Coverage is omitted from the hook because it has
-no threshold — it's a report, not a gate, and CI still produces it.
+The pre-commit hook (`scripts/pre-commit.sh`) runs biome on the staged files and
+type-checks the source, the tests and the eval harness, so a commit takes seconds.
+The test suites run in `pnpm check`, which `implement` runs before each block
+lands and CI runs on every pull request. The commit-msg hook rejects the phrases
+listed in `docs/communication-phrases.txt`.
 
 ## Project structure
 

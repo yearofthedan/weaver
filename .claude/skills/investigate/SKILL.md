@@ -1,17 +1,16 @@
 ---
 name: investigate
-description: Use when a bug's root cause is not yet confirmed — a failing test, a flake, a crash, or wrong output tagged [needs investigation] in handoff.md. Triggers before a spec or a fix exists, when the question is "what is actually causing this?"
+description: Use when a bug's root cause is not yet confirmed — a failing test, a flake, a crash, or wrong output tagged [needs investigation] in handoff.md. Triggers before a fix exists, when the question is "what is actually causing this?"
 metadata:
   internal: true
 ---
 
 # Investigate Workflow
 
-Find a *confirmed* root cause for a bug — not design or implement the fix.
-Distinct from the `spec` workflow (design discipline) and `implement` (execution discipline).
-Output: a bug spec with a recorded reproduction and a root cause backed by
-evidence, with the **fix** routed to `implement` (unambiguous) or a design pass
-(needs design).
+Find a *confirmed* root cause for a bug — not design or implement the fix,
+which `implement` does.
+Output: the bug's handoff entry, rewritten to hold a recorded reproduction and
+a root cause backed by evidence, and re-tagged for the fix.
 
 ## The discipline
 
@@ -43,24 +42,26 @@ evidence, with the **fix** routed to `implement` (unambiguous) or a design pass
 "Do NOT proceed" lines are stops.
 
 1. **Find the task.** First `[needs investigation]` entry in `docs/handoff.md`
-   (or the bug the user named). Create a bug spec from
-   `docs/specs/templates/bug.md` at `docs/specs/YYYYMMDD-short-slug.md`; fill
-   **Symptom**, leave Root cause and Fix blank.
-2. **Reproduce** (principle 1). Smallest command/test that fails; record it and
-   its output in the spec's `input/actual/expected` block. If the exact bug
-   does not reproduce — including the target failing a different way than
-   described — stop the workflow, say so in the spec, and report it to the
+   (or the bug the user named; with no entry yet, add one).
+2. **Reproduce** (principle 1). Smallest command/test that fails. If the exact
+   bug does not reproduce — including the target failing a different way than
+   described — stop the workflow, say so in the entry, and report it to the
    user before doing anything else. Do not proceed to Step 3.
 3. **Confirm the cause** (principles 2–3). Pin it to the responsible line(s) from
    evidence, not a story that feels right.
-4. **Write the Root cause** — specific to the line(s) and grounded in what you
-   observed, e.g. "lockfile written before the signal handler is registered
-   (`daemon.ts:159` vs `:223`), per-PID logs show `LOCKFILE_WRITTEN` then no
-   `SHUTDOWN_ENTER`" — not "the validation is wrong".
-5. **Route the fix.** Unambiguous → complete the spec's **Fix** section, hand to
-   `implement`. Has architectural forks (multiple viable approaches with different
-   correctness/risk) → leave Fix blank, re-tag the handoff entry `[needs
-   design]`, hand the populated spec to a design pass (a `/spec` or an `implement` plan). Don't design the fix here.
-6. **Commit and report.** Commit the spec + handoff (`docs(specs): add spec for
-   [short-title]`); tell the caller which route and what runs next. Don't
-   implement the fix — that is `implement`.
+4. **Rewrite the entry.** Replace the entry's description with what a planner
+   needs and nothing they would have to re-derive:
+   - the reproduction: the command or test, its actual output, and the
+     expected output;
+   - the root cause, specific to the line(s) and grounded in what you observed,
+     e.g. "lockfile written before the signal handler is registered
+     (`daemon.ts:159` vs `:223`), per-PID logs show `LOCKFILE_WRITTEN` then no
+     `SHUTDOWN_ENTER`" — not "the validation is wrong";
+   - where the fix has more than one viable shape with different
+     correctness or risk, each shape in one line. Don't choose between them
+     here.
+5. **Re-tag the entry.** `[chore]` when the fix is one unambiguous edit;
+   otherwise `[needs design]`, which `implement` plans.
+6. **Commit and report.** Commit the handoff (`docs(handoff): record the cause
+   of [short-title]`); tell the caller which tag and what runs next. Don't
+   implement the fix.
