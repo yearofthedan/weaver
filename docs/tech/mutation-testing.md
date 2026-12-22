@@ -229,6 +229,7 @@ Fixed gaps are removed. Remaining survivors by category:
 | `diagnostic-service.ts` | `getCurrentDirectory`, `useCaseSensitiveFileNames` and `getNewLine` on the compiler host | Required by the host contract and never observed: every path the engine passes is absolute, `getCanonicalFileName` is identity, and the host never emits. |
 | `diagnostic-service.ts` | `directoryExists`, `getDirectories` and `realpath` bodies, and every `catch` arm in `tolerantFileSystemHost` | TypeScript calls the first two only while discovering `@types` and `node_modules`, and `realpath` only through symlinks; no fixture has either. The `catch` arms need a failing real filesystem, which `InMemoryFileSystem` cannot produce. |
 
+
 **Worth fixing (next quality pass):**
 
 | Area | Gap |
