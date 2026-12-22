@@ -45,7 +45,7 @@ See [response format](../reference/response-format.md).
 
 ## Error codes
 
-`FILE_NOT_FOUND`, `NOT_SUPPORTED` (not a TS/JS file), `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
+`FILE_NOT_FOUND`, `NOT_SUPPORTED` (not a TS/JS file), `SENSITIVE_FILE`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
 
 ## Examples
 
