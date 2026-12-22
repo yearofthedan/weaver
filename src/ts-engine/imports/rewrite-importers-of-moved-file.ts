@@ -8,28 +8,13 @@ import { createThrowawaySourceFile } from "./throwaway-project.js";
 
 const nodeFs = new NodeFileSystem();
 
-/**
- * Returns true if `specifier` has a JS-family extension and resolves to a real
- * file on disk at `fromDir`. Used to suppress rewrites of imports that genuinely
- * target a `.js` file rather than aliasing a `.ts` source.
- */
 export function isCoexistingJsFile(specifier: string, fromDir: string, fs: FileSystem): boolean {
   if (!JS_EXTENSIONS.has(path.extname(specifier))) return false;
   return fs.exists(path.resolve(fromDir, specifier));
 }
 
-/**
- * Returns true if the text span at `start`/`length` in `fileName` is a JS-family import
- * specifier that resolves to a real file on disk — the edit must be suppressed.
- *
- * TypeScript resolves `./x.js` to `x.ts` whenever the `.js` is not itself in the program,
- * under every `moduleResolution` mode, and so offers to repoint it when `x.ts` moves. That
- * is wrong whenever the `.js` beside it is a real hand-written file staying put, which is
- * what this check restores.
- */
+// workaround: typescript 6.0.3 repoints `./x.js` at a moved `x.ts` even when a real `x.js` stays beside it; remove when getEditsForFileRename leaves that specifier alone.
 export function isCoexistingJsFileEdit(fileName: string, start: number, length: number): boolean {
-  // Reads disk directly rather than through a scope: both call sites are inside
-  // `Engine.getEditsForFileRename`, which carries no WorkspaceScope to thread one from.
   let content: string;
   try {
     content = nodeFs.readFile(fileName);
@@ -39,13 +24,6 @@ export function isCoexistingJsFileEdit(fileName: string, start: number, length: 
   return isCoexistingJsFile(content.slice(start, start + length), path.dirname(fileName), nodeFs);
 }
 
-/**
- * Given a parsed import specifier, return the rewritten specifier if it matches
- * the old path base, or `null` if no rewrite is needed.
- *
- * JS-family extensions (`.js`, `.jsx`, `.mjs`, `.cjs`) are only rewritten when
- * no real file with that extension exists at `fromDir`.
- */
 export function rewriteSpecifier(
   specifier: string,
   relOldBase: string,
@@ -66,16 +44,6 @@ export function rewriteSpecifier(
   return null;
 }
 
-/**
- * Walks `candidateFiles` and rewrites any import or re-export specifier that
- * points at `oldPath` to point at `newPath` instead.
- *
- * Files already in `alreadyModified` are skipped to prevent double-rewrites.
- * Files outside the workspace boundary are recorded as skipped via `scope.recordSkipped`.
- *
- * Pass the result of `walkFiles(scope.root, [...TS_EXTENSIONS])` as `candidateFiles`
- * when calling from a compiler. Unit tests may pass an explicit list.
- */
 export function rewriteImportersOfMovedFile(
   oldPath: string,
   newPath: string,

@@ -30,26 +30,27 @@ Before writing a new helper, utility, or abstraction:
 
 ## Comments
 
-Comments exist to provide context that cannot be gathered from names, types, and structure alone. If a comment restates what the code already says, delete it.
+There is almost never a reason for a comment. This is the dev-skills plugin's comment rule ([`plugins/dev-skills/rules/comments.md`](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/rules/comments.md) in snippets). Each reason to write one has a counter:
 
-**Rules:**
+- **"The code isn't clear without it."** Split a module that isn't cohesive; extract smaller functions, move to a functional style or invert control where a function is too complex; rename what isn't named for what it does.
+- **"It protects a behaviour or a standard from being undone."** What matters is tested, so the comment marks a missing test.
+- **"It explains odd behaviour in a library or the platform."** Put the library behind an adapter and test it there; where there is no adapter, test the behaviour. A reason that outlives the change goes to the doc that owns it: a gotcha to its `docs/internals/` or `docs/tech/` page, a design reason to a decision record.
 
-- **Never reference spec identifiers** (AC numbers, spec slugs, task IDs) in code or tests. Describe the *behaviour*, not the changeset that introduced it.
-- **Don't narrate the code.** `// Symbol is removed from source` before `expect(...).not.toContain("BAR")` adds nothing — the assertion already says that. If the intent isn't clear from the assertion, rename variables or extract a helper with a descriptive name.
-- **Prefer a well-named function over a comment.** If you need a comment to explain *what* a block does, extract it into a function whose name provides that context.
-- **Doc blocks over inline comments.** A single JSDoc block on a function is better than comments scattered through the body.
-- **Excessive comments are a refactoring trigger.** If a function needs many comments to be understood, it's too complex — simplify or decompose it.
-- **A comment stating a constraint is a claim, and is held to the same bar as code.** "Must run before X", "safe only while Y", "required because Z" tell every later reader that an invariant exists, and they will preserve it through edits that no longer need it. Before writing one, name the failure that violating it produces. If you cannot, what you have is your reason for arranging the code this way, not a property of the code — and the arrangement's reason does not survive the next refactor while the comment does.
-- **Keep comments proportionate, in plain sentences.** A comment should be shorter than the code it explains; if a header block dwarfs the file, cut it to the one non-obvious point. Write brief, complete sentences — not exhaustive paragraphs, and not clipped fragments.
+A comment is allowed only when it starts with one of these, after the comment marker:
 
-**Test-specific:**
+- `shortcut: <the limit>, <when to upgrade>`, for a known limit;
+- `workaround: <the tool and version, and what it omits or gets wrong>; remove when <what to check>`, for code patching a gap or a bug in a library or the platform, with an issue link added where one exists;
+- a comment a tool reads: a directive such as `@ts-expect-error` or a `biome-ignore` with its reason.
 
-- Do not add comments like `// Verify X` or `// Check that Y` above assertions. The assertion *is* the verification. If the intent is unclear, improve the test structure: use descriptive `it()` names, extract setup into named helpers, or use custom matchers.
-- Group related assertions naturally with blank lines rather than comment headers.
+A `//` comment is one line; a longer one is a `/* … */` block. The same holds in configuration files: a comment on a setting becomes a better name, a `shortcut:`, or goes, since the reason for a value is in the history of the change that set it.
+
+**Never reference spec identifiers** (AC numbers, spec slugs, task IDs) in code, test names or allowed comments. Describe the *behaviour*, not the changeset that introduced it.
+
+**In tests,** an assertion is its own explanation. Where a test's intent is unclear, use a descriptive `it()` name, extract setup into named helpers, or write a custom matcher. Group related assertions with blank lines rather than comment headers.
 
 ## Tests
 
-Tests are production code. Everything above applies: read before extending, look for extraction opportunities, avoid duplicate setup, no comments restating assertions, no unreachable branches. The dimensions below cover what's *additional* to test code — not what replaces the standards above.
+Tests are production code. Everything above applies: read before extending, look for extraction opportunities, avoid duplicate setup, no comments, no unreachable branches. The dimensions below cover what's *additional* to test code — not what replaces the standards above.
 
 ### Quality model
 
@@ -184,7 +185,7 @@ Prefer observing a property through behaviour over instrumenting the code to cou
 Casts (`as X`) throw away what the type system knows. Reach for them only at true system boundaries (JSON parse, user input, `!` on API returns you've just guarded). Inside the codebase:
 
 - **`as Base` on a specific class is a smell.** If you find yourself writing `fn as Node & { remove(): void }` for five concrete ts-morph classes, the fix is a union return type — each member already satisfies the intersection. The cast hides that.
-- **`as T` to paper over `| undefined` is a smell.** When you cast away the `undefined`, ask: is there a narrower API call that returns `T` directly? (e.g. `decl.getVariableStatement()` instead of `decl.getParent().getParent() as Node`.) If not, use `!` with a comment explaining the invariant — don't widen.
+- **`as T` to paper over `| undefined` is a smell.** When you cast away the `undefined`, ask: is there a narrower API call that returns `T` directly? (e.g. `decl.getVariableStatement()` instead of `decl.getParent().getParent() as Node`.) If not, use `!` with a `biome-ignore` naming the invariant — don't widen.
 - **`as unknown as T` means the types are wrong.** Fix the types, do not bypass them.
 
 If you're tempted to add a cast during implementation, stop and read the return type of the API you're calling. The cast usually exists to avoid thinking about the real shape.
@@ -207,12 +208,12 @@ If a surviving mutant genuinely cannot be killed because the branch is unreachab
 
 ## Imports
 
-Default to static imports at the top of the file. Use `await import()` only when you can name the specific reason — and write that reason as a comment.
+Default to static imports at the top of the file. Use `await import()` only when you can name the specific reason, and give it in the commit that adds the import.
 
 - **Legitimate reasons:** a genuinely optional peer dependency that may not be installed, breaking a real circular dependency, an ESM-only module loaded from a CJS context.
 - **Not legitimate:** "the package is heavy," "we only sometimes call this."
 
-Dynamic imports break Stryker's coverage attribution — the lines of the imported module are invisible to the mutation runner when the import is dynamic (this applies to test bodies too: `await import()` inside a test stops Stryker associating that test with the imported module's lines). Static imports are also the standard here — `await import()` without a comment is a bug.
+Dynamic imports break Stryker's coverage attribution — the lines of the imported module are invisible to the mutation runner when the import is dynamic (this applies to test bodies too: `await import()` inside a test stops Stryker associating that test with the imported module's lines). Static imports are also the standard here — an `await import()` with no reason you can name is a bug.
 
 ## Dependencies
 
@@ -229,4 +230,4 @@ These are signals to pause and refactor before continuing:
 - **New generic logic:** If the function you're writing isn't specific to the current feature (path manipulation, AST helpers, string formatting), it likely belongs in a shared utility.
 - **Duplicated patterns:** If you see the same 3+ lines of logic in multiple places, extract to a shared function.
 - **High branching complexity:** If a function has many conditional branches, check whether some branches duplicate logic that exists elsewhere or could be simplified by reusing existing helpers.
-- **Excessive comments:** If a function or test needs many inline comments to be understood, the code is too complex — extract, rename, or decompose until the comments are unnecessary.
+- **A comment you want to write:** If a function or test seems to need a comment to be understood, the code is too complex — extract, rename, or decompose until it doesn't.

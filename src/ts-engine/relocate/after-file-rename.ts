@@ -5,14 +5,6 @@ import { rewriteImportersOfMovedFile } from "../imports/rewrite-importers-of-mov
 import { rewriteMovedFileOwnImports } from "../imports/rewrite-own-imports.js";
 import type { ProjectHost } from "../project/project-host.js";
 
-/**
- * Fallback scan run after the physical rename of a single source file.
- *
- * Incrementally updates the project graph so subsequent operations see the
- * file at its new location, rewrites the moved file's own relative imports,
- * and walks all workspace files to rewrite any import/export specifier still
- * pointing at the old path.
- */
 export async function tsAfterFileRename(
   engine: ProjectHost,
   oldPath: string,
@@ -27,9 +19,7 @@ export async function tsAfterFileRename(
     }
     try {
       project.addSourceFileAtPath(newPath);
-    } catch {
-      // newPath may be outside tsconfig's include — that's fine; the fallback scan covers it.
-    }
+    } catch {}
   }
 
   rewriteMovedFileOwnImports(oldPath, newPath, scope);

@@ -6,7 +6,6 @@ import type { Engine } from "./engine.js";
 import type { MoveDirectoryResult } from "./types.js";
 
 function isNonEmptyDir(absPath: string, fs: FileSystem): boolean {
-  // readdir throws for a missing path or a file — both mean "not a non-empty dir".
   try {
     return fs.readdir(absPath).length > 0;
   } catch {

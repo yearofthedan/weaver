@@ -5,16 +5,6 @@ import { applyTextEdits, lineColToOffset } from "../../utils/text-utils.js";
 import type { ProjectHost } from "../project/project-host.js";
 import { applyExtractSymbol } from "./extract-symbol.js";
 
-/**
- * Full extractFunction workflow for TypeScript/JavaScript files.
- *
- * Delegates parameter inference, return-value detection, type annotation,
- * and async propagation to the TypeScript language service's built-in
- * "Extract Symbol" refactor. The caller provides the desired function name;
- * the auto-generated name is replaced in the edits before writing to disk.
- *
- * Precondition: `file` must exist (validated by the operation layer).
- */
 export async function tsExtractFunction(
   engine: ProjectHost,
   file: string,
@@ -40,9 +30,8 @@ export async function tsExtractFunction(
   }
 
   const ls = engine.getLanguageServiceForFile(file);
-  // startOffset and endOffset are inclusive byte offsets. The TypeScript language service
-  // uses exclusive TextRange.end, so we add 1 to convert.
-  const range = { pos: startOffset, end: endOffset + 1 };
+  const exclusiveEndOffset = endOffset + 1;
+  const range = { pos: startOffset, end: exclusiveEndOffset };
   const modifiedEdits = applyExtractSymbol(ls, file, range, content, functionName);
 
   for (const fileEdit of modifiedEdits) {

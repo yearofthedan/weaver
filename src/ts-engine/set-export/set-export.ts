@@ -13,10 +13,8 @@ import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import type { SetExportResult } from "../../operations/types.js";
 import type { ProjectHost } from "../project/project-host.js";
 
-/** At most this many referencing files are named in a SYMBOL_IN_USE message. */
 const MAX_LISTED_FILES = 10;
 
-/** The top-level statement carrying the `export` keyword. */
 type ExportableStatement =
   | FunctionDeclaration
   | ClassDeclaration
@@ -24,10 +22,6 @@ type ExportableStatement =
   | TypeAliasDeclaration
   | VariableStatement;
 
-/**
- * The named node references resolve from. Identical to the statement for every
- * form except a variable statement, where the name belongs to the declarator.
- */
 type NamedDeclaration =
   | FunctionDeclaration
   | ClassDeclaration
@@ -40,18 +34,6 @@ interface Target {
   declaration: NamedDeclaration;
 }
 
-/**
- * Add or remove the `export` keyword on a top-level declaration.
- *
- * The remove direction refuses when any other file references the symbol —
- * the dispatcher's post-write type check only covers `filesModified`, so an
- * unguarded un-export would break importers invisibly.
- *
- * Precondition: `file` must exist (validated by the operation layer).
- *
- * `knownReferences` carries referencing files a caller found outside the
- * ts-morph project graph, so one message names them all.
- */
 export async function tsSetExport(
   engine: ProjectHost,
   file: string,
@@ -83,10 +65,6 @@ export async function tsSetExport(
   return { filesModified: scope.modified, filesSkipped: scope.skipped, symbolName };
 }
 
-/**
- * Find the single top-level declaration named `symbolName`, or throw explaining
- * why the name cannot be toggled.
- */
 function resolveTarget(sourceFile: SourceFile, symbolName: string, file: string): Target {
   const candidates = topLevelDeclarationsNamed(sourceFile, symbolName);
 
@@ -136,11 +114,6 @@ function resolveTarget(sourceFile: SourceFile, symbolName: string, file: string)
   return target;
 }
 
-/**
- * Top-level statements declaring `symbolName`. Enums are deliberately absent —
- * they are outside this operation's supported forms, so an enum name reads as
- * not found rather than half-supported.
- */
 function topLevelDeclarationsNamed(sourceFile: SourceFile, symbolName: string): Target[] {
   const found: Target[] = [];
   for (const statement of sourceFile.getStatements()) {
@@ -163,7 +136,6 @@ function topLevelDeclarationsNamed(sourceFile: SourceFile, symbolName: string): 
   return found;
 }
 
-/** `export { foo } from "./other"` — the declaration lives in another module. */
 function hasReExportOf(sourceFile: SourceFile, symbolName: string): boolean {
   return sourceFile
     .getExportDeclarations()
@@ -173,7 +145,6 @@ function hasReExportOf(sourceFile: SourceFile, symbolName: string): boolean {
     );
 }
 
-/** `export { foo };` — visibility comes from a statement, not the declaration. */
 function hasLocalExportSpecifier(sourceFile: SourceFile, symbolName: string): boolean {
   return sourceFile
     .getExportDeclarations()
@@ -194,7 +165,6 @@ function namesExport(
     );
 }
 
-/** Files other than the declaring one that reference the symbol, via the project graph. */
 function referencingFiles(declaration: NamedDeclaration, file: string): string[] {
   const files = new Set<string>();
   for (const node of declaration.findReferencesAsNodes()) {

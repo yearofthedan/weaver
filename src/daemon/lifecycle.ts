@@ -51,19 +51,13 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<void> {
     onShutdown?.();
     try {
       fs.unlink(sockPath);
-    } catch {
-      // already gone
-    }
+    } catch {}
     try {
       fs.unlink(pidPath);
-    } catch {
-      // already gone
-    }
+    } catch {}
     host.exit(0);
   }
 
-  // Handlers are installed before the daemon becomes discoverable so no signal
-  // can arrive after the lockfile is written but before cleanup is registered.
   host.onSignal("SIGTERM", shutdown);
   host.onSignal("SIGINT", shutdown);
 

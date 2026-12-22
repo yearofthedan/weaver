@@ -1,21 +1,12 @@
 import * as path from "node:path";
 
-/** A path-param declaration split into the container it lives under and the key within it. */
 interface PathParamDeclaration {
-  /** The array the key lives on, or null for a top-level declaration. */
   container: string | null;
-  /** The parameter name — a top-level key, or the key read from each array element. */
   key: string;
 }
 
-/** `"edits[].file"` — an array key, then the key read from each of its elements. */
 const NESTED_DECLARATION = /^([^[\].]+)\[\]\.([^[\].]+)$/;
 
-/**
- * A declaration is either a top-level key (`"file"`) or a nested one
- * (`"edits[].file"`). Parsing here keeps the syntax understood in one place, so
- * the resolver, the validator, and engine selection cannot drift apart.
- */
 function parsePathParam(declaration: string): PathParamDeclaration {
   const nested = NESTED_DECLARATION.exec(declaration);
   return nested === null
@@ -23,10 +14,6 @@ function parsePathParam(declaration: string): PathParamDeclaration {
     : { container: nested[1], key: nested[2] };
 }
 
-/**
- * The objects a declaration reads its key from: `params` itself for a flat
- * declaration, the object elements of the named array for a nested one.
- */
 function pathParamTargets(
   params: Record<string, unknown>,
   container: string | null,
@@ -40,14 +27,6 @@ function pathParamTargets(
   );
 }
 
-/**
- * Resolve path parameters in-place: any path param that is a relative string
- * is joined to workspace to produce an absolute path.
- *
- * A nested declaration (`"edits[].file"`) names an array on `params` and a key
- * within each of its elements; every element's key is resolved independently.
- * A missing or empty array is a no-op.
- */
 export function resolveRelativePaths(
   params: Record<string, unknown>,
   pathParams: string[],
@@ -64,11 +43,6 @@ export function resolveRelativePaths(
   }
 }
 
-/**
- * The path strings a declaration names in `params`, in order — every value the
- * caller supplied for that path param. The dispatcher validates each one before
- * the operation runs. Values that are not strings are omitted.
- */
 export function declaredPathValues(params: Record<string, unknown>, declaration: string): string[] {
   const { container, key } = parsePathParam(declaration);
   const values: string[] = [];

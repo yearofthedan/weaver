@@ -21,7 +21,6 @@ function tsGetTypeErrorsForProject(
   const seed = compiler.getSeedFilePathsForConfig(tsConfigPath);
   const walked = program.getSourceFiles().map((sf) => sf.fileName);
   const checked = typeCheckedFiles(seed, seed === null ? walked : [], program);
-  // The project also holds files the program excludes, and getSemanticDiagnostics throws on those.
   const inProgram = [...checked].filter(
     (filePath) => program.getSourceFile(filePath) !== undefined,
   );

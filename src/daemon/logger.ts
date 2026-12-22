@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import { daemonFiles } from "./paths.js";
 
-const MAX_LOG_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_LOG_SIZE = 10 * 1024 * 1024;
 
 export interface LogEntry {
   ts: string;
@@ -42,23 +42,14 @@ export function createLogger(workspace: string): DaemonLogger {
     cleanup(): void {
       try {
         fs.closeSync(fd);
-      } catch {
-        // already closed
-      }
+      } catch {}
       try {
         fs.unlinkSync(logPath);
-      } catch {
-        // already gone
-      }
+      } catch {}
     },
   };
 }
 
-/**
- * Truncate the log file from the head, keeping roughly the last half.
- * Reads the file, finds the first newline after the halfway point, and
- * rewrites from there.
- */
 function truncateFromHead(logPath: string, fd: number, currentSize: number): void {
   try {
     const content = fs.readFileSync(logPath, "utf8");
@@ -68,7 +59,5 @@ function truncateFromHead(logPath: string, fd: number, currentSize: number): voi
     const trimmed = content.slice(nextNewline + 1);
     fs.ftruncateSync(fd, 0);
     fs.writeSync(fd, trimmed, 0);
-  } catch {
-    // truncation failure is non-fatal
-  }
+  } catch {}
 }

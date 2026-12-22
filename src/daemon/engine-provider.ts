@@ -3,10 +3,6 @@ import type { TsMorphEngine } from "../ts-engine/engine.js";
 
 let projectEngineSingleton: TsMorphEngine | undefined;
 
-/**
- * The daemon's project engine, built lazily on first use so a dispatch that
- * consults no compiler — a text operation — builds none.
- */
 export async function getProjectEngine(workspaceRoot: string): Promise<Engine> {
   if (!projectEngineSingleton) {
     const { TsMorphEngine } = await import("../ts-engine/engine.js");
@@ -27,7 +23,6 @@ export function evictDiagnosticParse(filePath: string): void {
   projectEngineSingleton?.evictDiagnosticParse(filePath);
 }
 
-/** Drop every diagnostic service and parse in the loaded engine. */
 export function evictAllDiagnosticParses(): void {
   projectEngineSingleton?.evictAllDiagnosticParses();
 }

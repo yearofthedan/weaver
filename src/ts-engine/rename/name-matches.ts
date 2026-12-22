@@ -6,10 +6,6 @@ export interface ExcludePosition {
   offset: number;
 }
 
-// Check both the exact name and its first-char-case-toggled variant so that
-// renaming PascalCase `TsProvider` also finds camelCase derivatives like
-// `tsProviderSingleton`, and renaming camelCase `tsProvider` finds
-// `TsProvider`-prefixed declarations.
 export function containsName(text: string, oldName: string): boolean {
   if (text.includes(oldName)) return true;
   const first = oldName[0];

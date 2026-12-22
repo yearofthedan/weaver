@@ -1,16 +1,5 @@
 import * as path from "node:path";
 
-/**
- * Validates a file path string for control characters and URI fragments.
- * Must be called before path.resolve() or path.normalize() — those calls
- * are exactly what we're protecting against for adversarial input.
- *
- * - Control characters (\x00–\x1f) can corrupt logs and confuse downstream tools.
- *   \x00 (null byte) is especially dangerous: it terminates strings on POSIX,
- *   meaning /workspace/src/foo.ts\x00.pem would pass a .pem check but resolve
- *   to /workspace/src/foo.ts on the filesystem.
- * - ? and # indicate the caller passed a URI instead of a plain filesystem path.
- */
 export function validateFilePath(
   filePath: string,
 ): { ok: true } | { ok: false; reason: "CONTROL_CHARS" | "URI_FRAGMENT" } {
@@ -68,8 +57,6 @@ export function isSensitiveFile(filePath: string): boolean {
   if (SENSITIVE_BASENAME_EXACT.has(baseLower)) return true;
   if (SENSITIVE_BASENAME_PATTERNS.some((re) => re.test(baseLower))) return true;
 
-  // .env, .env.local, .env.production, etc. — basename starts with ".env"
-  // followed by end-of-string, a dot, or an underscore.
   if (/^\.env($|\.|_)/i.test(base)) return true;
 
   return false;

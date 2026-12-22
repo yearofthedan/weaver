@@ -17,10 +17,6 @@ import { tsRename } from "./rename/rename.js";
 import { tsSetExport } from "./set-export/set-export.js";
 import { tsGetTypeErrors } from "./type-errors/type-errors.js";
 
-/**
- * The `Engine` the daemon serves. Queries and cache upkeep go to the `ProjectHost`;
- * each action is a function in its own module that takes that host.
- */
 export class TsMorphEngine implements Engine {
   private readonly host: ProjectHost;
 
@@ -48,47 +44,30 @@ export class TsMorphEngine implements Engine {
     return this.host.readFile(filePath);
   }
 
-  /** See `ProjectHost.refreshFile`; the watcher calls this on `change` events. */
   refreshFile(filePath: string): void {
     this.host.refreshFile(filePath);
   }
 
-  /** See `ProjectHost.refreshWrittenFile`; the daemon calls this after its own writes. */
   refreshWrittenFile(filePath: string): void {
     this.host.refreshWrittenFile(filePath);
   }
 
-  /** See `ProjectHost.evictDiagnosticParse`. */
   evictDiagnosticParse(filePath: string): void {
     this.host.evictDiagnosticParse(filePath);
   }
 
-  /** See `ProjectHost.evictAllDiagnosticParses`. */
   evictAllDiagnosticParses(): void {
     this.host.evictAllDiagnosticParses();
   }
 
-  /**
-   * Full delete workflow: delegates to `tsDeleteFile` which handles importer
-   * removal, physical deletion, and project cache invalidation.
-   */
   async deleteFile(targetFile: string, scope: WorkspaceScope): Promise<DeleteFileActionResult> {
     return tsDeleteFile(this.host, targetFile, scope);
   }
 
-  /**
-   * Full moveFile workflow: delegates to `tsMoveFile` which handles import
-   * rewriting, physical move, project graph update, and fallback importer scan.
-   */
   async moveFile(oldPath: string, newPath: string, scope: WorkspaceScope): Promise<void> {
     await tsMoveFile(this.host, oldPath, newPath, scope);
   }
 
-  /**
-   * Returns type errors for a single file or the whole project. Delegates to
-   * the standalone `tsGetTypeErrors` action which handles both single-file and
-   * project-wide modes.
-   */
   async getTypeErrors(
     file: string | undefined,
     scope: WorkspaceScope,
@@ -97,14 +76,6 @@ export class TsMorphEngine implements Engine {
     return tsGetTypeErrors(this.host, file, scope, tsConfigPath ?? null);
   }
 
-  /**
-   * Move a named export from `sourceFile` to `destFile`, updating all importers
-   * within the workspace boundary defined by `scope`.
-   *
-   * Performs: symbol lookup, destination prep, importer snapshot, AST surgery,
-   * import rewriting, dirty-file tracking, and file saving. Calls
-   * `invalidateProject` internally after saving.
-   */
   async moveSymbol(
     sourceFile: string,
     symbolName: string,
@@ -115,11 +86,6 @@ export class TsMorphEngine implements Engine {
     await tsMoveSymbol(this.host, sourceFile, symbolName, destFile, scope, options);
   }
 
-  /**
-   * Full moveDirectory workflow: rewrite imports for all source files
-   * atomically, physically move the entire directory tree (source and
-   * non-source files), and record all moved files into scope.
-   */
   async moveDirectory(
     oldPath: string,
     newPath: string,
@@ -128,11 +94,6 @@ export class TsMorphEngine implements Engine {
     return tsMoveDirectory(this.host, oldPath, newPath, scope);
   }
 
-  /**
-   * Full rename workflow: delegates to `tsRename` which resolves the symbol,
-   * collects rename locations from the TS language service, and applies edits
-   * within the workspace boundary.
-   */
   async rename(
     file: string,
     line: number,
@@ -143,11 +104,6 @@ export class TsMorphEngine implements Engine {
     return tsRename(this.host, file, line, col, newName, scope);
   }
 
-  /**
-   * Add or remove the `export` keyword on a top-level declaration: delegates to
-   * `tsSetExport`, which resolves the declaration, guards the remove direction
-   * against outside references, and writes through `scope`.
-   */
   async setExport(
     file: string,
     symbolName: string,
@@ -157,11 +113,6 @@ export class TsMorphEngine implements Engine {
     return tsSetExport(this.host, file, symbolName, exported, scope);
   }
 
-  /**
-   * Full extractFunction workflow: delegates to `tsExtractFunction` which
-   * computes extraction edits via the TypeScript language service, substitutes
-   * the caller-provided name, writes the result, and returns function metadata.
-   */
   async extractFunction(
     file: string,
     startLine: number,

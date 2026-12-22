@@ -6,16 +6,6 @@ import { applyRenameEdits } from "./apply-rename-edits.js";
 import { getEditsForFileRename } from "./edits-for-file-rename.js";
 import { mergeFileEdits } from "./merge-file-edits.js";
 
-/**
- * Moves `from` to `to` on disk and repoints the imports of `files`, the source
- * files that move with it.
- *
- * The steps must run in this order: compute the edits while the files are at
- * their old paths, rewrite external importers, rename on disk, then update the
- * project graph and rescan for importers the language service missed. Edits to
- * files under `from` are dropped, because those files move together and their
- * specifiers to each other still hold.
- */
 export async function relocate(
   host: ProjectHost,
   from: string,

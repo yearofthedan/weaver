@@ -11,12 +11,6 @@ import { findNonExportedDeclaration } from "./non-exported-declaration.js";
 import { hasRefsOutsideDeclaration } from "./refs-outside-declaration.js";
 import { SymbolRef } from "./symbol-ref.js";
 
-/**
- * Perform all compiler work for a named-symbol move: symbol lookup, destination
- * preparation, importer rewriting, AST surgery, dirty-file tracking, and saving.
- *
- * Called by `TsMorphEngine.moveSymbol`; not intended for direct use by operations.
- */
 export async function tsMoveSymbol(
   tsCompiler: ProjectHost,
   absSource: string,
@@ -40,16 +34,13 @@ export async function tsMoveSymbol(
   const dstSF = openDestination(project, absDest, scope);
   const destRef = clearDestinationConflict(dstSF, symbolName, absDest, force);
 
-  // Resolving the import needs the source's export, so this runs before the source loses it.
   removeImportsOfMovedSymbol(dstSF, absSource, symbolName);
 
-  // Collect importer paths before any mutations so AST references remain valid.
   const importerPaths = project
     .getSourceFiles()
     .map((sf) => sf.getFilePath() as string)
     .filter((fp) => fp !== absSource && fp !== absDest);
 
-  // Resolve AST node before removal — needed for identifier walks below.
   const declStmt = resolveDeclarationStatement(srcSF, symbolName);
   const sourceHasRemainingRefs = declStmt !== null && hasRefsOutsideDeclaration(srcSF, declStmt);
   const transitiveImports = declStmt !== null ? collectTransitiveImports(srcSF, declStmt) : [];
@@ -76,13 +67,11 @@ export async function tsMoveSymbol(
     importMovedSymbolInSource(absSource, symbolName, absDest, scope);
   }
 
-  // ImportRewriter reads from disk (files already saved above) and writes back via scope.
   new ImportRewriter().rewrite(importerPaths, symbolName, absSource, absDest, scope);
 
   tsCompiler.invalidateProject(absSource);
 }
 
-/** The destination's source file, with its directory created and the file loaded from disk when it exists. */
 function openDestination(project: Project, absDest: string, scope: WorkspaceScope): SourceFile {
   const destDir = path.dirname(absDest);
   if (!scope.fs.exists(destDir)) {
@@ -94,11 +83,6 @@ function openDestination(project: Project, absDest: string, scope: WorkspaceScop
   return project.createSourceFile(absDest, "");
 }
 
-/**
- * Refuses a move onto a declaration of the same name unless `force` is set. With `force`, a
- * non-exported declaration is removed here; an exported one is returned for the caller to
- * remove once the source's AST has been read.
- */
 function clearDestinationConflict(
   dstSF: SourceFile,
   symbolName: string,
@@ -140,7 +124,6 @@ function findExport(sourceFile: SourceFile, symbolName: string): SymbolRef | nul
   }
 }
 
-/** One import line for each of `transitiveImports` whose module the destination does not already import. */
 function importLinesMissingFromDest(
   dstSF: SourceFile,
   absDest: string,
@@ -169,7 +152,6 @@ function importLinesMissingFromDest(
     });
 }
 
-/** Imports the moved symbol back into the source, for the references left behind there. */
 function importMovedSymbolInSource(
   absSource: string,
   symbolName: string,
@@ -181,11 +163,6 @@ function importMovedSymbolInSource(
   scope.writeFile(absSource, `${bom}import { ${symbolName} } from "${relPath}";\n${body}`);
 }
 
-/**
- * Remove `dstSF`'s imports of `symbolName` from `absSource`. Once the declaration moves
- * into `dstSF`, they point at a module that no longer exports it. An aliased import's uses
- * are renamed back to `symbolName` first, and a declaration left with no bindings is removed.
- */
 function removeImportsOfMovedSymbol(
   dstSF: SourceFile,
   absSource: string,

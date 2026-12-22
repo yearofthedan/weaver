@@ -4,13 +4,6 @@ import { assertFileExists } from "../utils/assert-file.js";
 import type { Engine } from "./engine.js";
 import type { MoveSymbolResult } from "./types.js";
 
-/**
- * Move a named export from `sourceFile` to `destFile`, updating all importers
- * within the workspace.
- *
- * Delegates the full workflow — AST surgery, import rewriting, and the
- * fallback scan for importers outside the project graph — to `engine.moveSymbol`.
- */
 export async function moveSymbol(
   engine: Engine,
   sourceFile: string,

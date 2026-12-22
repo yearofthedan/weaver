@@ -6,12 +6,6 @@ import { walkRecursive } from "../../utils/file-walk.js";
 import type { ProjectHost } from "../project/project-host.js";
 import { relocate } from "../relocate/relocate.js";
 
-/**
- * Moves a directory and repoints the imports of the source files in it, then
- * records every file now under `newPath`, source or not, as modified.
- *
- * Precondition: `oldPath` must exist and be a valid directory.
- */
 export async function tsMoveDirectory(
   engine: ProjectHost,
   oldPath: string,
@@ -35,7 +29,6 @@ export async function tsMoveDirectory(
   }));
   await relocate(engine, absOld, absNew, files, scope);
 
-  // Enumerate all files now at absNew (source + non-source, skipping SKIP_DIRS)
   const filesMoved: string[] = [];
   for (const newFilePath of walkRecursive(absNew, scope.fs)) {
     scope.recordModified(newFilePath);
@@ -45,13 +38,6 @@ export async function tsMoveDirectory(
   return { filesMoved };
 }
 
-/**
- * Deliberately walks recursively rather than via `walkFiles`, which would drop
- * gitignored files: a generated-but-ignored source file inside the moved
- * directory still imports its neighbours, and those imports still need
- * rewriting. Untracked files are not the difference — `git ls-files --others`
- * reports those either way.
- */
 function enumerateSourceFiles(dir: string, fs: FileSystem): string[] {
   return walkRecursive(dir, fs).filter((f) => TS_EXTENSIONS.has(path.extname(f)));
 }

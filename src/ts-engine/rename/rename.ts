@@ -5,15 +5,6 @@ import { applyTextEdits } from "../../utils/text-utils.js";
 import type { ProjectHost } from "../project/project-host.js";
 import { scanNameMatches } from "./name-matches.js";
 
-/**
- * Full rename workflow for TypeScript/JavaScript symbols.
- *
- * Resolves the offset, retrieves rename locations from the TS language service,
- * groups edits by file, applies boundary filtering, and writes updated files
- * through `scope`.
- *
- * Precondition: `file` must exist (validated by the operation layer).
- */
 export async function tsRename(
   engine: ProjectHost,
   file: string,

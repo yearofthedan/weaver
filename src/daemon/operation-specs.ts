@@ -248,7 +248,7 @@ const ReplaceTextArgsSchema = ReplaceTextBaseSchema.refine(
   (d) => {
     const hasPattern = d.pattern !== undefined && d.replacement !== undefined;
     const hasEdits = d.edits !== undefined;
-    return hasPattern !== hasEdits; // XOR — exactly one mode must be provided
+    return hasPattern !== hasEdits;
   },
   { message: "Provide either 'pattern'+'replacement' or 'edits', not both" },
 ).refine(
@@ -281,13 +281,10 @@ type PathParamRole = "source" | "destination" | "opaque" | "tsconfig";
 
 export interface OperationSpec {
   cliName: string;
-  /** Validates params at the socket boundary; the CLI renders its --help from it. */
   schema: z.ZodType<Record<string, unknown>>;
-  /** The params holding file paths: the CLI resolves them, the dispatcher checks each by role. */
   pathParams: ReadonlyArray<readonly [string, PathParamRole]>;
 }
 
-/** Every operation the daemon dispatches and the CLI exposes, keyed by daemon method name. */
 export const OPERATION_SPECS = {
   rename: { cliName: "rename", schema: RenameArgsSchema, pathParams: [["file", "source"]] },
   moveFile: {

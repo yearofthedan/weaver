@@ -6,20 +6,6 @@ import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { walkWorkspaceFiles } from "../utils/file-walk.js";
 import type { ReplaceTextResult, TextEdit } from "./types.js";
 
-/**
- * Replace text across workspace files. Two modes:
- *
- * **Pattern mode** (`pattern` + `replacement`): applies a regex replace-all
- * across all files in the workspace, optionally filtered by `glob` and
- * `excludeGlob`. `replacement` may use `$1`, `$2`, etc. for capture group
- * backreferences.
- *
- * **Surgical mode** (`edits` array): applies each `{file, line, col, oldText,
- * newText}` edit atomically. `oldText` is verified at the given position before
- * writing — throws `TEXT_MISMATCH` if it doesn't match.
- *
- * Both modes enforce the workspace boundary and skip sensitive files.
- */
 export async function replaceText(
   scope: WorkspaceScope,
   opts: {
@@ -40,15 +26,11 @@ export async function replaceText(
     return applyPatternReplace(scope, pattern, replacement, glob, excludeGlob);
   }
 
-  // Zod's refine() in ReplaceTextArgsSchema catches this at the protocol boundary;
-  // this guard is a second line of defence for callers that bypass the schema (e.g. tests).
   throw new EngineError(
     "replaceText requires either 'pattern'+'replacement' or 'edits'",
     "VALIDATION_ERROR",
   );
 }
-
-// ─── Pattern mode ────────────────────────────────────────────────────────────
 
 function applyPatternReplace(
   scope: WorkspaceScope,
@@ -74,10 +56,6 @@ function applyPatternReplace(
   let replacementCount = 0;
 
   for (const filePath of files) {
-    // Symlinks in git-tracked files can resolve outside the workspace —
-    // scope.contains() re-checks via realpathSync to catch this case.
-    // Untestable without a real symlink escaping the workspace root, so this
-    // branch has no unit test and its mutant is an accepted survivor.
     if (!scope.contains(filePath)) continue;
     if (isSensitiveFile(filePath)) continue;
 
@@ -89,17 +67,10 @@ function applyPatternReplace(
       continue;
     }
 
-    // Count matches first (resets lastIndex after). A global-flag match()
-    // returns either null or a non-empty array — never an empty array.
-    // Skipping early here is an optimisation, not a correctness guard: a
-    // null-hits file always round-trips through replace() unchanged, so the
-    // `updated !== content` check below would catch it anyway — that makes
-    // this branch's mutant an accepted, behaviourally equivalent survivor.
     re.lastIndex = 0;
     const hits = content.match(re);
     if (!hits) continue;
 
-    // String-form replacement preserves $1, $2, etc. backreferences
     re.lastIndex = 0;
     const updated = content.replace(re, replacement);
 
@@ -111,8 +82,6 @@ function applyPatternReplace(
 
   return { filesModified: scope.modified, replacementCount };
 }
-
-// ─── Surgical mode ────────────────────────────────────────────────────────────
 
 function groupEditsByFile(scope: WorkspaceScope, edits: TextEdit[]): Map<string, TextEdit[]> {
   const byFile = new Map<string, TextEdit[]>();

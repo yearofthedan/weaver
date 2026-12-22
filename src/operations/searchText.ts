@@ -81,16 +81,6 @@ function appendMatchesInText(
   return false;
 }
 
-/**
- * Search for a regex pattern across all text files in the workspace.
- *
- * @param pattern - ECMAScript regex pattern string
- * @param scope - workspace scope used to resolve the root and read file content
- * @param opts.glob - optional glob to restrict which files are searched
- * @param opts.excludeGlob - optional glob of files to exclude, applied after `glob`
- * @param opts.context - lines of context before and after each match (like grep -C)
- * @param opts.maxResults - cap on total matches returned (default 500)
- */
 export async function searchText(
   pattern: string,
   scope: WorkspaceScope,

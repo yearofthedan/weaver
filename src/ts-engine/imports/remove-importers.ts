@@ -7,15 +7,6 @@ import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { persistSourceFile } from "../project/persist-source-file.js";
 import type { ProjectHost } from "../project/project-host.js";
 
-/**
- * Removes all import and export declarations that reference `targetFile` from
- * every in-scope TS/JS file. In-project files are resolved via the ts-morph
- * compiler.
- *
- * Returns the total count of declarations removed across all files.
- *
- * Files outside `scope.root` are recorded as skipped and never written.
- */
 export async function tsRemoveImportersOf(
   compiler: ProjectHost,
   targetFile: string,
@@ -24,11 +15,6 @@ export async function tsRemoveImportersOf(
   return removeInProjectImporters(compiler, targetFile, scope);
 }
 
-/**
- * In-project TS/JS cleanup via ts-morph.
- * ts-morph resolves module specifiers through the compiler, so it correctly
- * handles path aliases, index files, and all extension variants.
- */
 async function removeInProjectImporters(
   compiler: ProjectHost,
   targetFile: string,
@@ -68,8 +54,6 @@ async function removeInProjectImporters(
     scope.recordModified(filePath);
   }
 
-  // Catch files ts-morph dirtied as a side effect (e.g. re-export adjustments
-  // in barrel files) so filesModified stays exhaustive — callers rely on it.
   for (const sf of project.getSourceFiles()) {
     const filePath = sf.getFilePath() as string;
     if (!sf.isSaved() && scope.contains(filePath)) {
@@ -80,11 +64,6 @@ async function removeInProjectImporters(
   return removed;
 }
 
-/**
- * Remove import/export declarations from a source file one at a time,
- * re-querying after each removal so stale node references are never used.
- * Returns the count of declarations removed.
- */
 function removeMatchingDeclarations(
   sf: TsMorphSourceFile,
   predicate: (decl: ImportDeclaration | ExportDeclaration) => boolean,
