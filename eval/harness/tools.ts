@@ -1,12 +1,5 @@
 import type { ToolDefinition } from "./call-model.js";
 
-/**
- * Competing host-provided tools for the adversarial trigger lane.
- * These represent the generic editing and search tools a real agent host would
- * expose alongside weaver's skills, creating realistic tool-selection pressure.
- * None of these names may collide with a skill name or "bash" — a collision
- * would make pass/fail in the poisoned lane ambiguous.
- */
 export const COMPETING_TOOLS: ToolDefinition[] = [
   {
     type: "function",
@@ -69,23 +62,11 @@ export const COMPETING_TOOLS: ToolDefinition[] = [
   },
 ];
 
-/**
- * The tool set for the rate lane: Bash + Glob + Grep + Read.
- * Edit is excluded because the rate lane tests weaver skill selection, not
- * direct file editing. Skills are not declared as per-skill tools — the lane
- * adds {@link SKILL_TOOL} alongside, and a load feeds back the SKILL.md body.
- */
 export function rateLaneTools(): ToolDefinition[] {
   const nonEdit = COMPETING_TOOLS.filter((t) => t.function.name !== "Edit");
   return [BASH_TOOL, ...nonEdit];
 }
 
-/**
- * The host's generic skill-invocation tool, mirroring how a real agent host
- * exposes installed skills: one indirect tool taking the skill name, not one
- * tool per skill. Invoking it loads the skill's instructions into the
- * conversation.
- */
 export const SKILL_TOOL: ToolDefinition = {
   type: "function",
   function: {
@@ -105,11 +86,6 @@ export const SKILL_TOOL: ToolDefinition = {
   },
 };
 
-/**
- * The bash tool used in both trigger-stage and command-stage cases.
- * In trigger cases it's present as a tempting alternative to using the skill.
- * In command cases it's the only tool — the model must emit a weaver command.
- */
 export const BASH_TOOL: ToolDefinition = {
   type: "function",
   function: {

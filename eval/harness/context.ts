@@ -40,41 +40,14 @@ function parseSkillFrontmatter(skillName: string): SkillFrontmatter {
   return { name: nameMatch[1].trim(), description: descMatch[1].trim() };
 }
 
-/**
- * Returns each shipped skill's frontmatter (name + description), read from disk
- * at call time. Trigger-stage cases surface these as per-skill tool definitions —
- * the description under test becomes the tool description the model chooses by.
- */
 export function skillFrontmatters(): SkillFrontmatter[] {
   return SKILL_NAMES.map((skillName) => parseSkillFrontmatter(skillName));
 }
 
-/**
- * Returns the relative path to a skill's SKILL.md file, e.g.
- * `.claude/skills/weaver-refactor/SKILL.md`. This is the single source of
- * truth for the location string used in the `<available_skills>` block and
- * matched by the loop's `isSkillMdRead` predicate.
- */
 export function skillLocation(name: string): string {
   return `.claude/skills/${name}/SKILL.md`;
 }
 
-/**
- * Classifies a tool call as a reach for one of the shipped skills, distinguishing
- * a host-sanctioned load from a tool-style hallucination:
- *
- * - `Skill({ skill: <name> })` or a `Read` of a skill's `SKILL.md` (matched by
- *   suffix, tolerating an absolute or `./`-prefixed path) → `via: "load"`.
- * - Any other call whose name, normalized (lowercased, `_` → `-`), exactly
- *   equals a shipped skill name → `via: "tool"`. No host declares a tool named
- *   after a skill, so this is a model inventing one directly rather than
- *   loading it the sanctioned way.
- *
- * The load check takes precedence: a `Skill`/`Read` call is resolved (or ruled
- * out) without falling through to the tool-style check. Normalization uses
- * exact equality, so a superstring of a skill name (`weaver-refactor-x`) does
- * not match. Returns `undefined` for any call that reaches no skill at all.
- */
 export function classifySkillReach(
   call: ToolCall,
 ): { skill: SkillName; via: "load" | "tool" } | undefined {
@@ -95,14 +68,6 @@ export function classifySkillReach(
   return skill ? { skill, via: "tool" } : undefined;
 }
 
-/**
- * Builds the `<available_skills>` system-prompt block for the rate lane.
- * Lists each shipped skill's name, verbatim frontmatter description, and
- * SKILL.md location — mirroring how a real host surfaces installed skills.
- * The trailing instruction mirrors the host's skill mechanism: invoking a
- * skill loads its instructions into context; the model then acts on them
- * with its other tools.
- */
 export function buildAvailableSkillsPrompt(): string {
   const entries = skillFrontmatters()
     .map(
@@ -116,12 +81,6 @@ export function buildAvailableSkillsPrompt(): string {
   );
 }
 
-/**
- * Returns a system prompt containing the full SKILL.md content for each named skill.
- * Used for command-stage eval cases where the model needs full instructions.
- *
- * Throws if any requested skill file does not exist on disk.
- */
 export function skillContext(skillNames: string[]): string {
   const bodies = skillNames.map((skillName) => readSkillFile(skillName));
   return bodies.join("\n\n---\n\n");

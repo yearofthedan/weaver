@@ -16,10 +16,6 @@ const tc = (name: string, args: Record<string, unknown> = {}): ToolCall => ({
   arguments: args,
 });
 
-// Wraps the real readFileSync so most calls behave normally; individual
-// tests override a single call with mockReturnValueOnce/mockImplementationOnce
-// to inject synthetic frontmatter content or a synthetic read error, then
-// fall back to the real implementation automatically once consumed.
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return { ...actual, readFileSync: vi.fn(actual.readFileSync) };
@@ -198,9 +194,6 @@ describe("classifySkillReach", () => {
 
 describe("skillContext", () => {
   it("returns each requested skill's full SKILL.md body, joined", () => {
-    // Sentinel is the source read function, not hardcoded skill copy: this pins
-    // that every requested name is mapped and its whole body (frontmatter
-    // included) survives the join, without coupling to shipped prose.
     const prompt = skillContext(["weaver-refactor", "weaver-code-inspection"]);
     expect(prompt).toContain(readSkillFile("weaver-refactor"));
     expect(prompt).toContain(readSkillFile("weaver-code-inspection"));

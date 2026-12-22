@@ -3,10 +3,6 @@ import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { readFileOrThrow } from "./read-file.js";
 
-// Wraps the real readFileSync so most calls behave normally; individual
-// tests override a single call with mockImplementationOnce to inject a
-// synthetic read error, then fall back to the real implementation
-// automatically once consumed.
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return { ...actual, readFileSync: vi.fn(actual.readFileSync) };

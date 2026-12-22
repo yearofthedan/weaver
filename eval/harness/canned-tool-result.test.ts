@@ -75,9 +75,6 @@ describe("resolveCannedResult", () => {
   const declared = ["Skill", "bash", "Grep", "Glob", "Read"];
 
   it("returns a host no-such-tool error for a hallucinated tool name, in any separator style, without throwing", () => {
-    // weaver_code_inspection is the underscore variant a provider emitted that
-    // crashed the lane; weaver-code-inspection and frobnicate confirm the guard
-    // is not skill-name-specific — any undeclared name is treated as invented.
     for (const name of ["weaver_code_inspection", "weaver-code-inspection", "frobnicate"]) {
       expect(resolveCannedResult(tc(name), declared)).toContain(`no such tool "${name}"`);
     }

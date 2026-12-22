@@ -1,12 +1,7 @@
 import { type ModelConfig, modelConfig } from "./config.js";
 
 const MAX_TOKENS = 4096;
-// Well under the lane's 120s testTimeout so a hung server surfaces as a clear
-// fetch timeout instead of an opaque vitest timeout.
 const REQUEST_TIMEOUT_MS = 60_000;
-// A transient network abort is retried once (2 attempts): the hang usually
-// clears immediately, so one retry recovers the call within the case budget
-// instead of discarding the whole case. A persistent timeout still propagates.
 const MAX_TIMEOUT_ATTEMPTS = 2;
 
 export interface ChatMessage {
@@ -29,18 +24,12 @@ export interface ToolCall {
   id?: string;
   name: string;
   arguments: Record<string, unknown>;
-  /**
-   * The raw arguments string when the model emitted malformed JSON (in which
-   * case `arguments` is empty). A host feeds an error back for such a call
-   * rather than crashing — the loop does the same.
-   */
   invalidArguments?: string;
 }
 
 export interface ModelResponse {
   toolCalls: ToolCall[];
   text: string;
-  /** The provider's per-choice completion reason (e.g. "stop", "tool_calls", "length"); absent if the provider didn't report one. */
   finishReason?: string;
   cost?: number;
 }
@@ -55,10 +44,6 @@ export function resetCostTracking(): void {
   totalCost = 0;
 }
 
-// The wire format wants tool calls as {id, type, function: {name, arguments}}
-// with arguments as a JSON *string*; the harness's ToolCall keeps them as an
-// object. Seeded assistant messages must be converted or the server rejects
-// the request.
 function toWireMessage(message: ChatMessage): Record<string, unknown> {
   if (!message.tool_calls) {
     return { ...message };
@@ -73,7 +58,6 @@ function toWireMessage(message: ChatMessage): Record<string, unknown> {
   };
 }
 
-/** A fetch aborted by {@link REQUEST_TIMEOUT_MS} rejects with a TimeoutError. */
 function isTransientTimeout(err: unknown): boolean {
   return (
     typeof err === "object" &&
@@ -83,7 +67,6 @@ function isTransientTimeout(err: unknown): boolean {
   );
 }
 
-/** One chat-completion round-trip: fetch, check status, parse the choice. */
 async function sendOnce(
   messages: ChatMessage[],
   tools: ToolDefinition[],
@@ -114,9 +97,6 @@ async function sendOnce(
     throw new Error(`Model server returned ${response.status}: ${body}`);
   }
 
-  // `choices` is optional because a provider can answer 200 with an error
-  // payload instead of a completion — indexing it blind turns the provider's
-  // own diagnosis into an opaque TypeError.
   const data = (await response.json()) as {
     choices?: Array<{
       message: {
@@ -163,17 +143,6 @@ async function sendOnce(
   };
 }
 
-/**
- * Sends a chat completion request to an OpenAI-compatible model server, retrying
- * a network timeout once ({@link MAX_TIMEOUT_ATTEMPTS}) so a transient hang does
- * not discard the whole case; a persistent timeout and any real HTTP/server
- * error (non-2xx, no choices) still throw immediately. max_tokens is generous to
- * accommodate thinking-mode models that emit reasoning tokens before the tool
- * call. The target server comes from the injected config (WEAVER_EVAL_BASE_URL /
- * WEAVER_EVAL_MODEL / WEAVER_EVAL_API_KEY / WEAVER_EVAL_TEMPERATURE); pass a
- * config explicitly to override, e.g. to pin temperature 0 for deterministic
- * lanes.
- */
 export async function callModel(
   messages: ChatMessage[],
   tools: ToolDefinition[],

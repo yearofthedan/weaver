@@ -1,31 +1,5 @@
-/**
- * Generates a generic agent scaffolding system prompt for the adversarial
- * trigger lane. The clutter wraps the decision surface (skill tool descriptions)
- * without altering it — the skill descriptions remain the only product-specific
- * text the model sees. The goal is to mimic a real host's crowded system prompt
- * so that trigger-lane wins under clutter can be distinguished from pressure
- * failures (clean-pass + poisoned-fail ⇒ hooks; both-fail ⇒ text).
- *
- * Content is generic agent scaffolding only — persona, operating principles,
- * tool-use policy, communication style, safety notes. No weaver-specific text.
- *
- * CLUTTER_CHAR_FLOOR approximation: 3000 tokens × ~4 chars/token ≈ 12 000 chars.
- * The actual prompt substantially exceeds this floor to simulate a realistically
- * crowded context.
- *
- * The sections are data, not logic: their wording carries no contract, so
- * mutants that empty one survive by design. Assert on the properties that would
- * invalidate a run (volume, no product-text leak), never on the prose.
- */
-
 export const CLUTTER_CHAR_FLOOR = 12_000;
 
-/**
- * Assembles the scaffolding around a caller-supplied tool-use policy — the one
- * section the lane varies (see {@link buildToolUsePolicySection} and
- * {@link buildHostToolUsePolicySection}). Which policy to use is a run-level
- * choice, so it is read where the lane's other knobs are read rather than here.
- */
 export function buildClutterSystemPrompt(toolUsePolicy: string): string {
   const sections: string[] = [
     buildPersonaSection(),
@@ -156,15 +130,6 @@ When using shell commands:
 - Be aware of commands that may take a long time to complete; warn the engineer before running them.`;
 }
 
-/**
- * The tool-use policy a real agent host (Claude Code) ships, standing in for
- * {@link buildToolUsePolicySection} under `WEAVER_EVAL_HOST_CLUTTER=1`.
- *
- * Not a verbatim replica: host-specific tool names are generalised to the lane's
- * declared tool set, and the shell-command caveats are folded in from the host's
- * bash tool description. Keep it within ~1% of the generic section's length, or
- * an arm-to-arm rate change confounds pressure with context size.
- */
 export function buildHostToolUsePolicySection(): string {
   return `# Harness
 
