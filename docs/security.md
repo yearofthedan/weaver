@@ -25,7 +25,7 @@ The key invariant we enforce: **weaver may only read and write files within the 
 
 All file paths supplied by the agent (`file`, `oldPath`, `newPath`) are validated before the engine is called. Validation:
 - Rejects control characters and URI fragments (`validateFilePath`)
-- Resolves to absolute path via `path.resolve()`, then checks that `path.relative(workspace, abs)` does not start with `..` (the pure check, used for a path that does not exist)
+- For a path that does not exist, resolves its nearest existing ancestor — searching no higher than the workspace root — through the `FileSystem` port and compares those real locations, so a destination that would land through a directory symlink pointing outside the workspace is rejected. When nothing between the path and the root exists, or the root itself does not, it falls back to the lexical check: `path.resolve()` then treat as outside when `path.relative(workspace, abs)` is `..`, starts with `..` and a separator, or is absolute (another drive on Windows); a name such as `..notes.ts` is inside.
 - For an existing path, resolves both the path and the root through the `FileSystem` port and compares those real locations. A symlink inside the workspace that points out of it is rejected; a file named through a symlinked spelling of the root (`/tmp` for `/private/tmp`) is accepted.
 - Fails closed: a `realpath` that throws rejects the path
 

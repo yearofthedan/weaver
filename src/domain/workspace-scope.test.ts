@@ -79,6 +79,34 @@ describe("WorkspaceScope", () => {
         expect(scope.contains(link)).toBe(false);
       });
 
+      it("rejects a missing path whose parent symlink resolves outside", () => {
+        const workspace = makeTmpDir();
+        const outside = makeTmpDir();
+        fs.symlinkSync(outside, path.join(workspace, "out"));
+        const scope = new WorkspaceScope(workspace, new NodeFileSystem());
+
+        expect(scope.contains(path.join(workspace, "out", "new.ts"))).toBe(false);
+      });
+
+      it("accepts a missing path inside the workspace", () => {
+        const workspace = makeTmpDir();
+        const scope = new WorkspaceScope(workspace, new NodeFileSystem());
+
+        expect(scope.contains(path.join(workspace, "src", "new.ts"))).toBe(true);
+      });
+
+      it("accepts a missing path named through a symlinked spelling of the root", () => {
+        const workspace = makeTmpDir();
+        fs.mkdirSync(path.join(workspace, "src"));
+        const linkedRoot = makeTmpDir();
+        fs.rmdirSync(linkedRoot);
+        fs.symlinkSync(workspace, linkedRoot);
+        tmpDirs.push(linkedRoot);
+        const scope = new WorkspaceScope(workspace, new NodeFileSystem());
+
+        expect(scope.contains(path.join(linkedRoot, "src", "new.ts"))).toBe(true);
+      });
+
       it("accepts a regular file that exists inside the workspace", () => {
         const workspace = makeTmpDir();
         const file = path.join(workspace, "src", "index.ts");

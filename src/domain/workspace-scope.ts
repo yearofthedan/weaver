@@ -1,6 +1,7 @@
+import * as path from "node:path";
 import type { FileSystem } from "../ports/filesystem.js";
 import { EngineError } from "./errors.js";
-import { isWithinWorkspace } from "./security.js";
+import { isSensitiveFile, isWithinWorkspace } from "./security.js";
 
 export class WorkspaceScope {
   readonly fs: FileSystem;
@@ -14,9 +15,30 @@ export class WorkspaceScope {
   }
 
   contains(filePath: string): boolean {
-    if (!this.fs.exists(filePath)) return isWithinWorkspace(filePath, this.root);
+    const anchor = this.nearestExisting(filePath);
+    if (anchor === null) return isWithinWorkspace(filePath, this.root);
     try {
-      return isWithinWorkspace(this.fs.realpath(filePath), this.fs.realpath(this.root));
+      return isWithinWorkspace(this.fs.realpath(anchor), this.fs.realpath(this.root));
+    } catch {
+      return false;
+    }
+  }
+
+  private nearestExisting(filePath: string): string | null {
+    const root = path.resolve(this.root);
+    let candidate = path.resolve(filePath);
+    while (!this.fs.exists(candidate)) {
+      const parent = path.dirname(candidate);
+      if (parent === candidate || candidate === root) return null;
+      candidate = parent;
+    }
+    return candidate;
+  }
+
+  isSensitive(filePath: string): boolean {
+    if (isSensitiveFile(filePath)) return true;
+    try {
+      return isSensitiveFile(this.fs.realpath(filePath));
     } catch {
       return false;
     }
