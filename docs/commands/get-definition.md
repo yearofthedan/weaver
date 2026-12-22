@@ -30,18 +30,18 @@ weaver get-definition '{"file": "src/main.ts", "line": 12, "col": 8}'
 ```json
 {
   "status": "success",
+  "symbolName": "authenticate",
   "definitions": [
-    { "file": "/repo/src/utils.ts", "line": 5, "col": 10 }
-  ],
-  "message": "Found 1 definition"
+    { "file": "/repo/src/utils.ts", "line": 5, "col": 10, "length": 12 }
+  ]
 }
 ```
 
-Most symbols resolve to a single definition; overloaded functions may return multiple. Empty `definitions` means no symbol at that position. See [response format](../reference/response-format.md).
+Most symbols resolve to a single definition. A call to an overloaded function resolves to the signature it matches; a merged declaration, such as an interface declared twice, returns each declaration. A position with no symbol is a `SYMBOL_NOT_FOUND` error, not an empty list. See [response format](../reference/response-format.md).
 
 ## Error codes
 
-`FILE_NOT_FOUND`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
+`FILE_NOT_FOUND`, `SYMBOL_NOT_FOUND`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
 
 ## Examples
 

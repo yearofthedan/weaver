@@ -30,19 +30,19 @@ weaver find-references '{"file": "src/utils.ts", "line": 5, "col": 10}'
 ```json
 {
   "status": "success",
+  "symbolName": "authenticate",
   "references": [
-    { "file": "/repo/src/utils.ts", "line": 5, "col": 10 },
-    { "file": "/repo/src/api.ts", "line": 12, "col": 3 }
-  ],
-  "message": "Found 2 references"
+    { "file": "/repo/src/utils.ts", "line": 5, "col": 10, "length": 12 },
+    { "file": "/repo/src/api.ts", "line": 12, "col": 3, "length": 12 }
+  ]
 }
 ```
 
-The declaration site is included. Empty `references` means no symbol found at the position. See [response format](../reference/response-format.md).
+The declaration site is included, as are imports and re-exports of the symbol. A position with no symbol is a `SYMBOL_NOT_FOUND` error, not an empty list. See [response format](../reference/response-format.md).
 
 ## Error codes
 
-`FILE_NOT_FOUND`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
+`FILE_NOT_FOUND`, `SYMBOL_NOT_FOUND`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
 
 ## Examples
 

@@ -32,8 +32,8 @@ No `line`/`col` — the file itself is the target.
   "status": "success",
   "fileName": "utils.ts",
   "references": [
-    { "file": "/repo/src/main.ts", "line": 1, "col": 10, "length": 9 },
-    { "file": "/repo/src/other.ts", "line": 2, "col": 9, "length": 9 }
+    { "file": "/repo/src/main.ts", "line": 1, "col": 28, "length": 7 },
+    { "file": "/repo/src/other.ts", "line": 2, "col": 29, "length": 7 }
   ]
 }
 ```
@@ -41,7 +41,7 @@ No `line`/`col` — the file itself is the target.
 | Field | Description |
 | --- | --- |
 | `fileName` | Basename of the queried file. |
-| `references` | Each entry points at the import specifier string (the `"./utils"` part). |
+| `references` | Each entry spans the import specifier inside its quotes (the `./utils` part). Named, type-only and dynamic imports and re-exports are all listed. |
 
 `references` is empty when nothing imports the file — this is not an error. See [response format](../reference/response-format.md).
 

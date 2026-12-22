@@ -27,7 +27,7 @@ Every failed tool call returns `{ "status": "error", "error": "<CODE>", "message
 
 | Code | Meaning | Retry? |
 | --- | --- | --- |
-| `SYMBOL_NOT_FOUND` | No renameable/movable symbol at the specified position. | No — verify position. |
+| `SYMBOL_NOT_FOUND` | No symbol at the specified position, or none that the operation can rename or move. | No — verify position. |
 | `SYMBOL_EXISTS` | `move-symbol` destination already declares a same-named symbol. | Retry with `force: true` to overwrite. |
 | `SYMBOL_IN_USE` | `set-export` was asked to remove an export while other files still reference the symbol. The message names them, capped at 10 alongside the true total. | No — remove those references first, then retry. |
 | `RENAME_NOT_ALLOWED` | The symbol cannot be renamed (built-in identifier, string literal). | No. |
