@@ -1,15 +1,5 @@
 #!/usr/bin/env bash
-# commit-msg gate over the prose a commit introduces — its subject line, added
-# markdown, and added code comments. The literal phrases in
-# docs/communication-phrases.txt reject the commit: same input, same verdict,
-# every time. The rest of the dev-skills writing rules needs judgment, which
-# prose-reviewer gives when implement reviews a block.
-#
-# commit-msg fires with the index staged and before the commit object exists, so
-# the reviewed content is the committed content, and any commit is covered
-# whatever made it.
-#
-# Written for bash 3.2 (macOS): no heredoc inside $( ), no arrays, no ${x^^}.
+# workaround: macOS ships bash 3.2, so this avoids a heredoc inside $( ), arrays and ${x^^}; remove when the hooks may require bash 4.
 set -uo pipefail
 
 MSG_FILE="${1:-}"
@@ -22,17 +12,12 @@ PHRASES="$REPO/docs/communication-phrases.txt"
 
 cd "$REPO" || exit 0
 
-# Only the subject line. The body is a dated record whose job is to restate
-# context a future reader lacks, which the living-doc rules for placement and
-# relevance read as a fault.
 SUBJECT=$(git stripspace --strip-comments < "$MSG_FILE" | head -1)
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/commit-review.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT
 
 if [ -f "$PHRASES" ]; then
-  # Added prose with its line number in the staged file:
-  # <path><TAB><line><TAB><text>.
   git diff --cached -U0 | awk '
     /^\+\+\+ / {
       path = substr($0, 7)
@@ -55,12 +40,9 @@ if [ -f "$PHRASES" ]; then
     /^-/ { next }   # a removed line never advances the new-file counter
   ' > "$TMP/added"
 
-  # Per path, the added line numbers as ",1,4,9,".
   awk -F'\t' '{ n[$1] = n[$1] "," $2 } END { for (p in n) print p "\t" n[p] "," }' \
     "$TMP/added" > "$TMP/nums"
 
-  # Added lines that carry prose: fenced blocks dropped, inline code spans and
-  # quoted text removed so a page can name the phrases it bans.
   : > "$TMP/scan"
   while IFS="$(printf '\t')" read -r path nums; do
     case "$path" in

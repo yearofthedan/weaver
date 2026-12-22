@@ -81,8 +81,6 @@ describe("dispatchRequest param validation", () => {
       workspace,
     )) as Record<string, unknown>;
 
-    // The message names the declaration: this rejection comes from the dispatcher, before the
-    // operation's own guard on the resolved path runs.
     expect(result).toMatchObject({ status: "error", error: "WORKSPACE_VIOLATION" });
     expect(result.message).toContain("edits[].file");
   });
@@ -136,7 +134,6 @@ describe("dispatchRequest param validation", () => {
 
 describe("dispatchRequest success format", () => {
   it("returns status:success and result fields without an ok or message field", async () => {
-    // searchText on a pattern that matches nothing is the cheapest operation to invoke
     const result = (await dispatchRequest(
       { method: "searchText", params: { pattern: "__nonexistent_pattern_xyz__" } },
       "/tmp",
@@ -162,10 +159,6 @@ describe("dispatchRequest per-operation dispatch", () => {
     expect(result).toHaveProperty("truncated");
   }, 15_000);
 
-  // Kept deliberately alongside the operation-level cases in getTypeErrors.test.ts, which cover
-  // the same guard. Those build the engine by hand, so they only pin the behaviour for as long as
-  // that construction stays right; this one goes through the dispatcher and cannot drift. Dropping
-  // it because the branch looks covered puts the file back where the bug hid.
   test("wires a project-wide getTypeErrors through the dispatcher against a workspace holding an excluded JS file", async ({
     seedInlineFixture,
   }) => {
@@ -292,8 +285,6 @@ describe("dispatchRequest per-operation dispatch", () => {
       { method: "deleteFile", params: { file } },
       dir,
     )) as Record<string, unknown>;
-    // importer.ts still uses the now-removed targetFn/TargetType, so this
-    // surfaces as a warn with type errors rather than a clean success.
     expect(result.status).toBe("warn");
     expect(result).toHaveProperty("deletedFile", file);
     expect(result).toHaveProperty("importRefsRemoved");

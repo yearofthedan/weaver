@@ -3,7 +3,6 @@ import { compileGlob, globToRegex } from "./globs.js";
 
 describe("globToRegex", () => {
   it("matches basename when pattern has no slash (prepends **/ internally)", () => {
-    // "*.ts" → "**/\*.ts" → regex ^.*/[^/]*\.ts$ — matches any dir/basename.ts
     const re = globToRegex("*.ts");
     expect(re.test("src/foo.ts")).toBe(true);
     expect(re.test("deep/nested/foo.ts")).toBe(true);
@@ -34,7 +33,6 @@ describe("globToRegex", () => {
 
   it("escapes regex special characters in the pattern", () => {
     const re = globToRegex("src/file.ts");
-    // The dot in "file.ts" should be a literal dot, not match any char
     expect(re.test("src/fileXts")).toBe(false);
     expect(re.test("src/file.ts")).toBe(true);
   });
@@ -134,7 +132,6 @@ describe("globToRegex", () => {
 
     it("foo/** matches anything under foo including direct children", () => {
       const re = globToRegex("foo/**");
-      // The bare directory itself matches (the trailing /** is optional)
       expect(re.test("foo")).toBe(true);
       expect(re.test("foo/bar")).toBe(true);
       expect(re.test("foo/bar/baz")).toBe(true);
@@ -169,9 +166,7 @@ describe("compileGlob", () => {
 
     it("rejects paths outside any expanded combination", () => {
       const pred = compileGlob("{src,lib}/*.{ts,js}");
-      // wrong directory
       expect(pred("test/a.ts")).toBe(false);
-      // wrong extension — valid directory but wrong extension
       expect(pred("src/a.md")).toBe(false);
     });
   });
@@ -210,14 +205,10 @@ describe("compileGlob", () => {
     });
 
     it("rejects a closing brace that precedes its opening brace", () => {
-      // Brace counts balance, but the } at depth 0 is still invalid — the
-      // inline guard must reject it, not just the final-depth check.
       expect(() => compileGlob("}{")).toThrow(expect.objectContaining({ code: "INVALID_GLOB" }));
     });
 
     it("rejects a glob whose expansion exceeds the cap", () => {
-      // Build a glob with enough brace groups to exceed 256 patterns:
-      // each {a,b} doubles the count, so 9 groups → 512 patterns
       const manyGroups = "{a,b}".repeat(9);
       expect(() => compileGlob(manyGroups)).toThrow(
         expect.objectContaining({ code: "INVALID_GLOB" }),
@@ -225,7 +216,6 @@ describe("compileGlob", () => {
     });
 
     it("accepts a glob that expands to exactly the cap", () => {
-      // 8 groups → 256 patterns, the largest expansion still allowed.
       expect(() => compileGlob("{a,b}".repeat(8))).not.toThrow();
     });
 

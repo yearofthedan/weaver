@@ -126,7 +126,6 @@ describe("startWatcher", () => {
       onFileAdded: () => {},
       onFileRemoved: () => {},
     });
-    // not pushed to handles — stopped manually below
 
     await handle.ready;
     await handle.stop();

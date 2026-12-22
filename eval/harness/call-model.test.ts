@@ -58,12 +58,10 @@ function makeTextResponse(text: string) {
   };
 }
 
-/** Queues a single successful text-only completion for the next fetch call. */
 function mockTextReply(text = "hi") {
   mockFetch.mockResolvedValueOnce({ ok: true, json: async () => makeTextResponse(text) });
 }
 
-/** Queues a single successful tool-call completion for the next fetch call. */
 function mockCompletionReply(
   toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>,
   text = "",
@@ -561,11 +559,6 @@ describe("callModel", () => {
     });
 
     it("propagates a persistent timeout after the single retry", async () => {
-      // Two rejections then a reply. The reply is the tripwire for the retry
-      // bound: a run that retries a third time gets a response back, so the
-      // assertion below fails. An endlessly rejecting mock would instead leave
-      // such a run looping until Stryker's hit limit, where the assertion never
-      // runs and the mutant is reported Timeout rather than Killed.
       const timedOut = timeoutError();
       mockFetch.mockRejectedValueOnce(timedOut);
       mockFetch.mockRejectedValueOnce(timedOut);

@@ -50,7 +50,6 @@ describe("applyExtractSymbol", () => {
     const primary = edits.find((e) => path.basename(e.fileName) === "f.ts");
     if (!primary) throw new Error("Expected edits for f.ts");
     const result = applyTextEdits(content, primary.textChanges);
-    // Module-level extraction: function declaration starts at column 0 (no indentation)
     expect(result).toMatch(/^function add\(/m);
   });
 });

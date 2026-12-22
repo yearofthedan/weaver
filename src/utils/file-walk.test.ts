@@ -24,11 +24,8 @@ describe("walkFiles", () => {
     return full;
   }
 
-  // ── non-git fallback ──────────────────────────────────────────────────────
-
   describe("non-git fallback (no .git dir)", () => {
     it("returns empty array when the directory does not exist", () => {
-      // Exercises the walkRecursive try/catch path: readdirSync fails → []
       const nonExistent = path.join(tmpDir, "does-not-exist");
       const result = walkFiles(nonExistent, [".ts"]);
       expect(result).toEqual([]);
@@ -38,7 +35,7 @@ describe("walkFiles", () => {
       write("a.ts");
       write("b.tsx");
       write("c.md");
-      write("d.js"); // not requested
+      write("d.js");
 
       const result = walkFiles(tmpDir, [".ts", ".tsx"]);
       const names = result.map((f) => path.basename(f)).sort();
@@ -87,10 +84,6 @@ describe("walkFiles", () => {
     });
 
     it("does not follow symlinks, so a symlink cycle cannot hang the walk", () => {
-      // src/loop → tmpDir is a real cycle: tmpDir contains src, which contains
-      // loop. A walk that stat-followed the link would recurse src/loop/src/loop…
-      // forever. Because a symlink is neither isFile() nor isDirectory() it is
-      // skipped outright — the cycle never begins and only the real file returns.
       write("src/a.ts");
       fs.symlinkSync(tmpDir, path.join(tmpDir, "src", "loop"));
 
@@ -98,8 +91,6 @@ describe("walkFiles", () => {
       expect(result.map((f) => path.basename(f))).toEqual(["a.ts"]);
     });
   });
-
-  // ── git repo ──────────────────────────────────────────────────────────────
 
   describe("git repo", () => {
     const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
@@ -124,7 +115,6 @@ describe("walkFiles", () => {
       write("src/a.ts");
       write("src/b.ts");
       execSync("git add src/a.ts", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      // b.ts is untracked but not ignored — should still appear
 
       const result = walkFiles(tmpDir, [".ts"]);
       const names = result.map((f) => path.basename(f)).sort();
@@ -136,7 +126,7 @@ describe("walkFiles", () => {
       initGit();
       write(".gitignore", "dist/\n");
       write("src/a.ts");
-      write("dist/b.ts"); // gitignored
+      write("dist/b.ts");
       execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
 
       const result = walkFiles(tmpDir, [".ts"]);
@@ -156,8 +146,6 @@ describe("walkFiles", () => {
     });
 
     it("excludes gitignored files in directories not in SKIP_DIRS", () => {
-      // "private/" is not in SKIP_DIRS, so the recursive fallback would include it.
-      // This test ensures git mode (not the fallback) runs and respects .gitignore.
       initGit();
       write(".gitignore", "private/\n");
       write("src/a.ts");
@@ -171,11 +159,9 @@ describe("walkFiles", () => {
     });
 
     it("excludes files with non-matching extensions in git mode", () => {
-      // Exercises the extension filter in the git path:
-      // extSet.has(path.extname(line)) must exclude non-requested extensions.
       initGit();
       write("src/a.ts");
-      write("src/b.css"); // added to git but not requested
+      write("src/b.css");
       execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
 
       const result = walkFiles(tmpDir, [".ts"]);
@@ -186,15 +172,12 @@ describe("walkFiles", () => {
     });
 
     it("excludes git-tracked files deleted from disk", () => {
-      // git ls-files --cached returns files that are tracked even if deleted.
-      // walkFiles must filter these out to avoid ENOENT when callers read them.
       initGit();
       write("src/a.ts");
       write("src/b.ts");
       execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
       execSync('git commit -m "init"', { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
 
-      // Delete b.ts from disk but don't stage the deletion
       fs.unlinkSync(path.join(tmpDir, "src/b.ts"));
 
       const result = walkFiles(tmpDir, [".ts"]);
@@ -223,8 +206,6 @@ describe("walkWorkspaceFiles", () => {
     return full;
   }
 
-  // ── non-git fallback ──────────────────────────────────────────────────────
-
   describe("non-git fallback (no .git dir)", () => {
     it("returns all files when no glob is given", () => {
       write("src/a.ts");
@@ -242,8 +223,6 @@ describe("walkWorkspaceFiles", () => {
     });
 
     it("excludes symlinks — only real files are returned", () => {
-      // No extension filter here, so a symlink erroneously treated as a file
-      // would surface. It must not: a symlink is neither isFile nor isDirectory.
       write("src/a.ts");
       fs.symlinkSync(path.join(tmpDir, "src", "a.ts"), path.join(tmpDir, "src", "link.ts"));
 
@@ -294,8 +273,6 @@ describe("walkWorkspaceFiles", () => {
     });
   });
 
-  // ── git repo ──────────────────────────────────────────────────────────────
-
   describe("git repo", () => {
     const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
 
@@ -310,7 +287,6 @@ describe("walkWorkspaceFiles", () => {
       write("src/a.ts");
       write("src/b.js");
       execSync("git add src/a.ts", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      // b.js is untracked
 
       const result = walkWorkspaceFiles(tmpDir);
       const names = result.map((f) => path.basename(f)).sort();
@@ -344,8 +320,6 @@ describe("walkWorkspaceFiles", () => {
     });
 
     it("excludes gitignored files in directories not in SKIP_DIRS", () => {
-      // "private/" is not in SKIP_DIRS so the fallback would include it,
-      // but git mode must honor .gitignore and exclude it.
       initGit();
       write(".gitignore", "private/\n");
       write("src/a.ts");
@@ -359,8 +333,6 @@ describe("walkWorkspaceFiles", () => {
     });
 
     it("all returned paths exist on disk (empty git output lines are filtered)", () => {
-      // git ls-files output ends with a newline, producing an empty last element.
-      // Removing filter(Boolean) would cause path.join(workspace, '') = workspace dir itself.
       initGit();
       write("src/a.ts");
       execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
@@ -369,12 +341,10 @@ describe("walkWorkspaceFiles", () => {
       for (const f of result) {
         expect(fs.statSync(f).isFile()).toBe(true);
       }
-      // Exactly 1 file, not a spurious workspace-root entry
       expect(result).toHaveLength(1);
     });
 
     it("does not include directories in the file list", () => {
-      // Verifies walkRecursive only pushes files, not directories.
       initGit();
       write("src/a.ts");
       execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
@@ -398,7 +368,6 @@ describe("walkWorkspaceFiles", () => {
     });
 
     it("does not include directories in the file list from recursive walk", () => {
-      // Verifies the else-if (entry.isFile()) guard: directories must not be in output.
       const srcDir = path.join(tmpDir2, "src");
       fs.mkdirSync(srcDir, { recursive: true });
       fs.writeFileSync(path.join(srcDir, "a.ts"), "");
@@ -412,8 +381,6 @@ describe("walkWorkspaceFiles", () => {
   });
 
   describe("injected FileSystem (in-memory fallback)", () => {
-    // /ws does not exist on disk, so `git ls-files` fails and the walk falls
-    // back to walkRecursive over the injected in-memory port — no real disk.
     function seed(): InMemoryFileSystem {
       const vfs = new InMemoryFileSystem();
       vfs.writeFile("/ws/src/a.ts", "");

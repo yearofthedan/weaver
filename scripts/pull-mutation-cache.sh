@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Fetches the Stryker incremental caches published by the Quality Feedback
-# workflow, so a local run starts from CI's baseline instead of from nothing.
-#
-# Why they are not in git: docs/tech/mutation-testing.md. Requires `gh`
-# authenticated against the repo's remote.
-#
-# A miss is not fatal, so this exits 0 either way. It always prints the age of
-# what it fetched, because a silently stale baseline looks identical to a fresh
-# one.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
@@ -26,8 +17,7 @@ fetch_artifact() {
   while read -r id sha created; do
     [ -z "$id" ] && continue
 
-    # Stage through a temp dir: `gh run download` refuses to overwrite an
-    # existing file, which is the normal case here once a cache is in place.
+    # workaround: gh run download refuses to overwrite an existing file, so the artifact lands in a temp dir first; remove when gh gains an overwrite flag.
     local tmp
     tmp=$(mktemp -d) || return 1
 
@@ -40,8 +30,6 @@ fetch_artifact() {
 
         local age="unknown age"
         local epoch
-        # -u: the timestamp is UTC. Without it BSD date reads it as local
-        # time and the age is wrong by the offset — worse than no age at all.
         epoch=$(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$created" +%s 2>/dev/null \
                 || date -u -d "$created" +%s 2>/dev/null)
         if [ -n "${epoch:-}" ]; then

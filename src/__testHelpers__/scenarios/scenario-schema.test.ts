@@ -3,12 +3,6 @@ import { expandResponseSugar, scenarioFile } from "./scenario-schema.js";
 
 const SUCCESS = { response: { status: "success" } };
 
-/**
- * A parseable scenario, with the step list and outcome block overridable per case.
- *
- * Call sites say `outcome` so the format's `then` key appears once, here. A scenario is
- * never awaited, so being thenable is inert, and one suppression beats one per test.
- */
 function scenarioOf(parts: { when?: unknown; outcome?: unknown } = {}): unknown {
   return {
     name: "a scenario",

@@ -27,8 +27,6 @@ describe("tsExtractFunction", () => {
     });
     const filePath = path.join(dir, "src/target.ts");
 
-    // Select from line 2 col 3 ("const doubled...") through line 4 col 19
-    // (end of "console.log(msg);", inclusive of semicolon).
     const result = await tsExtractFunction(
       new ProjectHost(),
       filePath,
@@ -61,7 +59,6 @@ describe("tsExtractFunction", () => {
     });
     const filePath = path.join(dir, "src/target.ts");
 
-    // Select line 2 col 3 to col 22 — the body of `const result = x + 1;`.
     const result = await tsExtractFunction(
       new ProjectHost(),
       filePath,
@@ -91,8 +88,6 @@ describe("tsExtractFunction", () => {
     });
     const filePath = path.join(dir, "src/target.ts");
 
-    // Select the `x + y` expression: line 2, col 15 ('x') through col 19 (after 'y').
-    // Two outer-scope references → extracted fn should have ≥ 2 params.
     const result = await tsExtractFunction(
       new ProjectHost(),
       filePath,
@@ -122,7 +117,6 @@ describe("tsExtractFunction", () => {
     });
     const filePath = path.join(dir, "src/target.ts");
 
-    // Select just "42" (line 2 cols 15–16) — a literal, no outer references → zero params.
     const result = await tsExtractFunction(
       new ProjectHost(),
       filePath,
@@ -150,7 +144,6 @@ describe("tsExtractFunction", () => {
     });
     const filePath = path.join(dir, "src/target.ts");
 
-    // Select `a * b` on line 2, cols 19 ('a') through 23 (after 'b').
     const result = await tsExtractFunction(
       new ProjectHost(),
       filePath,
@@ -172,7 +165,6 @@ describe("tsExtractFunction", () => {
   }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const filePath = path.join(dir, "src/utils.ts");
-    // Empty range at line 1 col 1 — nothing to extract.
     await expect(
       tsExtractFunction(new ProjectHost(), filePath, 1, 1, 1, 1, "myFn", makeScope(dir)),
     ).rejects.toMatchObject({ code: "NOT_SUPPORTED" });

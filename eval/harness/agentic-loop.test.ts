@@ -5,7 +5,6 @@ import type { ChatMessage, ModelResponse, ToolCall } from "./call-model.js";
 const tc = (name: string): ToolCall => ({ name, arguments: {} });
 const resp = (...names: string[]): ModelResponse => ({ toolCalls: names.map(tc), text: "" });
 
-/** A model that returns the given responses in order, counting its invocations. */
 function scriptedModel(responses: ModelResponse[]): { step: ModelStep; callCount: () => number } {
   let calls = 0;
   const step: ModelStep = async () => {
@@ -16,11 +15,6 @@ function scriptedModel(responses: ModelResponse[]): { step: ModelStep; callCount
   return { step, callCount: () => calls };
 }
 
-/**
- * A scripted model that also records a snapshot of the message history it was
- * called with on each turn, so a test can inspect exactly what the loop
- * replayed on a later turn.
- */
 function recordingModel(responses: ModelResponse[]): {
   step: ModelStep;
   histories: ChatMessage[][];
@@ -325,7 +319,6 @@ describe("runAgenticLoop", () => {
       const secondTurn = histories[1];
       const assistantEcho = secondTurn.find((m) => m.role === "assistant" && m.tool_calls);
       expect(assistantEcho?.tool_calls?.map((c) => c.name)).toEqual(["Grep"]);
-      // No text this turn — assistant content is null, not a fabricated placeholder.
       expect(assistantEcho?.content).toBeNull();
 
       const callId = assistantEcho?.tool_calls?.[0].id;
@@ -568,8 +561,6 @@ describe("runAgenticLoop", () => {
       const skillReadCall = tc("Read");
 
       const { step } = scriptedModel([
-        // The model bundles a shell call and the skill-load in one turn, with the
-        // load second — the position Haiku 4.5 emits it in.
         { toolCalls: [shellCall, skillReadCall], text: "" },
         { toolCalls: [bashCall], text: "" },
       ]);
@@ -710,9 +701,6 @@ describe("runAgenticLoop", () => {
         messages: [],
         tools: [],
         matches: () => false,
-        // Deliberately does not recognize the tool-style call as a load, to
-        // prove the loop itself upholds the invariant rather than depending
-        // on the caller's isSkillMdRead already covering tool-style reaches.
         isSkillMdRead: () => false,
         isSkillCalledAsTool: (call) => call === toolStyleCall,
         maxSteps: 1,
@@ -762,7 +750,6 @@ describe("runAgenticLoop", () => {
       const result = await runAgenticLoop({
         messages: [],
         tools: [],
-        // A boundary trial has no target command to converge on.
         matches: () => false,
         isSkillMdRead: (call) => call === skillReadCall,
         maxSteps: 3,

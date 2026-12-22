@@ -12,10 +12,6 @@ function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
-// simple-ts fixture:
-//   src/utils.ts  line 1, col 17 → "greetUser"
-//   src/main.ts   imports and calls greetUser
-
 describe("tsRename", () => {
   describe("successful renames", () => {
     test("renames a symbol at its declaration site and returns the old name", async ({
@@ -99,8 +95,6 @@ describe("tsRename", () => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       const engine = new ProjectHost();
 
-      // line 2 of utils.ts is `  return \`Hello, ${name}\`;`
-      // col 12 points inside the string literal "Hello, " — cannot be renamed
       await expect(
         tsRename(engine, `${dir}/src/utils.ts`, 2, 12, "foo", makeScope(dir)),
       ).rejects.toMatchObject({ code: "RENAME_NOT_ALLOWED" });
@@ -114,8 +108,6 @@ describe("tsRename", () => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       const engine = new ProjectHost();
 
-      // Use a scope rooted at src/ so only files under src/ are in bounds.
-      // main.ts is in-scope; if the rename engine hits files outside scope, they go to filesSkipped.
       const narrowScope = makeScope(`${dir}/src`);
 
       const result = await tsRename(
@@ -127,7 +119,6 @@ describe("tsRename", () => {
         narrowScope,
       );
 
-      // utils.ts and main.ts are both in src/ so both should be modified
       expect(result.filesModified).not.toHaveLength(0);
       expect(result.symbolName).toBe("greetUser");
       expect(result.newName).toBe("greetPerson");
@@ -137,9 +128,6 @@ describe("tsRename", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // This test documents the contract: tsRename never calls notifyFileWritten.
-      // We verify indirectly: the rename succeeds and files on disk reflect the rename,
-      // meaning tsRename manages writes through scope.writeFile only.
       const engine = new ProjectHost();
       const scope = makeScope(dir);
 
@@ -222,7 +210,6 @@ describe("tsRename", () => {
     });
 
     it("nameMatches finds derived identifier names in modified files", async () => {
-      // This test uses fs.mkdtempSync for a custom workspace structure
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rename-matches-"));
       try {
         fs.mkdirSync(path.join(dir, "src"));
@@ -232,7 +219,6 @@ describe("tsRename", () => {
         );
 
         const engine = new ProjectHost();
-        // col 14: "export class |TsProvider {}"
         const result = await tsRename(
           engine,
           path.join(dir, "src/provider.ts"),
@@ -242,7 +228,6 @@ describe("tsRename", () => {
           makeScope(dir),
         );
 
-        // tsProviderDefault is a derived name the compiler did not rewrite
         expect(result.nameMatches?.length).toBeGreaterThan(0);
         expect(result.nameMatches?.some((s) => s.name === "tsProviderDefault")).toBe(true);
       } finally {
@@ -265,9 +250,7 @@ describe("tsRename", () => {
         makeScope(dir),
       );
 
-      // simple-ts has greetUser in: export declaration, import, call site = 3 locations
       expect(result.locationCount).toBeGreaterThanOrEqual(2);
-      // locationCount must match the actual total (not just modified file count)
       expect(result.locationCount).toBeGreaterThanOrEqual(result.filesModified.length);
     });
   });

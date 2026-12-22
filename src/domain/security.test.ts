@@ -92,8 +92,6 @@ describe("validateFilePath", () => {
   });
 
   it("returns { ok: false } for a null-byte path without throwing", () => {
-    // Verifies validateFilePath runs before path.resolve() — path.resolve() with
-    // a null byte throws an ERR_INVALID_ARG_VALUE on Node.js 18+.
     const filePath = "/workspace/src/foo\x00bar.ts";
     let result: ReturnType<typeof validateFilePath> | undefined;
     expect(() => {

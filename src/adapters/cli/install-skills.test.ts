@@ -17,11 +17,6 @@ interface Harness {
   context: InstallSkillsContext;
 }
 
-/**
- * Seed an in-memory package root: a package.json whose "files" manifest lists
- * the shipped skills plus the source SKILL.md for each. Returns the install
- * context and a buffer that captures the printed output lines.
- */
 function setup(
   files: string[] = [`.claude/skills/${SKILL_A}`, `.claude/skills/${SKILL_B}`],
 ): Harness {
@@ -57,7 +52,6 @@ describe("runInstallSkills", () => {
     it("creates missing destination directories recursively", () => {
       const { fs, context } = setup();
 
-      // DEST and its parent do not exist yet.
       expect(fs.exists(DEST)).toBe(false);
       runInstallSkills({ dir: DEST }, context);
 

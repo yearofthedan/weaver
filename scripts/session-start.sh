@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Brings a working copy to a clean starting point: main, up to date, with CI's
-# mutation baselines in place.
-#
-# Refuses to run against a dirty tree rather than stashing or discarding —
-# deciding what happens to uncommitted work is the developer's call, not this
-# script's.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1

@@ -9,8 +9,6 @@ const CLI_DIST = path.join(PROJECT_ROOT, "dist", "adapters", "cli", "cli.js");
 const SKILLS_SRC = path.join(PROJECT_ROOT, ".claude", "skills");
 const PACKAGE_JSON_PATH = path.join(PROJECT_ROOT, "package.json");
 
-// The real shipped set is the package.json "files" manifest filtered to skills —
-// not every directory under .claude/skills (which also holds dev-only skills).
 function shippedSkillNames(): string[] {
   const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON_PATH, "utf8")) as { files?: string[] };
   return (pkg.files ?? [])
@@ -55,12 +53,7 @@ describe("skills install — integration smoke", () => {
   let installDir: string;
 
   beforeAll(() => {
-    // The integration test requires a built dist. Build is run via pnpm check
-    // before this suite executes; the dist must already exist.
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "weaver-skills-"));
-    // Install into a nested path that does not yet exist, mirroring the real
-    // default (<cwd>/.claude/skills). This exercises recursive directory
-    // creation — without it the spawned CLI would fail with ENOENT.
     installDir = path.join(tempDir, ".claude", "skills");
   });
 
@@ -94,7 +87,6 @@ describe("skills install — integration smoke", () => {
   }, 30_000);
 
   it("reports up-to-date on second run with no changes", async () => {
-    // First run installs; second run should report all up-to-date
     await runBuiltCliCommand(["skills", "install", "--dir", installDir]);
     const { exitCode, stdout } = await runBuiltCliCommand([
       "skills",

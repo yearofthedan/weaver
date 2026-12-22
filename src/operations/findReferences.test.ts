@@ -6,8 +6,6 @@ import { findReferences } from "./findReferences.js";
 describe("findReferences action", () => {
   describe("existence check goes through the injected FileSystem", () => {
     it("resolves existence from the injected fs, not real disk", async () => {
-      // Seed the file only in memory — it does not exist on disk, so the
-      // laziest wrong impl (inline node:fs.existsSync) would throw FILE_NOT_FOUND.
       const memFs = new InMemoryFileSystem();
       memFs.writeFile("/ws/src/a.ts", "greetUser");
       const compiler = makeMockCompiler({

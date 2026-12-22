@@ -1,12 +1,3 @@
-/**
- * Unit tests for ensureDaemon — daemon lifecycle management.
- *
- * Uses vi.resetModules() per test to reset the module-level buildVerified
- * flag. External calls are mocked at the module boundary (daemon.ts, build-id.ts,
- * paths.ts,
- * child_process). The callDaemon ping uses a real in-process Unix socket
- * server so the socket protocol is exercised without network I/O.
- */
 import { EventEmitter } from "node:events";
 import * as fs from "node:fs";
 import * as net from "node:net";
@@ -14,14 +5,11 @@ import * as path from "node:path";
 import * as tmp from "tmp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// ─── Mutable stubs referenced by vi.mock factories ──────────────────────────
-
 const mockIsDaemonAlive = vi.fn<(workspaceRoot: string) => boolean>();
 const mockRemoveDaemonFiles = vi.fn<(workspaceRoot: string) => void>();
 const mockStopDaemon = vi.fn<(workspaceRoot: string) => Promise<void>>();
 const mockSpawn = vi.fn();
 
-// The socket path is controlled per-test so servers and the code under test agree.
 let currentSockPath = "";
 
 vi.mock("../../src/daemon/daemon.js", () => ({
@@ -30,7 +18,6 @@ vi.mock("../../src/daemon/daemon.js", () => ({
   stopDaemon: (w: string) => mockStopDaemon(w),
 }));
 
-/** Build id the CLI side reads from disk. Servers below echo their own. */
 const LOCAL_BUILD_ID = 1000;
 
 vi.mock("../../src/daemon/build-id.js", async (importOriginal) => {
@@ -47,11 +34,8 @@ vi.mock("node:child_process", async (importOriginal) => {
   return { ...actual, spawn: (...args: unknown[]) => mockSpawn(...args) };
 });
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 const WORKSPACE = "/test/workspace";
 
-/** Unix socket server that responds to any request with { status: "success", buildId }. */
 function createPingServer(sockPath: string, buildId: number): Promise<net.Server> {
   return new Promise((resolve) => {
     const server = net.createServer((conn) => {
@@ -72,11 +56,6 @@ function closeServer(server: net.Server): Promise<void> {
   return new Promise((resolve) => server.close(() => resolve()));
 }
 
-/**
- * Fake child process returned by the mocked spawn.
- * opts.ready=true (default): emits { status: "ready" } on stderr after a tick.
- * opts.exitCode: emits "exit" instead (simulates daemon crash before ready).
- */
 class FakeStderr extends EventEmitter {
   destroy = vi.fn();
 }
@@ -100,8 +79,6 @@ function makeFakeChild(opts: { ready?: boolean; exitCode?: number } = { ready: t
   return child;
 }
 
-// ─── Per-test setup / teardown ───────────────────────────────────────────────
-
 let ensureDaemon: (workspace: string) => Promise<void>;
 const activeServers: net.Server[] = [];
 let tmpDir: tmp.DirResult;
@@ -115,7 +92,6 @@ beforeEach(async () => {
   mockStopDaemon.mockReset().mockResolvedValue(undefined);
   mockSpawn.mockReset();
 
-  // Fresh module instance resets the module-level buildVerified to false.
   vi.resetModules();
   const mod = await import("./ensure-daemon.js");
   ensureDaemon = mod.ensureDaemon;
@@ -127,12 +103,10 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
-
 describe("ensureDaemon", () => {
   describe("stale socket", () => {
     it("removes stale files and spawns when socket exists but process is dead", async () => {
-      fs.writeFileSync(currentSockPath, ""); // socket file present on disk
+      fs.writeFileSync(currentSockPath, "");
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
@@ -156,12 +130,9 @@ describe("ensureDaemon", () => {
   describe("live daemon", () => {
     describe("already build-verified this session", () => {
       it("returns immediately without pinging", async () => {
-        // First call: no server → connection error → catch sets buildVerified = true
         mockIsDaemonAlive.mockReturnValue(true);
         await ensureDaemon(WORKSPACE);
 
-        // Tripwire: if a second ping were attempted against this wrong-build server,
-        // stopDaemon would be called and reveal it.
         const tripwire = await createPingServer(currentSockPath, 99);
         activeServers.push(tripwire);
 
@@ -193,8 +164,6 @@ describe("ensureDaemon", () => {
         await ensureDaemon(WORKSPACE);
         await closeServer(activeServers.pop() as net.Server);
 
-        // Tripwire: a second ping would now reach a mismatching daemon and
-        // trigger stopDaemon. Silence means the cached result was used.
         const mismatching = await createPingServer(currentSockPath, LOCAL_BUILD_ID + 1);
         activeServers.push(mismatching);
 
@@ -210,9 +179,6 @@ describe("ensureDaemon", () => {
         const server = await createPingServer(currentSockPath, LOCAL_BUILD_ID + 1);
         activeServers.push(server);
         mockIsDaemonAlive.mockReturnValue(true);
-        // mockImplementation so the fake child and its setTimeout(0) are created
-        // at spawn() call time, not test-setup time — the async ping would cause
-        // a pre-created child's timer to fire before stderr.on("data") is registered.
         mockSpawn.mockImplementation(() => makeFakeChild({ ready: true }));
 
         await ensureDaemon(WORKSPACE);
@@ -224,10 +190,9 @@ describe("ensureDaemon", () => {
 
     describe("ping fails unexpectedly", () => {
       it("marks as verified and returns without spawning", async () => {
-        // No server at sockPath → ECONNREFUSED / ENOENT → callDaemon rejects
         mockIsDaemonAlive.mockReturnValue(true);
 
-        await ensureDaemon(WORKSPACE); // must resolve, not reject
+        await ensureDaemon(WORKSPACE);
 
         expect(mockSpawn).not.toHaveBeenCalled();
         expect(mockStopDaemon).not.toHaveBeenCalled();
@@ -294,7 +259,6 @@ describe("ensureDaemon", () => {
       mockSpawn.mockImplementation(() => makeFakeChild({ ready: true }));
       await ensureDaemon(WORKSPACE);
 
-      // Tripwire: if a ping were attempted, the wrong build would trigger stopDaemon.
       mockIsDaemonAlive.mockReturnValue(true);
       const tripwire = await createPingServer(currentSockPath, 99);
       activeServers.push(tripwire);

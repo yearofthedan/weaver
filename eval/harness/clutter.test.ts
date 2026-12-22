@@ -15,10 +15,6 @@ describe("buildClutterSystemPrompt", () => {
   });
 });
 
-// Properties of the assembled prompt that would invalidate a run if violated:
-// too thin to count as crowded context, or contaminated with the product text
-// the lane exists to isolate. The scaffolding's wording carries no contract, so
-// nothing here asserts on it.
 describe.each([
   ["generic", buildToolUsePolicySection],
   ["host", buildHostToolUsePolicySection],

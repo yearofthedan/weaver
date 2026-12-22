@@ -21,7 +21,6 @@ const WARN_RESPONSE: Record<string, unknown> = {
 
 const TREE: Tree = { "src/a.ts": "const a = 1;\n", "tsconfig.json": "{}\n" };
 
-/** The author's half of a case: everything above `## Then`. */
 const AUTHORED = `# ${NAME}
 
 ## Given
@@ -39,7 +38,6 @@ weaver move-file '{"oldPath": "src/a.ts", "newPath": "lib/a.ts"}'
 ## Then
 `;
 
-/** The whole file, with `## Then` as the run recorded it. */
 function recorded(then: { response?: unknown; files: Tree }): string {
   return writeThen(AUTHORED, "a-case.md", then);
 }

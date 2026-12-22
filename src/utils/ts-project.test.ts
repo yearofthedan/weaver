@@ -4,10 +4,6 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findTsConfig, findTsConfigForFile, resetDiscoveryCaches } from "./ts-project.js";
 
-// The module-level caches in ts-project.ts persist for the process lifetime.
-// Each test uses a unique mkdtempSync directory to guarantee no cache collision
-// across tests.
-
 describe("findTsConfig", () => {
   let tmpDir: string;
 
@@ -33,19 +29,16 @@ describe("findTsConfig", () => {
   });
 
   it("walks up directories to find tsconfig.json in a parent", () => {
-    // tsconfig is at tmpDir root; start dir is two levels deeper
     const tsconfig = write("tsconfig.json", "{}");
     const deepDir = path.join(tmpDir, "src", "components");
     fs.mkdirSync(deepDir, { recursive: true });
 
     const result = findTsConfig(deepDir);
 
-    // The walk-up loop must cross at least two levels to find this
     expect(result).toBe(tsconfig);
   });
 
   it("returns null when no tsconfig.json exists in any ancestor", () => {
-    // tmpDir is under os.tmpdir() which has no tsconfig; walk reaches filesystem root
     const subDir = path.join(tmpDir, "deep", "nested");
     fs.mkdirSync(subDir, { recursive: true });
 
@@ -65,7 +58,6 @@ describe("findTsConfig", () => {
     const first = findTsConfig(tmpDir);
     expect(first).toBe(tsconfig);
 
-    // Delete the file; cached call should still return the path
     fs.rmSync(tsconfig);
     const second = findTsConfig(tmpDir);
     expect(second).toBe(tsconfig);
@@ -78,7 +70,6 @@ describe("findTsConfig", () => {
     const first = findTsConfig(subDir);
     expect(first).toBeNull();
 
-    // Create a tsconfig; cache must still return null
     fs.writeFileSync(path.join(subDir, "tsconfig.json"), "{}");
     const second = findTsConfig(subDir);
     expect(second).toBeNull();
@@ -118,7 +109,6 @@ describe("findTsConfigForFile", () => {
     const file = path.join(srcDir, "utils.ts");
     fs.writeFileSync(file, "", "utf8");
 
-    // starts from dirname(file) = srcDir, walks up to tmpDir
     const result = findTsConfigForFile(file);
     expect(result).toBe(tsconfig);
   });

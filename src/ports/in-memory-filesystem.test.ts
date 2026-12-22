@@ -61,14 +61,12 @@ describe("InMemoryFileSystem", () => {
   describe("exists", () => {
     it("returns false for a directory-like path when no child keys share that prefix", () => {
       const vfs = new InMemoryFileSystem();
-      // /alpha/beta has no children, and no marker — must not match /alpha
       vfs.writeFile("/alpha/beta", "");
       expect(vfs.exists("/alph")).toBe(false);
     });
 
     it("matches child keys by prefix, not suffix", () => {
       const vfs = new InMemoryFileSystem();
-      // /x/y/z starts with /x/y/ but does not end with /x/y/
       vfs.writeFile("/x/y/z", "");
       expect(vfs.exists("/x/y")).toBe(true);
       expect(vfs.exists("/y")).toBe(false);

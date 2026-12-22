@@ -5,12 +5,6 @@ import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { dispatchRequest } from "./dispatcher.js";
 
-/**
- * Cases the scenario format can express only at a cost that hides what they test:
- * the referencing-file cap needs eleven importers, and the on-demand source-file
- * load needs a git repository that excludes the target.
- */
-
 const TSCONFIG = `{
   "compilerOptions": { "strict": true },
   "include": ["src/**/*.ts"]
@@ -41,7 +35,6 @@ async function unexportFoo(dir: string, file = "src/a.ts") {
   );
 }
 
-/** The file names a SYMBOL_IN_USE message actually lists, ignoring the overflow marker. */
 function listedFiles(message: string): string[] {
   return (message.split("break them: ")[1] ?? "")
     .split(", ")
@@ -69,7 +62,6 @@ describe("setExport referencing-file reporting", () => {
 
     if (result.status !== "error") throw new Error(`expected an error, got ${result.status}`);
     expect(result.message).toContain("is used by 11 other file(s)");
-    // Sorted by path, so importer10 precedes importer2 and importer9 falls outside the cap.
     expect(listedFiles(result.message)).toEqual([
       "importer0.ts",
       "importer1.ts",
@@ -88,8 +80,6 @@ describe("setExport referencing-file reporting", () => {
 
 describe("setExport on a file outside the project graph", () => {
   test("loads a target the workspace walk excludes", async ({ dir }) => {
-    // Inside a repository the walk delegates to `git ls-files`, so an ignored file is
-    // never added to the project up front and has to be loaded on demand.
     execSync("git init", { cwd: dir, env: GIT_ENV, stdio: "pipe" });
     fs.writeFileSync(path.join(dir, ".gitignore"), "generated/\n");
     fs.writeFileSync(path.join(dir, "tsconfig.json"), TSCONFIG);

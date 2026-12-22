@@ -113,11 +113,13 @@ describe("self-write ledger", () => {
   });
 
   describe("bounded size", () => {
+    const LEDGER_CAP = 1000;
+
     it("evicts the oldest entry once the cap is exceeded, keeping the newest", () => {
       const fs = new InMemoryFileSystem();
       const ledger = createSelfWriteLedger(fs);
       const pathFor = (i: number) => `/workspace/bulk-${i}.ts`;
-      const entryCount = 1001; // one past the ledger's cap
+      const entryCount = LEDGER_CAP + 1;
 
       for (let i = 0; i < entryCount; i++) {
         const path = pathFor(i);
@@ -142,14 +144,12 @@ describe("self-write ledger", () => {
 
       fs.writeFile(veteran, "first");
       ledger.recordWrite(veteran);
-      for (let i = 0; i < 999; i++) recordBulk(i); // fills the ledger exactly to its cap
+      for (let i = 0; i < LEDGER_CAP - 1; i++) recordBulk(i);
 
-      // Rewriting moves it back to the newest position. Without that it stays
-      // the oldest entry, and the write below evicts it instead of bulk-0.
       fs.writeFile(veteran, "second");
       ledger.recordWrite(veteran);
 
-      recordBulk(999); // one past the cap, so exactly one entry is evicted
+      recordBulk(LEDGER_CAP - 1);
 
       expect(ledger.shouldSuppress(pathFor(0))).toBe(false);
       expect(ledger.shouldSuppress(veteran)).toBe(true);

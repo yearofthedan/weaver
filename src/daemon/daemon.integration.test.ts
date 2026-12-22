@@ -73,8 +73,6 @@ describe("daemon command", () => {
     procs.push(proc);
     const after = Date.now();
 
-    // tsx spawns a child process, so proc.pid is the tsx wrapper — not the
-    // inner daemon process. Verify the lockfile PID is a live process instead.
     const raw = fs.readFileSync(daemonFiles(dir).lockfile, "utf8");
     const lock = JSON.parse(raw) as { pid: number; startedAt: number };
     expect(Number.isNaN(lock.pid)).toBe(false);
@@ -90,8 +88,6 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    // Remove the socket file while the daemon is still running (simulates
-    // a PID-recycled scenario: lockfile present, PID alive, but no socket).
     fs.unlinkSync(daemonFiles(dir).socket);
 
     const { isDaemonAlive } = await import("./daemon.js");
@@ -105,17 +101,14 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    // Add a new file that imports greetUser — outside any daemon operation
     const newFile = path.join(dir, "src", "consumer.ts");
     fs.writeFileSync(
       newFile,
       'import { greetUser } from "./utils";\nexport const msg = greetUser("test");\n',
     );
 
-    // Wait for watcher debounce (200ms) + rebuild margin
     await new Promise((resolve) => setTimeout(resolve, 600));
 
-    // findReferences on greetUser (line 1, col 17 in utils.ts)
     const utilsPath = path.join(dir, "src", "utils.ts");
     const response = await callDaemonSocket(dir, {
       method: "findReferences",
@@ -134,13 +127,13 @@ describe("daemon command", () => {
 
     const raw = fs.readFileSync(daemonFiles(dir).lockfile, "utf8");
     const { pid } = JSON.parse(raw) as { pid: number; startedAt: number };
-    expect(() => process.kill(pid, 0)).not.toThrow(); // sanity: process is alive
+    expect(() => process.kill(pid, 0)).not.toThrow();
 
     killDaemon(dir);
 
     await new Promise((r) => setTimeout(r, 300));
 
-    expect(() => process.kill(pid, 0)).toThrow(); // inner node process is gone
+    expect(() => process.kill(pid, 0)).toThrow();
   });
 
   test("removes socket and lockfile on SIGTERM", async ({ seedNamedFixture }) => {
@@ -184,8 +177,6 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    // Invalid JSON causes JSON.parse to throw a SyntaxError — that's a genuine parse
-    // error, so the daemon returns PARSE_ERROR (not INTERNAL_ERROR).
     const response = await sendRawToSocket(dir, "not valid json {{{");
     expect(response).toMatchObject({ status: "error", error: "PARSE_ERROR" });
     expect(typeof response.message).toBe("string");
@@ -220,11 +211,6 @@ describe("daemon command", () => {
 
       const file = path.join(dir, "src", "greet.ts");
 
-      // With no tsconfig.json, the ts-morph fallback project has no `strict` setting
-      // at all — TypeScript treats an absent `strict` as on for individual flags like
-      // `noImplicitAny`, so the implicit-any parameter is already flagged here. Adding
-      // a tsconfig that explicitly turns `strict` off is what makes the diagnostic
-      // disappear, proving the *compiler options* were re-read, not just the file set.
       const before = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
       expect(before.status).toBe("success");
       expect((before.diagnostics as Array<{ code: number }>).map((d) => d.code)).toContain(7006);
@@ -260,9 +246,6 @@ describe("daemon command", () => {
 
       fs.unlinkSync(path.join(dir, "tsconfig.json"));
 
-      // No config on disk falls back to ts-morph's no-tsconfig project, whose absent
-      // `strict` setting TypeScript treats as on — the missing file must not cause an
-      // error response, even though the diagnostic result now differs from `before`.
       const after = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
       expect(after.status).toBe("success");
       expect(after.error).toBeUndefined();

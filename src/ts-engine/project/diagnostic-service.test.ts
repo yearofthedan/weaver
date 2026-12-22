@@ -14,7 +14,6 @@ function fsWith(files: Record<string, string>): InMemoryFileSystem {
   return fs;
 }
 
-/** Builds a service the way production does — through the cache, which owns construction. */
 function serviceFor(
   compilerOptions: ts.CompilerOptions,
   rootNames: string[],
@@ -175,8 +174,6 @@ describe("the diagnostic service", () => {
 });
 
 describe("DiagnosticServiceCache", () => {
-  // An empty root set keeps `get`'s real service construction cheap; these cases
-  // are about which entry comes back, not what it reports.
   const emptyProject = () => ({ compilerOptions: OPTIONS, rootNames: [], fs: fsWith({}) });
 
   it("returns the same entry for the same tsconfig path without rebuilding", () => {

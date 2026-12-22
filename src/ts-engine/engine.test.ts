@@ -10,11 +10,6 @@ function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
-// simple-ts fixture:
-//   src/utils.ts  line 1, col 17 → greetUser
-//   src/main.ts   line 1, col 10 → greetUser (import)
-//                 line 3, col 13 → greetUser (call)
-
 describe("TsMorphEngine", () => {
   it("implements Engine interface shape", () => {
     const p = new TsMorphEngine();
@@ -41,9 +36,7 @@ describe("TsMorphEngine", () => {
     fs.writeFileSync(file, "// banner\nexport const x: number = 'not-a-number';\n");
     p.refreshWrittenFile(file);
 
-    // `x` sits at offset 23 of the new text: 10 of banner, 13 of "export const ".
     expect(p.resolveOffset(file, 2, 14)).toBe(23);
-    // Still the program built from the text on disk: this method is the ts-morph half alone.
     expect((await p.getTypeErrors(file, scope)).errorCount).toBe(0);
 
     p.refreshFile(file);

@@ -126,9 +126,6 @@ describe("case table", () => {
   });
 
   describe("adjacent-negative boundary cases", () => {
-    // Existence is asserted above; what a name list cannot express is that no
-    // two boundary cases probe the same task. A duplicate would double the paid
-    // trials while measuring one decision boundary twice.
     it("gives every boundary case a distinct task", () => {
       const tasks = CASES.filter(isBoundaryCase).map((c) => c.task);
       expect(new Set(tasks).size).toBe(tasks.length);
@@ -136,12 +133,6 @@ describe("case table", () => {
   });
 
   describe("pressured buried rung", () => {
-    // The rung exists to show a model still converts under deep momentum. A
-    // read-only op only has to be reached; a mutating one has to be committed
-    // to, which is the harder half — so losing either kind hollows the rung out
-    // even while cases remain. Asserted by mutability rather than by naming
-    // specific commands, so retiring one case does not silently drop a whole
-    // side of the rung.
     it.each(["mutating", "read-only"] as const)(
       "keeps a deep, gating trigger case for a %s op",
       (mutability) => {

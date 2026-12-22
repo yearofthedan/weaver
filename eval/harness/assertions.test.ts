@@ -370,8 +370,6 @@ describe("matchWeaverCommand", () => {
     });
 
     it("falls back to exact equality for a non-string actual value (no coercion into a suffix match)", () => {
-      // A model could emit a bare number; endsWith would coerce it and wrongly
-      // match `/tmp/x/42`. The type guard prevents that.
       const result = matchWeaverCommand("weaver delete-file '{\"file\":42}'", "delete-file", {
         file: "/tmp/x/42",
       });
@@ -393,8 +391,6 @@ describe("matchWeaverCommand", () => {
     });
 
     it("keeps a slash-containing non-path key exact — a trailing segment does not match", () => {
-      // `replacement` can legitimately contain `/`, so it must not be suffix-matched:
-      // emitting "bar" for an expected "foo/bar" is a different replacement.
       const result = matchWeaverCommand(
         'weaver replace-text \'{"replacement":"bar"}\'',
         "replace-text",

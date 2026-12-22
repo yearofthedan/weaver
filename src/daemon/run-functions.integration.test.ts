@@ -1,18 +1,7 @@
-/**
- * Direct in-process tests for runStop and runDaemon.
- *
- * These functions are process-entry-points that write to stdout and call
- * process.exit on failure. We mock those two side-effects so the function
- * body runs in the test process (adding coverage), while keeping the test
- * hermetic. The happy paths never call process.exit, so no mock is needed
- * for them.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { killDaemon, spawnAndWaitForReady } from "../__testHelpers__/process-helpers.js";
 import { isDaemonAlive, removeDaemonFiles, runDaemon, runStop } from "./daemon.js";
-
-// ─── runStop ─────────────────────────────────────────────────────────────────
 
 describe("runStop", () => {
   const dirs: string[] = [];
@@ -74,8 +63,6 @@ describe("runStop", () => {
     expect(isDaemonAlive(dir)).toBe(false);
   }, 15_000);
 });
-
-// ─── runDaemon ───────────────────────────────────────────────────────────────
 
 describe("runDaemon validation", () => {
   let writeSpy: ReturnType<typeof vi.spyOn>;

@@ -10,12 +10,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * The ledger only sees a write that went through the shared filesystem, so
- * these drive a real operation through `dispatchRequest` rather than writing
- * through the shared instance directly. An operation that built its own
- * `FileSystem` would still pass every test that does the latter.
- */
 describe("a write dispatched through the daemon", () => {
   test("is recorded, so its own watcher event is suppressed", async ({ seedInlineFixture }) => {
     const dir = await seedInlineFixture({
@@ -59,13 +53,6 @@ describe("a write dispatched through the daemon", () => {
     expect(shouldSuppressSelfWrite(path.join(dir, "src/untouched.ts"))).toBe(false);
   });
 
-  /**
-   * The retained diagnostic parse is only correct while it matches disk. This
-   * drives the production wiring — a test that builds its own recording
-   * filesystem would pass even if the daemon's shared instance stopped
-   * evicting. `checkTypeErrors: false` skips the post-write refresh, so the
-   * eviction at the write is the only thing that can keep the answer honest.
-   */
   test("does not answer a later check from the text it replaced", async ({ seedInlineFixture }) => {
     const dir = await seedInlineFixture({
       "tsconfig.json": JSON.stringify({ compilerOptions: { strict: true }, include: ["src"] }),
@@ -122,12 +109,6 @@ describe("a write dispatched through the daemon", () => {
   });
 });
 
-/**
- * With `checkTypeErrors: false` nothing else repairs ts-morph's cached copy of
- * a written file, so these reads are only correct if the dispatch that wrote
- * refreshed the project before returning. Each warms the project first, since
- * a project that was never loaded has nothing stale to answer from.
- */
 describe("a read dispatched after a write that skipped the type check", () => {
   test("answers from the text on disk once an inserted line has moved the symbol", async ({
     seedInlineFixture,
@@ -273,8 +254,6 @@ describe("a read dispatched after a write that skipped the type check", () => {
     );
     expect(written.status).not.toBe("error");
 
-    // A .js file is refreshed by the drain even though it is never queried for
-    // diagnostics itself, so the .ts importer is checked against the new text.
     const after = await dispatchRequest({ method: "getTypeErrors", params: { file: use } }, dir);
     expect(after).toMatchObject({ status: "success", errorCount: 0 });
   });
@@ -287,7 +266,6 @@ describe("a read dispatched after a write that skipped the type check", () => {
         compilerOptions: { strict: true, module: "NodeNext", moduleResolution: "NodeNext" },
         include: ["src"],
       }),
-      // Outside tsconfig.include, but reached by the workspace walk.
       "script.mts": "export function greet(): string {\n  return 'hi';\n}\n",
     });
 
@@ -347,8 +325,6 @@ describe("a read dispatched after a write that skipped the type check", () => {
         compilerOptions: { strict: true, module: "NodeNext", moduleResolution: "NodeNext" },
         include: ["src"],
       }),
-      // Under a directory the workspace walk skips — reachable by a surgical edit's
-      // explicit path.
       "dist/gen.mts": "export function greet(): string {\n  return 'hi';\n}\n",
     });
     const gen = path.join(dir, "dist/gen.mts");

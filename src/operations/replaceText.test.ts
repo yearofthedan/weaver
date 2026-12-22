@@ -12,8 +12,6 @@ function makeScope(dir: string): WorkspaceScope {
 }
 
 describe("replaceText operation", () => {
-  // ─── Pattern mode ───────────────────────────────────────────────────────
-
   describe("pattern mode", () => {
     test("replaces all occurrences across workspace files", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
@@ -48,14 +46,12 @@ describe("replaceText operation", () => {
       expect(result.filesModified).toHaveLength(1);
       expect(result.filesModified[0]).toContain("utils.ts");
 
-      // main.ts should be untouched
       const mainAfter = readFile(dir, "src/main.ts");
       expect(mainAfter).toContain("greetUser");
     });
 
     test("supports regex capture groups in replacement", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // Wrap "greetUser" in parens → "GREET(greetUser)"
       const result = await replaceText(makeScope(dir), {
         pattern: "(greetUser)",
         replacement: "GREET($1)",
@@ -142,9 +138,7 @@ describe("replaceText operation", () => {
         replacement: "welcomeUser",
       });
 
-      // .env must not appear in filesModified
       expect(result.filesModified.every((f) => !f.endsWith(".env"))).toBe(true);
-      // .env content must be unchanged
       expect(fs.readFileSync(envPath, "utf8")).toContain("greetUser");
     });
 
@@ -167,12 +161,9 @@ describe("replaceText operation", () => {
     });
   });
 
-  // ─── Surgical mode ──────────────────────────────────────────────────────
-
   describe("surgical mode", () => {
     test("applies exact text edits at specified locations", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // utils.ts line 1, col 17: "greetUser"
       const result = await replaceText(makeScope(dir), {
         edits: [
           {
@@ -211,8 +202,6 @@ describe("replaceText operation", () => {
 
     test("applies multiple edits to the same file correctly", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // utils.ts line 1: "export function greetUser(name: string): string {"
-      // "greetUser" at col 17, "name" at col 27, "string" at col 33
       const result = await replaceText(makeScope(dir), {
         edits: [
           {
@@ -242,10 +231,6 @@ describe("replaceText operation", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // Both edits shrink their line, so an offset computed against the
-      // wrong (e.g. ascending) order would land on stale text and fail.
-      // utils.ts line 1, col 17: "greetUser" (shrinks by 7 chars)
-      // utils.ts line 2, col 11: "Hello" (shrinks by 2 chars)
       const result = await replaceText(makeScope(dir), {
         edits: [
           {
@@ -276,7 +261,6 @@ describe("replaceText operation", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // utils.ts line 2, col 11: "Hello" — offset must account for line 1's length
       const result = await replaceText(makeScope(dir), {
         edits: [
           {
@@ -386,8 +370,6 @@ describe("replaceText operation", () => {
     });
   });
 
-  // ─── Brace glob wiring ──────────────────────────────────────────────────
-
   describe("brace glob wiring", () => {
     test("brace glob restricts replacements to the expanded file set", async ({
       seedInlineFixture,
@@ -404,7 +386,6 @@ describe("replaceText operation", () => {
         glob: "**/*.{ts,js}",
       });
 
-      // Only .ts and .js files should be modified
       expect(result.filesModified.every((f) => f.endsWith(".ts") || f.endsWith(".js"))).toBe(true);
       expect(result.filesModified.every((f) => !f.endsWith(".md"))).toBe(true);
       expect(result.replacementCount).toBe(2);
@@ -418,8 +399,6 @@ describe("replaceText operation", () => {
       ).rejects.toMatchObject({ code: "INVALID_GLOB" });
     });
   });
-
-  // ─── excludeGlob ──────────────────────────────────────────────────────────
 
   describe("excludeGlob", () => {
     test("leaves excluded files untouched while replacing everywhere else", async ({

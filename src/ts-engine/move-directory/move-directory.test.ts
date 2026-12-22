@@ -19,7 +19,6 @@ function makeScope(dir: string): WorkspaceScope {
 }
 
 describe("tsMoveDirectory", () => {
-  // mkdtempSync dirs need cleanup
   const dirs: string[] = [];
   afterEach(() => {
     for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
@@ -34,8 +33,6 @@ describe("tsMoveDirectory", () => {
       const scope = makeDaemonScope(dir, engine);
       const oldFile = path.join(dir, "src", "utils", "a.ts");
 
-      // Checking a sibling parses every root under the tsconfig, so the files about
-      // to move are retained in the parse cache before they leave disk.
       tsGetTypeErrors(engine, path.join(dir, "src", "app.ts"), scope, null);
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/helpers`, scope);
@@ -100,7 +97,6 @@ describe("tsMoveDirectory", () => {
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/lib`, makeScope(dir));
 
-      // b.ts imports ./a (intra-directory) — must remain ./a after the move
       const bContent = readFile(dir, "src/lib/b.ts");
       expect(bContent).toContain('"./a"');
       expect(bContent).not.toContain("utils");
@@ -229,9 +225,7 @@ describe("ProjectHost.moveDirectory", () => {
 
       await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
-      // External importer rewritten by compiler
       expect(scope.modified).toContain(`${dir}/src/app.ts`);
-      // Moved files also recorded
       expect(scope.modified).toContain(`${dir}/src/lib/a.ts`);
       expect(scope.modified).toContain(`${dir}/src/lib/b.ts`);
     });
@@ -243,7 +237,6 @@ describe("ProjectHost.moveDirectory", () => {
 
       await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
-      // unrelated.ts has no imports from utils/ so it should not be in scope
       expect(scope.modified).not.toContain(`${dir}/src/unrelated.ts`);
     });
   });
@@ -272,13 +265,10 @@ describe("ProjectHost.moveDirectory", () => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
       const compiler = new ProjectHost();
 
-      // First move: utils -> lib
       const scope1 = makeScope(dir);
       const result1 = await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope1);
       expect(result1.filesMoved).toContain(`${dir}/src/lib/a.ts`);
 
-      // Second move on the same compiler: lib/nested -> lib/sub
-      // This verifies the project cache was invalidated after the first move
       const scope2 = makeScope(dir);
       const result2 = await tsMoveDirectory(
         compiler,
@@ -301,14 +291,11 @@ describe("ProjectHost.moveDirectory", () => {
 
       await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
-      // External importer: .js extensions must be preserved
       const appContent = readFile(dir, "src/app.ts");
       expect(appContent).toContain("./lib/a.js");
       expect(appContent).toContain("./lib/b.js");
       expect(appContent).not.toContain("./utils/");
 
-      // Internal import within moved directory: b.ts imports from a.ts with .js extension
-      // Since both files moved together, the relative path stays the same
       const bContent = readFile(dir, "src/lib/b.ts");
       expect(bContent).toContain("./a.js");
       expect(bContent).not.toContain("./utils/");
@@ -340,13 +327,11 @@ describe("ProjectHost.moveDirectory", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
-      // Rewrite tsconfig to only include app.ts — utils/*.ts are excluded
       fs.writeFileSync(
         path.join(dir, "tsconfig.json"),
         JSON.stringify({ compilerOptions: { strict: true }, include: ["src/app.ts"] }),
       );
 
-      // Add a nested file to the excluded utils directory for SKIP_DIRS coverage
       const nmDir = path.join(dir, "src/utils/node_modules");
       fs.mkdirSync(nmDir, { recursive: true });
       fs.writeFileSync(path.join(nmDir, "skip.ts"), "export const x = 1;\n");
@@ -356,13 +341,10 @@ describe("ProjectHost.moveDirectory", () => {
 
       const result = await tsMoveDirectory(compiler, `${dir}/src/utils`, `${dir}/src/lib`, scope);
 
-      // enumerateSourceFiles should have added the excluded files to the project
       expect(result.filesMoved).toContain(`${dir}/src/lib/a.ts`);
       expect(result.filesMoved).toContain(`${dir}/src/lib/b.ts`);
       expect(result.filesMoved).toContain(`${dir}/src/lib/nested/c.ts`);
-      // node_modules is skipped by SKIP_DIRS
       expect(result.filesMoved).not.toContain(`${dir}/src/lib/node_modules/skip.ts`);
-      // External importer should be rewritten even though utils/ was excluded from tsconfig
       const appContent = readFile(dir, "src/app.ts");
       expect(appContent).toContain("./lib/a");
       expect(appContent).not.toContain("./utils/a");

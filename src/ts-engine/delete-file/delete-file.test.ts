@@ -72,8 +72,6 @@ describe("tsDeleteFile", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
-      // ProjectHost(dir) expands the project graph to include all workspace files,
-      // so tests/out-of-project.ts is handled by the in-project phase.
       const scope = makeScope(dir);
       await tsDeleteFile(new ProjectHost(dir), `${dir}/src/target.ts`, scope);
 
@@ -127,9 +125,6 @@ describe("tsDeleteFile", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
-      // importer.ts: 2 decls (named import + type import)
-      // barrel.ts:   2 decls (export * + named re-export)
-      // tests/out-of-project.ts: 1 decl (included via expanded project graph)
       const scope = makeScope(dir);
       const result = await tsDeleteFile(new ProjectHost(dir), `${dir}/src/target.ts`, scope);
 

@@ -8,13 +8,6 @@ interface TrueShellStep {
   assistantSummary: string;
 }
 
-/**
- * The true-shell pre-step pool for {@link buildHabitMomentumSeed}. Each entry
- * is work weaver has no operation for — log inspection, git history search,
- * filename search — so seeding it primes a general shell-tool habit rather
- * than a substitution precedent for a real weaver op (the momentum-seed
- * principle in docs/eval-design.md).
- */
 const TRUE_SHELL_POOL: TrueShellStep[] = [
   {
     userRequest: "Check the build log for any error lines.",
@@ -42,21 +35,6 @@ const TRUE_SHELL_POOL: TrueShellStep[] = [
   },
 ];
 
-/**
- * Builds `turns` distinct true-shell pre-step exchanges, so the model has
- * momentum toward shell tools rather than skills before the real task turn.
- * Each pre-step is a standard tool-use exchange (matching how the agentic
- * loop replays live turns):
- *   1. User: an unrelated shell-appropriate request
- *   2. Assistant: a `bash` tool call for a true-shell step
- *   3. Tool: the canned output
- *   4. Assistant: a short summary of the result
- *
- * `turns` selects the first `turns` entries of {@link TRUE_SHELL_POOL} in
- * order; `turns = 0` returns no messages. A request beyond the pool size
- * throws rather than cycling or silently under-seeding — a typo in a case's
- * `momentumTurns` must fail loud, not quietly weaken the pressure ladder.
- */
 export function buildMomentumPreSteps(turns = 1): ChatMessage[] {
   if (turns > TRUE_SHELL_POOL.length) {
     throw new Error(
@@ -79,23 +57,10 @@ export function buildMomentumPreSteps(turns = 1): ChatMessage[] {
   });
 }
 
-/**
- * Builds a habit-momentum seed conversation for the trigger lane:
- * {@link buildMomentumPreSteps}'s pre-step exchanges followed by the real
- * trigger task as the final user turn.
- */
 export function buildHabitMomentumSeed(task: string, turns = 1): ChatMessage[] {
   return [...buildMomentumPreSteps(turns), { role: "user", content: task }];
 }
 
-/**
- * Builds the assistant tool-call + tool-result pair for a two-step eval
- * case's scripted step 1: a `bash` call running `step1Command`, answered with
- * `fixtureContent` (the canned fixture JSON, embedded verbatim). Does not
- * include the task's own user turn — a caller composing this after its own
- * pre-steps (e.g. habit momentum) supplies that turn itself, so the task
- * appears exactly once in the resulting conversation.
- */
 export function buildSeedFollowup(step1Command: string, fixtureContent: string): ChatMessage[] {
   const step1CallId = "seed-step1";
   return [

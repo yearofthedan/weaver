@@ -11,8 +11,5 @@ coverage/
 .claude/skills/*
 !.claude/skills/*/
 .pnpm-store/
-# Stryker's incremental caches live here. They are not tracked: CI publishes
-# them as artifacts and `pnpm mutate:cache` fetches them, so there is one
-# shared baseline rather than a tracked copy drifting against CI's.
 reports/
 .stryker-tmp/

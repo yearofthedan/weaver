@@ -6,8 +6,6 @@ import { moveFile } from "./moveFile.js";
 
 const EXISTING_FILE = new URL(import.meta.url).pathname;
 
-// URL.pathname for a directory URL ends with "/". Strip it so that paths built as
-// `${workspace}/some-file.ts` do not contain double slashes.
 function workspaceFromUrl(steps: string): string {
   return new URL(steps, import.meta.url).pathname.replace(/\/$/, "");
 }

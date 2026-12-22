@@ -28,10 +28,6 @@ describe("eval case coverage", () => {
       .filter((f) => f.endsWith(".json"))
       .map((f) => f.replace(/\.json$/, ""));
 
-    // Every operation keeps a weaver-shaped fixture: the command and two-step
-    // lanes embed it as a tool result, and any case's `cannedResults` can load
-    // it. Asserting presence here surfaces a missing one as a clear failure
-    // rather than an ENOENT from `loadFixture` mid-lane.
     it.each(OPERATION_NAMES)("operation %s has a fixture", (operationName) => {
       expect(
         fixtureOperations,
@@ -63,11 +59,6 @@ describe("eval case coverage", () => {
   });
 });
 
-/**
- * True when `fixtureName` is a registered operation's exact camelCase name, or
- * a focused variant of one (`"<operation>-<detail>"`) — a case-scoped stub for
- * a single scenario rather than the operation's generic default fixture.
- */
 function fixtureCorrespondsToOperation(fixtureName: string): boolean {
   return (
     OPERATION_NAMES.includes(fixtureName) ||

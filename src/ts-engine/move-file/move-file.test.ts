@@ -55,9 +55,6 @@ describe("tsMoveFile - ProjectHost integration", () => {
       const engine = new ProjectHost();
       const scope = makeDaemonScope(dir, engine);
 
-      // Prime the diagnostic parse cache: checking main.ts builds a program whose
-      // rootNames include every file under the tsconfig, so utils.ts (about to move)
-      // gets parsed and retained as a side effect of checking a sibling file.
       tsGetTypeErrors(engine, path.join(dir, "src", "main.ts"), scope, null);
 
       await tsMoveFile(engine, oldPath, newPath, scope);
@@ -105,7 +102,6 @@ describe("tsMoveFile - ProjectHost integration", () => {
 
       await tsMoveFile(new ProjectHost(), oldPath, newPath, scope);
 
-      // onCleanup only handles `dir`; remove the symlink container manually
       fs.rmSync(symlinkDir, { recursive: true, force: true });
 
       expect(fs.existsSync(path.join(dir, "lib", "utils.ts"))).toBe(true);

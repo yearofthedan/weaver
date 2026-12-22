@@ -78,9 +78,6 @@ describe("tsMoveSymbol", () => {
 
       await tsMoveSymbol(new ProjectHost(), srcPath, "Foo", path.join(dir, "src/dest.ts"), scope);
 
-      // Asserted on bytes: a string comparison passes whether the mark sits at
-      // byte 0 or has been pushed behind the new import line, and a mark that
-      // has drifted off byte 0 is a stray character rather than an encoding hint.
       const bytes = fs.readFileSync(srcPath);
       expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
       expect(bytes.indexOf(Buffer.from([0xef, 0xbb, 0xbf]), 1)).toBe(-1);

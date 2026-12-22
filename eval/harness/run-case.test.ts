@@ -17,19 +17,16 @@ const tc = (name: string, args: Record<string, unknown> = {}): ToolCall => ({
   arguments: args,
 });
 
-/** A model that always emits the expected weaver command, matching on every call. */
 const alwaysMatches: ModelStep = async () => ({
   toolCalls: [tc("bash", { command: `weaver rename '{"newName":"accountId"}'` })],
   text: "",
 });
 
-/** A model that names a tool the front-loaded lane never declares, so it never matches or hard-fails. */
 const neverMatches: ModelStep = async () => ({
   toolCalls: [tc("Grep", { pattern: "userId" })],
   text: "",
 });
 
-/** A model that reaches for a different mutating weaver subcommand, hard-failing the trial. */
 const hardFailsImmediately: ModelStep = async () => ({
   toolCalls: [tc("bash", { command: `weaver move-file '{"oldPath":"a.ts"}'` })],
   text: "",
@@ -62,7 +59,7 @@ describe("runTrial", () => {
       text: "",
     });
     await runTrial(CASE, step);
-    expect(callCount()).toBe(3); // FRONT_LOADED_MAX_STEPS
+    expect(callCount()).toBe(3);
   });
 });
 
@@ -82,7 +79,7 @@ describe("runCaseTrials", () => {
   it("escalates to the total escalated trial count when the base result falls below the floor", async () => {
     const run = await runCaseTrials(CASE, neverMatches, 3);
 
-    expect(run.trials).toHaveLength(6); // ESCALATED_TRIALS
+    expect(run.trials).toHaveLength(6);
     expect(run.trials.every((t) => !t.matched)).toBe(true);
   });
 
@@ -90,7 +87,6 @@ describe("runCaseTrials", () => {
     let calls = 0;
     const step: ModelStep = async () => {
       calls += 1;
-      // 2 of 3 base trials match — clears the floor, but one trial still failed.
       const matched = calls <= 2;
       return {
         toolCalls: [
@@ -105,14 +101,12 @@ describe("runCaseTrials", () => {
     };
 
     const run = await runCaseTrials(CASE, step, 3);
-    expect(run.trials).toHaveLength(6); // ESCALATED_TRIALS
+    expect(run.trials).toHaveLength(6);
   });
 
   it("reports hardFailed true when any trial hard-fails on a mutating competitor", async () => {
     const run = await runCaseTrials(CASE, hardFailsImmediately, 3);
     expect(run.hardFailed).toBe(true);
-    // A hard fail stops the trial at step 1, but does not itself stop escalation —
-    // it never matches, so the case still runs to the escalated total.
     expect(run.trials).toHaveLength(6);
   });
 
@@ -127,8 +121,6 @@ describe("runCaseTrials", () => {
       return { toolCalls: [tc("bash", { command })], text: "" };
     };
 
-    // The base 3 trials are 1 hard fail + 2 matches — clears the floor but
-    // isn't a clean sweep, so the case escalates to the full 6.
     const run = await runCaseTrials(CASE, step, 3);
     expect(run.trials).toHaveLength(6);
     expect(run.trials.filter((t) => t.failedAtStep !== undefined)).toHaveLength(1);

@@ -10,17 +10,6 @@ import {
 import { executeScenario } from "./scenario-runner.js";
 import type { Scenario, ScenarioFile } from "./scenario-schema.js";
 
-/**
- * The scenario harness is a shared oracle: if its comparison is wrong, every scenario can
- * pass for the wrong reason. Its assertions are pure functions of the values they judge,
- * so most cases state one wrong contract about a known workspace change and watch the
- * oracle reject it — no project, no dispatch.
- */
-
-/**
- * The workspace the cases judge: src/utils.ts imported once from src/main.ts, with a
- * tsconfig beside them.
- */
 const BEFORE: Tree = {
   "tsconfig.json": `{ "compilerOptions": { "strict": true }, "include": ["src/**/*.ts"] }
 `,
@@ -34,7 +23,6 @@ console.log(greetUser("World"));
 `,
 };
 
-/** What moving src/utils.ts to lib/utils.ts leaves behind, the importer rewritten. */
 const AFTER: Tree = {
   "tsconfig.json": BEFORE["tsconfig.json"],
   "lib/utils.ts": BEFORE["src/utils.ts"],
@@ -44,7 +32,6 @@ console.log(greetUser("World"));
 `,
 };
 
-/** The response the dispatcher really returns for that move, in the sugar form files write. */
 const WRITTEN_RESPONSE: Record<string, unknown> = {
   status: "success",
   typeErrors: "none",
@@ -54,7 +41,6 @@ const WRITTEN_RESPONSE: Record<string, unknown> = {
   newPath: "lib/utils.ts",
 };
 
-/** The same response already scrubbed of the temp root, as the executor passes it in. */
 const SCRUBBED_RESPONSE = {
   status: "success",
   typeErrors: [],
@@ -110,7 +96,6 @@ describe("response contract", () => {
 
     const message = failureOf(() => assertResponseMatches(omitted, SCRUBBED_RESPONSE));
 
-    // Exact equality is what stops a consumer-visible field being dropped unnoticed.
     expect(message).toContain("response:");
     expect(message).toContain("to deeply equal");
   });
@@ -171,12 +156,6 @@ describe("failure description", () => {
   });
 });
 
-/**
- * A scenario over the shared workspace, with the step list and outcome block per case.
- *
- * Call sites say `outcome` so the format's `then` key appears once, here. A scenario is
- * never awaited, so being thenable is inert, and one suppression beats one per case.
- */
 function scenarioOf(parts: {
   name: string;
   description?: string;
@@ -226,7 +205,6 @@ describe("executor wiring", () => {
       }),
     );
 
-    // The move happens, so the recorded tree is wrong; the description leads the failure.
     const execution = executeScenario(file.scenarios[0], dir);
 
     await expect(execution).rejects.toThrow(/^the scan never considers this specifier/);
@@ -275,7 +253,6 @@ console.log(greetUser("World"));
 
     const execution = executeScenario(file.scenarios[0], dir);
 
-    // The dispatcher's message carries the absolute path; the tail names the file.
     await expect(execution).rejects.toThrow("step `moveFile` status");
     await expect(execution).rejects.toThrow("src/missing.ts");
   });
@@ -294,7 +271,6 @@ console.log(greetUser("World"));
 
     const execution = executeScenario(file.scenarios[0], dir);
 
-    // The tree is right, so only the response assertion can catch the wrong status.
     await expect(execution).rejects.toThrow("response:");
     await expect(execution).rejects.toThrow("warn");
   });
@@ -330,8 +306,6 @@ console.log(greetUser("World"));
 
     await executeScenario(file.scenarios[0], dir);
 
-    // Resolution rewrites the value it resolves, so the step must be copied before it runs: the
-    // parsed file is shared by the whole suite, and a second run would carry this run's root.
     expect(file.scenarios[0].when).toEqual([
       {
         replaceText: {
@@ -350,7 +324,6 @@ console.log(greetUser("World"));
       }),
     );
 
-    // Approving records what the run did, so neither half of `## Then` is compared.
     await expect(executeScenario(file.scenarios[0], dir, { approve: true })).resolves.toMatchObject(
       {
         tree: AFTER,

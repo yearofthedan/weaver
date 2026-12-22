@@ -306,7 +306,6 @@ describe("buildTrialConfig", () => {
     it("seeds the default one momentum turn before the task when momentumTurns is absent", () => {
       const config = buildTrialConfig(frontLoadedCase());
       const roles = config.messages.map((m) => m.role);
-      // system, [momentum: user, assistant, tool, assistant], task user turn.
       expect(roles).toEqual(["system", "user", "assistant", "tool", "assistant", "user"]);
     });
 
@@ -329,7 +328,6 @@ describe("buildTrialConfig", () => {
     it("appends the scripted step-1 exchange after a single task turn, not duplicated or reordered", () => {
       const config = buildTrialConfig(seededCase());
       const roles = config.messages.map((m) => m.role);
-      // system, task user turn, seeded assistant call, seeded tool result.
       expect(roles).toEqual(["system", "user", "assistant", "tool"]);
 
       const userTurns = config.messages.filter((m) => m.role === "user");
@@ -347,7 +345,6 @@ describe("buildTrialConfig", () => {
     it("composes momentum pre-steps before the task, still with the task appearing exactly once", () => {
       const config = buildTrialConfig({ ...seededCase(), momentumTurns: 2 });
       const roles = config.messages.map((m) => m.role);
-      // system, momentum turn 1, momentum turn 2, task, seeded exchange.
       expect(roles).toEqual([
         "system",
         "user",

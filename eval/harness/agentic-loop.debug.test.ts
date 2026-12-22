@@ -6,7 +6,6 @@ const tc = (name: string): ToolCall => ({ name, arguments: {} });
 const bashCall = (command: string): ToolCall => ({ name: "bash", arguments: { command } });
 const resp = (...names: string[]): ModelResponse => ({ toolCalls: names.map(tc), text: "" });
 
-/** A model that returns the given responses in order. */
 function scriptedModel(responses: ModelResponse[]): { step: ModelStep } {
   let calls = 0;
   const step: ModelStep = async () => {
@@ -58,7 +57,6 @@ describe("runAgenticLoop debug tracing", () => {
     expect(output).toContain("← Grep result:");
     expect(output).toContain("canned result");
     expect(output).not.toContain("more chars");
-    // The matching step returns immediately without echoing its own result.
     expect(output).not.toContain("← weaver-refactor result:");
   });
 

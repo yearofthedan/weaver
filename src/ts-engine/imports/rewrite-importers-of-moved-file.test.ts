@@ -49,7 +49,6 @@ describe("isCoexistingJsFile", () => {
 
 describe("isCoexistingJsFileEdit", () => {
   it("does not suppress an edit to a file it cannot read", () => {
-    // Reads real disk, so a path that cannot exist is the whole input.
     expect(isCoexistingJsFileEdit("/nowhere/absent.ts", 0, 10)).toBe(false);
   });
 });
@@ -242,7 +241,6 @@ describe("rewriteImportersOfMovedFile", () => {
       rewriteImportersOfMovedFile("/project/src/old/utils.ts", "/project/src/new/utils.ts", scope, [
         "/project/src/consumer.ts",
       ]);
-      // modified count should remain 1, not increase to 2
       expect(scope.modified.filter((f) => f === "/project/src/consumer.ts")).toHaveLength(1);
     });
   });
@@ -318,7 +316,6 @@ describe("rewriteImportersOfMovedFile", () => {
 
   describe("cross-directory specifier resolution", () => {
     it("rewrites specifier from a deeper-nested file relative to the old path", () => {
-      // Consumer is in tests/, moved file goes from src/composables/ to src/utils/
       const scope = makeScope({
         "/project/tests/unit/counter.test.ts": `import { x } from "../../src/composables/useCounter";\n`,
       });

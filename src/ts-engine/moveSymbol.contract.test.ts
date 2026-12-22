@@ -19,7 +19,6 @@ describe("moveSymbol — workspace boundary", () => {
     try {
       fs.mkdirSync(path.join(tmpDir, "src"), { recursive: true });
       fs.mkdirSync(path.join(tmpDir, "lib"), { recursive: true });
-      // tsconfig includes all TS files so ts-morph sees the lib/consumer.ts importer
       fs.writeFileSync(
         path.join(tmpDir, "tsconfig.json"),
         JSON.stringify({ compilerOptions: { strict: true }, include: ["**/*.ts"] }),
@@ -32,7 +31,6 @@ describe("moveSymbol — workspace boundary", () => {
         path.join(tmpDir, "lib/consumer.ts"),
         'import { add } from "../src/utils";\nexport const result = add(1, 2);\n',
       );
-      // Workspace is scoped to src/ only — lib/ is outside the boundary
       const scope = new WorkspaceScope(path.join(tmpDir, "src"), new NodeFileSystem());
       const tsCompiler = new TsMorphEngine();
 

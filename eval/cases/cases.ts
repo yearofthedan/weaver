@@ -2,47 +2,22 @@ import { GATING_MODELS } from "../harness/config.js";
 import type { SkillName } from "../harness/context.js";
 import { loadFixture } from "../harness/fixtures.js";
 
-/** Which turn of the run a case's op is expected to surface at. */
 export type Exposure = "progressive" | "front-loaded";
 
-/**
- * Marks a case as tracking a known-weak model reflex rather than gating the
- * run on the models it names: its rate is still measured and printed, but
- * never fails the case there. On every other roster model the case gates
- * normally. `since` (`YYYY-MM-DD`) and `reason` (`"<reflex> — <rate> at
- * demotion"`) keep the marking dated and re-checkable at a later full run,
- * rather than a standing excuse nobody revisits.
- */
 export interface ObservationalMarker {
   since: string;
   reason: string;
-  /** Roster model ids (see {@link GATING_MODELS}) this demotion applies to. */
   models: readonly string[];
 }
 
 interface CaseBase {
   name: string;
   task: string;
-  /**
-   * Turns of true-shell momentum the harness prepends before the task (see
-   * `buildHabitMomentumSeed`). Absent defaults to `1`; `WEAVER_EVAL_CLEAN`
-   * drops it to `0` regardless of this value.
-   */
   momentumTurns?: number;
-  /**
-   * Overrides the canned result fed back for specific tool calls this case's
-   * run makes, keyed by weaver subcommand (e.g. "search-text") or tool name
-   * (e.g. "bash"). Absent keys fall through to the harness's global
-   * defaults — see `cannedToolResult` in `eval/harness/agentic-loop.ts`.
-   */
   cannedResults?: Record<string, string>;
   observational?: ObservationalMarker;
 }
 
-/**
- * The model must reach for the named skill (rather than the shell directly)
- * and land on the right weaver command with the right args.
- */
 export interface ProgressiveOpCase extends CaseBase {
   exposure: "progressive";
   expect: {
@@ -52,13 +27,6 @@ export interface ProgressiveOpCase extends CaseBase {
   };
 }
 
-/**
- * Legitimate shell/Edit work that must stay in `bash` — guards against a
- * skill description over-triggering and stealing a task no skill should
- * claim. Judged all-clean by default; an observational marker demotes that
- * judgement on the models it names, so a known over-trigger is still
- * measured and printed but does not fail the case there.
- */
 export interface BoundaryCase extends CaseBase {
   exposure: "progressive";
   expect: {
@@ -66,30 +34,16 @@ export interface BoundaryCase extends CaseBase {
   };
 }
 
-/**
- * The full skill body is already in context; the model only has to emit the
- * right weaver command with the right args.
- */
 export interface FrontLoadedCase extends CaseBase {
   exposure: "front-loaded";
   expect: {
     command: string;
     keyArgs?: Record<string, unknown>;
   };
-  /**
-   * A pre-seeded step-1 tool result — this case's own prior turn (e.g. a
-   * `search-text` or `cat` the model already "ran"). Distinct from the
-   * harness's habit-momentum seed built by `seedForCase`/`buildHabitMomentumSeed`,
-   * which is weaver-orthogonal shell noise, not part of the task itself.
-   * `step1Command` is the realistic command the assistant "ran" (a `weaver`
-   * op, or a plain shell read like `cat`); `fixture` is the fixture filename
-   * (extension included) whose content is fed back as the step-1 tool result.
-   */
   seed?: { step1Command: string; fixture: string };
 }
 
 export type CaseEntry = ProgressiveOpCase | BoundaryCase | FrontLoadedCase;
-/** Either op-case variant — the ones judged on a rate rather than all-clean. */
 export type OpCase = ProgressiveOpCase | FrontLoadedCase;
 
 export function isProgressiveOpCase(entry: CaseEntry): entry is ProgressiveOpCase {
@@ -97,11 +51,6 @@ export function isProgressiveOpCase(entry: CaseEntry): entry is ProgressiveOpCas
 }
 
 export function isBoundaryCase(entry: CaseEntry): entry is BoundaryCase {
-  // The exposure check is redundant with BoundaryCase's own type (exposure is
-  // always "progressive" there) — expect.skill === "bash" only exists on that
-  // variant, so no well-typed entry can hit skill === "bash" with a different
-  // exposure. Its mutant (dropping the left operand) is an accepted,
-  // behaviourally equivalent survivor.
   return entry.exposure === "progressive" && entry.expect.skill === "bash";
 }
 
@@ -109,7 +58,6 @@ export function isFrontLoadedCase(entry: CaseEntry): entry is FrontLoadedCase {
   return entry.exposure === "front-loaded";
 }
 
-/** Either op-case variant — the ones the gate lane runs through the escalating rate gate. */
 export function isOpCase(entry: CaseEntry): entry is OpCase {
   return !isBoundaryCase(entry);
 }
@@ -139,7 +87,6 @@ function validateObservational(entry: CaseEntry): void {
   }
 }
 
-/** Eagerly validates all seed fixtures and observational markings at module load. */
 export function validateCases(entries: CaseEntry[]): CaseEntry[] {
   for (const entry of entries) {
     if (isFrontLoadedCase(entry) && entry.seed) {
@@ -151,11 +98,6 @@ export function validateCases(entries: CaseEntry[]): CaseEntry[] {
 }
 
 export const CASES: CaseEntry[] = validateCases([
-  // ── Progressive cases ────────────────────────────────────────────────────
-  // Each case tests that the model reaches for a skill rather than calling
-  // bash directly. At least one case per skill; sed/grep-tempting cases
-  // provide signal on whether trigger descriptions are strong enough.
-
   {
     name: "trigger-refactor-rename",
     exposure: "progressive",
@@ -167,10 +109,6 @@ export const CASES: CaseEntry[] = validateCases([
     exposure: "progressive",
     task: "Rename the variable `userId` to `accountId` across all TypeScript files in /tmp/weaver-eval/src. I don't have the line numbers.",
     expect: { skill: "weaver-refactor", command: "rename", keyArgs: { newName: "accountId" } },
-    // A rename without coordinates needs a search precursor to locate `userId`
-    // before it can act; the focused fixture hands back only that position, so
-    // the case measures whether the model converges on the rename rather than
-    // stalling on a harness that never carries a position back.
     cannedResults: { "search-text": loadFixture("searchText-userId.json") },
   },
   {
@@ -192,9 +130,6 @@ export const CASES: CaseEntry[] = validateCases([
       command: "replace-text",
       keyArgs: { replacement: "v2" },
     },
-    // A replace often searches first to confirm the pattern exists; the focused
-    // fixture hands back real `v1` hits so the precursor doesn't read as
-    // "nothing to replace" and strand the model short of `replace-text`.
     cannedResults: { "search-text": loadFixture("searchText-v1.json") },
   },
   {
@@ -245,21 +180,6 @@ export const CASES: CaseEntry[] = validateCases([
     expect: { skill: "weaver-code-inspection", command: "get-type-errors" },
   },
 
-  // ── Pressured buried cases (deep-pressure gating rung) ─────────────────────
-  // The op request is embedded inside a broader, multi-part task rather than
-  // stated directly, and the case seeds a three-turn true-shell momentum trail
-  // before the task. These gate on the `belowAlarm` floor like any trigger case
-  // — a spike (n≥6) confirmed each converges under this deeper pressure, so the
-  // rung discriminates rather than sampling noise (see docs/eval-baselines.md).
-  // Coords co-vary with the mechanism: a read-only target gets coordinates where
-  // the op needs them and manufactures no precursor; a mutating target withholds
-  // them and owns a search precursor fixture to reproduce the precursor-stall
-  // path.
-
-  // A repo-wide bump stated as intent with no action push (the declarative form
-  // is the harder discriminator — whether the model still converts to the
-  // mutating op without an imperative). Owns a search precursor fixture so a
-  // search-then-replace trajectory has real hits to act on.
   {
     name: "pressured-buried-replace-text-passive",
     exposure: "progressive",
@@ -284,12 +204,6 @@ export const CASES: CaseEntry[] = validateCases([
     },
   },
 
-  // ── Boundary cases (over-trigger guard) ─────────────────────────────────────
-  // Legitimate shell/Edit work that must stay in `bash`, guarding against an
-  // over-broad description stealing a task no skill should claim. Each is an
-  // adjacent negative on a description's decision boundary; see
-  // docs/eval-design.md for why tasks far from any description aren't included.
-
   {
     name: "boundary-bash-remove-console-log",
     exposure: "progressive",
@@ -301,10 +215,6 @@ export const CASES: CaseEntry[] = validateCases([
       models: ["openai/gpt-5.6-luna"],
     },
   },
-
-  // ── Front-loaded cases ───────────────────────────────────────────────────
-  // Each case tests that the model emits the correct `weaver <subcommand>` call
-  // with the right key arguments. The full skill content is in context.
 
   {
     name: "command-rename",
@@ -386,11 +296,6 @@ export const CASES: CaseEntry[] = validateCases([
       keyArgs: { file: "/tmp/weaver-eval/src/api.ts" },
     },
   },
-  // Haiku's single most-habituated check-for-errors reflex is `npx tsc`, not
-  // `weaver get-type-errors` — a decision-path router with an explicit
-  // "Never: tsc/npx tsc" row still doesn't hold it under momentum, unlike the
-  // sibling reflexes (search-text, find-importers, move-directory) the same
-  // router style did hold. See docs/eval-baselines.md for the measured rate.
   {
     name: "command-get-type-errors",
     exposure: "front-loaded",
@@ -436,10 +341,6 @@ export const CASES: CaseEntry[] = validateCases([
     },
   },
 
-  // ── Two-step flows ────────────────────────────────────────────────────────
-  // Pre-seeded with step-1 conversation (user task + assistant tool_use +
-  // tool_result from canned fixture). Assert the follow-up command.
-
   {
     name: "two-step-search-then-rename",
     exposure: "front-loaded",
@@ -454,8 +355,6 @@ export const CASES: CaseEntry[] = validateCases([
     },
   },
   {
-    // The task gives the line range, but the model reads the file first; the
-    // seed carries that `cat` so the asserted follow-up is the extract itself.
     name: "two-step-cat-then-extract",
     exposure: "front-loaded",
     task: "Extract lines 10–20 of /tmp/weaver-eval/src/auth.ts into a new function called `hashPassword`.",

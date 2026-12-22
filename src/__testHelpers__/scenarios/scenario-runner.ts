@@ -13,7 +13,6 @@ import {
 } from "./scenario-oracle.js";
 import { type Scenario, type ScenarioFile, scenario } from "./scenario-schema.js";
 
-/** Widened so a scenario step's method, a plain string, can index it. */
 const SPECS: Readonly<Record<string, OperationSpec | undefined>> = OPERATION_SPECS;
 
 export function caseFiles(dir: string): string[] {
@@ -50,19 +49,8 @@ function seed(root: string, files: Record<string, string>): void {
   }
 }
 
-/**
- * Rewrite the temp root out of every path the response carries, at any depth.
- *
- * A resolved module path (e.g. a `node_modules` package reached through TypeScript's own
- * module resolution, which realpaths what it finds) can come back under the *resolved* form
- * of a symlinked temp dir — `/private/var/folders/...` rather than the `/var/folders/...`
- * `os.tmpdir()` hands back on macOS — so both forms of the root are stripped.
- */
 function scrubRoot(root: string, value: DispatchResponse): unknown {
   const realRoot = fs.realpathSync(root);
-  // Strip the resolved form first: it contains the unresolved form as a substring
-  // whenever the two differ, so stripping in the other order leaves a dangling
-  // "/private" (or equivalent) prefix behind instead of removing it.
   return JSON.parse(
     JSON.stringify(value).split(`${realRoot}/`).join("").split(`${root}/`).join(""),
   );
@@ -80,17 +68,13 @@ export async function executeScenario(
 ): Promise<Run> {
   seed(root, scenario.given.files);
 
-  // `when` is `.min(1)`, so the loop below always assigns before anything reads this.
   let last!: DispatchResponse;
   for (const step of scenario.when) {
     const [method, rawParams] = Object.entries(step)[0];
-    // Deep copy before resolving: the helper rewrites the values it resolves, descending into
-    // arrays, and `rawParams` belongs to the parsed scenario file shared by the whole suite.
     const params = structuredClone(rawParams);
     const pathParams = SPECS[method]?.pathParams.map(([key]) => key) ?? [];
     resolveRelativePaths(params, pathParams, root);
     last = await dispatchRequest({ method, params }, root);
-    // A stated response says what to expect, failure included; a sequence has no such claim.
     if (scenario.then.response === undefined) {
       assertStepSucceeded(method, last);
     }

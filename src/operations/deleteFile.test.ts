@@ -11,7 +11,6 @@ function makeScope(workspace: string): WorkspaceScope {
   return new WorkspaceScope(workspace, new NodeFileSystem());
 }
 
-/** Minimal Engine stub — all methods throw unless overridden. */
 function makeStubEngine(overrides: Partial<Engine> = {}): Engine {
   return {
     resolveOffset: vi.fn(),
