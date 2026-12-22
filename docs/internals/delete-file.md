@@ -4,7 +4,7 @@ User-facing reference: [docs/commands/delete-file.md](../commands/delete-file.md
 
 ## How it works
 
-The file must be present on disk during the scan phases — ts-morph needs it to resolve module specifiers. Physical deletion happens last.
+The file must be present on disk during the scan — ts-morph needs it to resolve module specifiers. Physical deletion happens last.
 
 ```
 tool call
@@ -12,19 +12,16 @@ tool call
   ▼ dispatcher (src/daemon/dispatcher.ts)
   │   validates file against workspace boundary
   ▼ deleteFile() (src/operations/deleteFile.ts)
-  │   ├─ Phase 1 — in-project scan (ts-morph)
-  │   │     iterate compiler project source files
+  │   ├─ scan (src/ts-engine/imports/remove-importers.ts)
+  │   │     iterate the project's source files: the tsconfig's files plus every
+  │   │     TS/JS file in the workspace, which ProjectHost adds on load
   │   │     for each ImportDeclaration / ExportDeclaration:
   │   │       getModuleSpecifierSourceFile() === target → remove the declaration
   │   │     handles: named imports, type-only imports, namespace imports, default imports,
   │   │              re-exports (export *, export { }), side-effect imports
   │   │     safe re-query loop: re-fetch declarations after each removal to avoid
   │   │     stale AST node references
-  │   ├─ Phase 2 — out-of-project TS/JS scan
-  │   │     walk workspace files outside tsconfig.include (test files, scripts)
-  │   │     per-file in-memory ts-morph project for each file
-  │   │     module specifier resolved via path.resolve + extension stripping
-  │   │     (handles bare specifiers './foo', and .ts/.tsx/.js/.jsx extensions)
+  │   │     an importer outside the workspace is recorded in filesSkipped, not written
   │   ├─ unlinkSync(file) — physical deletion (after all importer edits written)
   │   └─ TsMorphEngine.invalidateProject(file) — drop cached project
   │         (watcher's unlink event also fires invalidateAll independently ~200ms later)
@@ -34,11 +31,8 @@ tool call
 
 ## Technical decisions
 
-**Why two separate scan phases instead of one unified pass?**
-Each phase accesses a different population of files through a different API. ts-morph's compiler project (Phase 1) gives semantic module resolution but only sees files in `tsconfig.include`. A per-file in-memory project (Phase 2) extends coverage to test files and scripts at the cost of a fresh project per file. Unifying them would require either expanding tsconfig (fragile) or giving up semantic resolution everywhere.
-
 **Why delete last?**
-ts-morph needs the target file present to resolve module specifiers during Phase 1. If the file is deleted first, `getModuleSpecifierSourceFile()` returns `undefined` for all importers and Phase 1 finds nothing.
+ts-morph needs the target file present to resolve module specifiers during the scan. If the file is deleted first, `getModuleSpecifierSourceFile()` returns `undefined` for all importers and the scan finds nothing.
 
 **Why the safe re-query loop?**
 Removing a ts-morph AST node (an `ImportDeclaration`) invalidates sibling node references captured before the removal — the AST is mutated in-place. Re-querying the source file's declarations after each removal guarantees fresh references for the next iteration.
