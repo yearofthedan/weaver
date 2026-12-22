@@ -31,7 +31,6 @@ const message = greetUser("world");
 `;
 const BROKEN_CONTENT = 'export const value: number = "not a number";\n';
 
-/** The non-path params each compiler-backed command needs to get past schema validation. */
 const EXTRA_PARAMS: Record<string, Record<string, unknown>> = {
   rename: { line: 1, col: 17, newName: "salute" },
   moveFile: {},
@@ -45,7 +44,6 @@ const EXTRA_PARAMS: Record<string, Record<string, unknown>> = {
   deleteFile: {},
 };
 
-/** Path params that name a destination rather than an existing source file. */
 const DESTINATION_PARAMS = new Set(["newPath", "destFile"]);
 
 function analysableParams(method: string): string[] {

@@ -1,14 +1,3 @@
-/**
- * Tests for the fallback scan inside ProjectHost.moveSymbol — the walk that
- * rewrites imports in files outside tsconfig.include (test files, scripts, etc.).
- *
- * These tests set up a workspace with a symbol to move and verify the fallback
- * scan behaviour: which files outside the project get rewritten, which are skipped.
- *
- * Covered here: orchestration (which files get scanned, what gets skipped).
- * Rewrite edge cases (bare specifier, .js extension, partial move, re-export)
- * are covered by ImportRewriter unit tests.
- */
 import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { readFile, fixtureTest as test } from "../../__testHelpers__/helpers.js";
@@ -30,8 +19,6 @@ describe("ProjectHost.moveSymbol fallback scan", () => {
   test("skips files already in scope.modified before moveSymbol is called", async ({
     seedInlineFixture,
   }) => {
-    // A file pre-recorded as modified must not be double-rewritten by the
-    // fallback scan.
     const originalConsumer = 'import { add } from "../src/utils";\nconsole.log(add(1, 2));\n';
     const dir = await seedInlineFixture({
       "tsconfig.json": TSCONFIG,
@@ -42,7 +29,6 @@ describe("ProjectHost.moveSymbol fallback scan", () => {
 
     const compiler = new ProjectHost();
     const scope = makeScope(dir);
-    // Pre-record consumer.ts as already modified (simulates the AST pass).
     scope.recordModified(consumerPath);
     await tsMoveSymbol(
       compiler,
@@ -52,14 +38,12 @@ describe("ProjectHost.moveSymbol fallback scan", () => {
       scope,
     );
 
-    // Unchanged — the fallback scan must respect the pre-recorded entry.
     expect(readFile(dir, "tests/consumer.ts")).toBe(originalConsumer);
   });
 
   test("records nothing when no out-of-project files import the symbol", async ({
     seedInlineFixture,
   }) => {
-    // No test files import add; the fallback scan should find nothing to rewrite.
     const dir = await seedInlineFixture({
       "tsconfig.json": TSCONFIG,
       "src/utils.ts": "export function add(a: number, b: number): number { return a + b; }\n",

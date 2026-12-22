@@ -9,7 +9,6 @@ function programFromFiles(files: Record<string, string>): ts.Program {
   for (const [filePath, content] of Object.entries(files)) {
     project.createSourceFile(filePath, content);
   }
-  // Only a syntax-only service returns undefined here, and ts-morph never builds one.
   return project.getLanguageService().compilerObject.getProgram() as ts.Program;
 }
 

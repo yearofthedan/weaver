@@ -14,7 +14,6 @@ function createHungServer(): Promise<void> {
     server = net.createServer((conn) => {
       serverSockets.add(conn);
       conn.on("close", () => serverSockets.delete(conn));
-      // Never writes back — simulates a hung daemon.
     });
     server.listen(sockPath, resolve);
   });
@@ -44,7 +43,6 @@ describe("callDaemon timeout", () => {
   });
 
   it("resolves normally when the daemon responds in time", async () => {
-    // Replace the hung server with one that echoes back immediately.
     await closeServer();
     if (fs.existsSync(sockPath)) fs.unlinkSync(sockPath);
 

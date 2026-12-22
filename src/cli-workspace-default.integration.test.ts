@@ -1,7 +1,3 @@
-/**
- * Tests that --workspace defaults to process.cwd() for daemon and stop
- * when the flag is omitted.
- */
 import { afterEach, describe, expect } from "vitest";
 import { FIXTURES, fixtureTest as test } from "./__testHelpers__/helpers.js";
 import {
@@ -32,8 +28,6 @@ describe("--workspace default (process.cwd())", () => {
 
       const { exitCode, stdout } = await runCliCommand(["stop"], 10_000, { cwd: dir });
 
-      // Commander exits with non-zero when --workspace was required and missing.
-      // After the fix, stop should exit 0 and report stopped:false (no daemon running).
       expect(exitCode).toBe(0);
       expect(stdout).toContain('"stopped":false');
     });
@@ -59,7 +53,6 @@ describe("--workspace default (process.cwd())", () => {
 
       const proc = await spawnAndWaitForReady(["daemon"], { cwd: dir });
       procs.push(proc);
-      // If spawnAndWaitForReady resolves, the process emitted status:ready
       expect(proc.killed).toBe(false);
     });
   });

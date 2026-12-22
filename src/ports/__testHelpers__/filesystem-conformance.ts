@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FileSystem } from "../filesystem.js";
 
-/**
- * Conformance test suite shared between all FileSystem implementations.
- * Call this from each implementation's test file, passing a factory that
- * produces a fresh instance and a writable root path for that test run.
- */
 export function conformanceSuite(
   label: string,
   factory: () => { vfs: FileSystem; root: string; cleanup?: () => void },
@@ -171,7 +166,6 @@ export function conformanceSuite(
       });
 
       it("returns an empty list for a freshly created directory", () => {
-        // Guards the directory's own marker key from leaking in as a phantom "" entry.
         const dir = `${root}/empty-dir`;
         vfs.mkdir(dir);
         expect(vfs.readdir(dir)).toEqual([]);

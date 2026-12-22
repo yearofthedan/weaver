@@ -14,12 +14,6 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Starts a real watcher over `dir` wired exactly as the daemon wires it —
- * through `buildWatcherCallbacks` and the shared self-write ledger — but
- * with spies standing in for the compiler-invalidation callbacks, so a test
- * can observe whether an event reached them without a real compiler.
- */
 function watchWithSpies(dir: string) {
   const calls: string[] = [];
   const invalidateFile = vi.fn((filePath: string) => {

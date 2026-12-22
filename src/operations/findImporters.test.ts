@@ -5,8 +5,6 @@ import { findImporters } from "./findImporters.js";
 
 describe("findImporters", () => {
   it("resolves existence from the injected fs, not real disk", async () => {
-    // File seeded only in memory — the inline node:fs.existsSync it replaced
-    // would throw FILE_NOT_FOUND here.
     const memFs = new InMemoryFileSystem();
     memFs.writeFile("/ws/src/a.ts", "");
     const compiler = makeMockCompiler({

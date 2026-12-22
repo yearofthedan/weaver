@@ -57,8 +57,6 @@ describe("validateWorkspace", () => {
     ])("rejects restricted system path: %s", (restrictedPath) => {
       const vfs = makeFs([restrictedPath]);
       const result = validateWorkspace(restrictedPath, vfs);
-      // A path that *is* a restricted root reports "is", distinct from the
-      // "resolves to" message used for a symlink that escapes into one.
       expect(result).toEqual({
         ok: false,
         error: `Workspace is a restricted system path: ${restrictedPath}`,
@@ -90,8 +88,6 @@ describe("validateWorkspace", () => {
       }) as FileSystem;
 
       const result = validateWorkspace(innocuousDir, withSymlink);
-      // The path itself is not restricted; it's rejected because it *resolves*
-      // into one — a distinct message from the direct case above.
       expect(result).toEqual({
         ok: false,
         error: `Workspace resolves to a restricted system path: ${innocuousDir}`,

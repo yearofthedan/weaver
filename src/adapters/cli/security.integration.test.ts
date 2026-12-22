@@ -92,7 +92,6 @@ describe("CLI transport — workspace security", () => {
     const daemon = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(daemon);
 
-    // A path that starts within the workspace dir but escapes via ../../../
     const traversal = path.join(dir, "src", "..", "..", "..", "etc", "passwd");
 
     const params = JSON.stringify({
@@ -132,7 +131,6 @@ describe("CLI transport — workspace security", () => {
 
     const response = JSON.parse(stdout.trim()) as Record<string, unknown>;
     expect(response.status).toBe("error");
-    // The daemon's Zod schema rejects non-identifier newName values
     expect(response.error).toBeTruthy();
     expect(exitCode).toBe(1);
   }, 60_000);
@@ -144,9 +142,6 @@ describe("CLI transport — workspace security", () => {
     const daemon = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(daemon);
 
-    // JSON.stringify escapes the embedded newline as the two-char sequence \n,
-    // so the daemon receives one well-formed request line — not two separate
-    // commands. This guards against socket-framing injection.
     const params = JSON.stringify({
       file: `${path.join(dir, "src/utils.ts")}\n{"method":"ping"}`,
       line: 1,
@@ -160,12 +155,8 @@ describe("CLI transport — workspace security", () => {
     );
 
     const errorResponse = JSON.parse(errStdout.trim()) as Record<string, unknown>;
-    // The injected \n is escaped; daemon receives a single request and returns
-    // exactly one error (WORKSPACE_VIOLATION or INVALID_PATH — either proves
-    // the newline was not treated as a command separator).
     expect(errorResponse.status).toBe("error");
 
-    // Daemon is still alive and responsive after the injection attempt.
     const followUpParams = JSON.stringify({
       file: path.join(dir, "src/utils.ts"),
       line: 1,
@@ -197,8 +188,6 @@ describe("CLI transport — workspace security", () => {
       checkTypeErrors: false,
     });
 
-    // Run the CLI from outside the workspace, so a cwd-relative reading of the path
-    // could not land inside the workspace by accident.
     const { exitCode, stdout } = await runCliCommand(
       ["replace-text", "--workspace", dir, params],
       15_000,

@@ -54,9 +54,7 @@ describe("createLogger", () => {
   afterEach(() => {
     try {
       fs.unlinkSync(daemonFiles(workspace).logfile);
-    } catch {
-      // already gone
-    }
+    } catch {}
     fs.rmSync(workspace, { recursive: true, force: true });
   });
 

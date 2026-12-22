@@ -8,11 +8,6 @@ import { PROJECT_ROOT } from "./helpers.js";
 const TSX_BIN = path.join(PROJECT_ROOT, "node_modules", ".bin", "tsx");
 const CLI_ENTRY = path.join(PROJECT_ROOT, "src", "adapters", "cli", "cli.ts");
 
-/**
- * Spawn the CLI and wait for a `{ status: "ready" }` line on stderr.
- * Returns the ChildProcess so the caller can kill it in afterEach.
- * Rejects if the ready signal is not received within `timeoutMs`.
- */
 export function spawnAndWaitForReady(
   args: string[],
   opts: { timeoutMs?: number; pipeStdin?: boolean; cwd?: string } = {},
@@ -42,9 +37,7 @@ export function spawnAndWaitForReady(
             clearTimeout(timer);
             resolve(child);
           }
-        } catch {
-          // not JSON, ignore
-        }
+        } catch {}
       }
     });
 
@@ -55,12 +48,6 @@ export function spawnAndWaitForReady(
   });
 }
 
-/**
- * Poll until the daemon socket file exists for the given workspace directory,
- * or reject after timeoutMs. Polls the socket file (created at server.listen)
- * rather than the lockfile PID to avoid a race where the PID is written but
- * the socket is not yet listening.
- */
 export function waitForDaemon(dir: string, timeoutMs = 30_000): Promise<void> {
   return new Promise((resolve, reject) => {
     const deadline = Date.now() + timeoutMs;
@@ -78,13 +65,6 @@ export function waitForDaemon(dir: string, timeoutMs = 30_000): Promise<void> {
   });
 }
 
-/**
- * Kill the daemon process for the given workspace directory, if it is running.
- * Reads the PID from the lockfile (JSON format: { pid, startedAt }) and sends
- * SIGTERM. Call this in afterEach before removeDaemonFiles so the daemon
- * process is cleaned up. Note: proc.kill() only kills the tsx wrapper; the
- * inner node process (whose PID is in the lockfile) must be killed separately.
- */
 export function killDaemon(dir: string): void {
   const pidPath = daemonFiles(dir).lockfile;
   try {
@@ -97,19 +77,11 @@ export function killDaemon(dir: string): void {
     if (typeof pid === "number" && !Number.isNaN(pid)) {
       try {
         process.kill(pid, "SIGTERM");
-      } catch {
-        // already gone
-      }
+      } catch {}
     }
-  } catch {
-    // lockfile missing or not yet written — nothing to kill
-  }
+  } catch {}
 }
 
-/**
- * Send a single JSON request to the daemon socket and return its response.
- * Opens a fresh connection, writes one line, reads one line, then closes.
- */
 export function callDaemonSocket(
   dir: string,
   req: { method: string; params: Record<string, unknown> },
@@ -139,19 +111,8 @@ export function callDaemonSocket(
   });
 }
 
-/** The built CLI entry — the artifact that ships, and the one that goes stale. */
 export const BUILT_CLI_ENTRY = path.join(PROJECT_ROOT, "dist", "adapters", "cli", "cli.js");
 
-/**
- * Run the built CLI as a one-shot command, rather than driving `src/` through
- * tsx as {@link runCliCommand} does.
- *
- * Build-identity behaviour can only be observed here: the daemon fingerprints
- * `dist/adapters/cli/cli.js`, so a test running from source proves nothing
- * about whether a rebuilt artifact is picked up.
- *
- * Requires `pnpm build` to have run. `pnpm check` builds before testing.
- */
 export function runBuiltCliCommand(
   args: string[],
   timeoutMs = 30_000,
@@ -163,10 +124,6 @@ export function runBuiltCliCommand(
   return runOneShot(process.execPath, [BUILT_CLI_ENTRY, ...args], timeoutMs, opts);
 }
 
-/**
- * Spawn the CLI as a one-shot command and return its captured output.
- * Use this for commands that exit on their own (e.g. `stop`).
- */
 export function runCliCommand(
   args: string[],
   timeoutMs = 10_000,

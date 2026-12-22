@@ -89,10 +89,6 @@ describe("daemon lifecycle", () => {
         }),
       );
 
-      // The bug this guards against: a SIGTERM can arrive the instant the
-      // lockfile exists, so both handlers must already be installed when it is
-      // written. Pinning the full order catches a handler registration moved
-      // after the write — which no Stryker mutation would surface.
       expect(events).toEqual([
         "signal:SIGTERM",
         "signal:SIGINT",
@@ -151,7 +147,6 @@ describe("daemon lifecycle", () => {
           fs,
           host,
           startServer: () => {
-            // Simulate the real server writing the socket file on listen
             const server = makeFakeServer();
             const origListen = server.listen.bind(server);
             server.listen = (p) => {

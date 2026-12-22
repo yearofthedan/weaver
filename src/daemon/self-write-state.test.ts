@@ -9,9 +9,6 @@ describe("createSelfWriteState", () => {
     state.fileSystem.writeFile("/w/written-by-daemon.ts", "export const x = 1;\n");
 
     expect(state.shouldSuppress("/w/written-by-daemon.ts")).toBe(true);
-    // The entry is consumed on match — a second check on the same untouched
-    // file must not suppress again, or a later genuine external edit to it
-    // would be silently dropped.
     expect(state.shouldSuppress("/w/written-by-daemon.ts")).toBe(false);
   });
 
@@ -49,7 +46,6 @@ describe("createSelfWriteState", () => {
     state.fileSystem.unlink("/w/removed.ts");
 
     expect(state.drainPending()).toEqual(["/w/written-twice.ts", "/w/removed.ts"]);
-    // Empty on the next call: the set cannot grow for the life of the daemon.
     expect(state.drainPending()).toEqual([]);
   });
 });

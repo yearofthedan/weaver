@@ -12,7 +12,6 @@ describe("getDefinition against TsMorphEngine", () => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       const compiler = new TsMorphEngine();
 
-      // main.ts line 3: console.log(greetUser("World")); → col 13
       const result = await getDefinition(compiler, `${dir}/src/main.ts`, 3, 13, nodeFs);
 
       expect(result.symbolName).toBe("greetUser");
@@ -62,8 +61,6 @@ describe("getDefinition against TsMorphEngine", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      // Exercises the `!defs || defs.length === 0` path in getDefinition.ts:
-      // line 2 of main.ts is blank — resolveOffset succeeds but getDefinitionAtPosition returns null.
       const compiler = new TsMorphEngine();
 
       await expect(

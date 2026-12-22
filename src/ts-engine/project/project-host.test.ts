@@ -6,10 +6,10 @@ import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js"
 import { EngineError } from "../../domain/errors.js";
 import { ProjectHost } from "./project-host.js";
 
-// simple-ts fixture:
-//   src/utils.ts  line 1, col 17 → greetUser
-//   src/main.ts   line 1, col 10 → greetUser (import)
-//                 line 3, col 13 → greetUser (call)
+const GREET_USER_DECLARATION_IN_UTILS = [1, 17] as const;
+const GREET_USER_CALL_IN_MAIN = [3, 13] as const;
+const OPENING_QUOTE_OF_UTILS_SPECIFIER_IN_MAIN = [1, 27] as const;
+const END_OF_FIRST_LINE_IN_MAIN = 37;
 
 describe("ProjectHost", () => {
   test("resolveOffset converts 1-based line/col to 0-based offset", async ({
@@ -18,9 +18,7 @@ describe("ProjectHost", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new ProjectHost();
     const file = path.join(dir, "src/utils.ts");
-    // line 1, col 1 → offset 0
     expect(p.resolveOffset(file, 1, 1)).toBe(0);
-    // line 1, col 17 → offset 16 (0-based)
     expect(p.resolveOffset(file, 1, 17)).toBe(16);
   });
 
@@ -28,10 +26,10 @@ describe("ProjectHost", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new ProjectHost();
     const file = path.join(dir, "src/utils.ts");
-    const offset = p.resolveOffset(file, 1, 17); // greetUser
+    const offset = p.resolveOffset(file, ...GREET_USER_DECLARATION_IN_UTILS);
     const locs = await p.getRenameLocations(file, offset);
     expect(locs).not.toBeNull();
-    expect(locs?.length).toBeGreaterThanOrEqual(2); // declaration + call site + import
+    expect(locs?.length).toBeGreaterThanOrEqual(2);
     for (const loc of locs ?? []) {
       expect(typeof loc.fileName).toBe("string");
       expect(typeof loc.textSpan.start).toBe("number");
@@ -45,7 +43,7 @@ describe("ProjectHost", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new ProjectHost();
     const file = path.join(dir, "src/utils.ts");
-    const offset = p.resolveOffset(file, 1, 17);
+    const offset = p.resolveOffset(file, ...GREET_USER_DECLARATION_IN_UTILS);
     const refs = await p.getReferencesAtPosition(file, offset);
     expect(refs).not.toBeNull();
     expect(refs?.length).toBeGreaterThanOrEqual(1);
@@ -55,7 +53,7 @@ describe("ProjectHost", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new ProjectHost();
     const file = path.join(dir, "src/main.ts");
-    const offset = p.resolveOffset(file, 3, 13); // greetUser call site
+    const offset = p.resolveOffset(file, ...GREET_USER_CALL_IN_MAIN);
     const defs = await p.getDefinitionAtPosition(file, offset);
     expect(defs).not.toBeNull();
     expect(defs?.length).toBeGreaterThanOrEqual(1);
@@ -86,11 +84,8 @@ describe("ProjectHost", () => {
   }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new ProjectHost();
-    // main.ts line 1: import { greetUser } from "./utils";
-    // The import path string "./utils" at col 27 cannot be renamed
-    // because allowRenameOfImportPath:false is passed to the TS LS.
     const file = path.join(dir, "src/main.ts");
-    const offset = p.resolveOffset(file, 1, 27); // '"' of '"./utils"'
+    const offset = p.resolveOffset(file, ...OPENING_QUOTE_OF_UTILS_SPECIFIER_IN_MAIN);
     await expect(p.getRenameLocations(file, offset)).rejects.toSatisfy((e) =>
       EngineError.is(e, "RENAME_NOT_ALLOWED"),
     );
@@ -101,9 +96,8 @@ describe("ProjectHost", () => {
   }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new ProjectHost();
-    // main.ts line 2 is blank — any position there has no symbol definition
     const file = path.join(dir, "src/main.ts");
-    const result = await p.getDefinitionAtPosition(file, 37); // '\n' at end of line 1
+    const result = await p.getDefinitionAtPosition(file, END_OF_FIRST_LINE_IN_MAIN);
     expect(result).toBeNull();
   });
 
@@ -113,7 +107,6 @@ describe("ProjectHost", () => {
     fs.writeFileSync(file, "export const x = 1;\n");
     try {
       const p = new ProjectHost();
-      // 'x' starts at column 14 → offset 13
       expect(p.resolveOffset(file, 1, 14)).toBe(13);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -126,7 +119,6 @@ describe("ProjectHost", () => {
     fs.writeFileSync(file, "export const myVar = 1;\n");
     try {
       const p = new ProjectHost();
-      // 'myVar' starts at offset 13
       const locs = await p.getRenameLocations(file, 13);
       expect(locs).not.toBeNull();
       expect(locs?.length).toBeGreaterThanOrEqual(1);
@@ -151,11 +143,9 @@ describe("ProjectHost", () => {
   it("getDefinitionAtPosition works for a file with no parent tsconfig", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ts-notconfig-"));
     const file = path.join(tmpDir, "standalone.ts");
-    // Use a reference expression: x references myVar defined earlier in the file
     fs.writeFileSync(file, "export const myVar = 1;\nexport const x = myVar;\n");
     try {
       const p = new ProjectHost();
-      // 'myVar' in 'const x = myVar' starts at offset 41
       const content = fs.readFileSync(file, "utf8");
       const offset = content.indexOf("myVar", content.indexOf("const x"));
       const defs = await p.getDefinitionAtPosition(file, offset);
@@ -188,11 +178,10 @@ describe("ProjectHost", () => {
       symlinks.push(linkDir);
       const p = new ProjectHost();
       const file = path.join(linkDir, "src/utils.ts");
-      const offset = p.resolveOffset(file, 1, 17);
+      const offset = p.resolveOffset(file, ...GREET_USER_DECLARATION_IN_UTILS);
       const locs = await p.getRenameLocations(file, offset);
       expect(locs).not.toBeNull();
       expect(locs?.length).toBeGreaterThanOrEqual(2);
-      // Response paths should be real (usable) paths
       for (const loc of locs ?? []) {
         expect(fs.existsSync(loc.fileName)).toBe(true);
       }
@@ -207,7 +196,7 @@ describe("ProjectHost", () => {
       symlinks.push(linkDir);
       const p = new ProjectHost();
       const file = path.join(linkDir, "src/utils.ts");
-      const offset = p.resolveOffset(file, 1, 17);
+      const offset = p.resolveOffset(file, ...GREET_USER_DECLARATION_IN_UTILS);
       const refs = await p.getReferencesAtPosition(file, offset);
       expect(refs).not.toBeNull();
       expect(refs?.length).toBeGreaterThanOrEqual(1);
@@ -225,7 +214,7 @@ describe("ProjectHost", () => {
       symlinks.push(linkDir);
       const p = new ProjectHost();
       const file = path.join(linkDir, "src/main.ts");
-      const offset = p.resolveOffset(file, 3, 13); // greetUser call site
+      const offset = p.resolveOffset(file, ...GREET_USER_CALL_IN_MAIN);
       const defs = await p.getDefinitionAtPosition(file, offset);
       expect(defs).not.toBeNull();
       expect(defs?.length).toBeGreaterThanOrEqual(1);
@@ -240,7 +229,6 @@ describe("ProjectHost", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ts-notconfig-dir-"));
     try {
       const p = new ProjectHost();
-      // Must not throw — returns a bare Project without tsconfig.
       const project = p.getProjectForDirectory(tmpDir);
       expect(project).toBeTruthy();
     } finally {
@@ -264,7 +252,6 @@ describe("ProjectHost", () => {
       const p = new ProjectHost();
       const file = path.join(dir, "src/utils.ts");
       const ls = p.getLanguageServiceForFile(file);
-      // greetUser is at offset 16 in utils.ts
       const locs = ls.findRenameLocations(file, 16, false, false, {
         allowRenameOfImportPath: false,
       });
@@ -278,7 +265,6 @@ describe("ProjectHost", () => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
       const p = new ProjectHost();
       const file = path.join(dir, "src/utils.ts");
-      // Call before any other method — file is not yet in a project.
       const ls = p.getLanguageServiceForFile(file);
       const diags = ls.getSemanticDiagnostics(file);
       expect(Array.isArray(diags)).toBe(true);
@@ -295,8 +281,6 @@ describe("ProjectHost", () => {
       expect(seed).not.toBeNull();
       const utils = path.join(dir, "src/utils.ts");
       expect(seed?.some((fp) => fp === utils || fp.endsWith("/src/utils.ts"))).toBe(true);
-      // tests/utils.test.ts sits outside tsconfig's include — only the workspace
-      // walk adds it, so it must not be part of the seed.
       expect(seed?.some((fp) => fp.endsWith("/tests/utils.test.ts"))).toBe(false);
     });
 

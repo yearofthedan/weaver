@@ -1,11 +1,3 @@
-/**
- * Minimal fake daemon for build-identity tests.
- * Listens on the real socket path and responds to every request with
- * { status: "success", buildId: <N> } where N comes from --build-id <N>.
- * Emits { status: "ready" } on stderr once the socket is open.
- *
- * Usage: tsx fake-daemon.ts --workspace <dir> --build-id <N>
- */
 import * as fs from "node:fs";
 import * as net from "node:net";
 import { daemonFiles } from "../daemon/paths.js";
@@ -48,9 +40,7 @@ function shutdown(): void {
   for (const p of [sockPath, pidPath]) {
     try {
       fs.unlinkSync(p);
-    } catch {
-      // already gone
-    }
+    } catch {}
   }
   process.exit(0);
 }

@@ -82,7 +82,6 @@ describe("semanticErrorReport", () => {
         "const a = 1;\nconst b = 2;\nconst c = 3;\n",
         ts.ScriptTarget.ESNext,
       );
-      // Offset of "b" on the second line: 13 chars of line one, then "const ".
       const start = "const a = 1;\n".length + "const ".length;
 
       const result = onlyDiagnostic({

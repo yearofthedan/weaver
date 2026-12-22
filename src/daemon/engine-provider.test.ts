@@ -96,8 +96,6 @@ describe("invalidation of the loaded engine", () => {
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     refreshWrittenFile(file);
 
-    // Still the program built from the text on disk: evicting it here would make the next
-    // check rebuild a program the write had no reason to invalidate.
     expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(0);
   });
 });

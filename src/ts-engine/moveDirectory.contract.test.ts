@@ -41,10 +41,8 @@ describe("moveDirectory against TsMorphEngine", () => {
       expect(appContent).not.toContain("./utils/a");
       expect(appContent).not.toContain("./utils/b");
 
-      // Key assertion: filesModified must include external files (app.ts), not just moved files
       expect(result.filesModified).toContain(`${dir}/src/app.ts`);
 
-      // oldPath and newPath echoed
       expect(result.oldPath).toBe(`${dir}/src/utils`);
       expect(result.newPath).toBe(`${dir}/src/lib/helpers`);
     });
@@ -146,10 +144,8 @@ describe("moveDirectory against TsMorphEngine", () => {
         makeScope(dir),
       );
 
-      // node_modules contents are not tracked in filesMoved (not source files)
       const movedBasenames = result.filesMoved.map((f) => path.basename(f));
       expect(movedBasenames).not.toContain("dep.ts");
-      // The entire directory was atomically moved — node_modules physically moved with it
       expect(fileExists(dir, "src/lib/node_modules/dep.ts")).toBe(true);
     });
   });
@@ -215,8 +211,6 @@ describe("moveDirectory against TsMorphEngine", () => {
     test("allows moving into an existing but empty destination directory", async ({
       seedNamedFixture,
     }) => {
-      // An existing empty destination is not a DESTINATION_EXISTS conflict — only
-      // a non-empty one is. Pins the empty/non-empty boundary in isNonEmptyDir.
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
       fs.mkdirSync(`${dir}/src/empty-dest`);
 

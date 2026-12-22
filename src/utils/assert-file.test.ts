@@ -17,8 +17,6 @@ describe("assertFileExists", () => {
     const abs = fs.resolve("rel/test.ts");
     fs.writeFile(abs, "");
 
-    // The file is only stored under its absolute path, so a correct
-    // implementation must resolve before calling exists().
     expect(assertFileExists("rel/test.ts", fs)).toBe(abs);
   });
 

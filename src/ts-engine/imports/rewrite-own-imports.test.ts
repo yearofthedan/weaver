@@ -192,10 +192,6 @@ describe("rewriteMovedFileOwnImports", () => {
 
   describe("dot-prefix normalisation", () => {
     it("adds ./ prefix when path.relative returns a bare filename (moved to sibling dir)", () => {
-      // Moving from /project/src/sub/b.ts to /project/src/b.ts.
-      // Specifier "./a" from sub/ resolves to /project/src/sub/a.
-      // path.relative("/project/src", "/project/src/sub/a") = "sub/a" — no leading dot.
-      // Guard must prepend "./" → "./sub/a".
       const scope = makeScope({
         "/project/src/b.ts": `import { x } from "./a";\n`,
       });
@@ -206,10 +202,6 @@ describe("rewriteMovedFileOwnImports", () => {
     });
 
     it("does not double-prefix a specifier that path.relative already starts with ./", () => {
-      // Move from /project/lib/sub/b.ts to /project/lib/b.ts.
-      // Specifier "./sibling" from sub/ resolves to /project/lib/sub/sibling.
-      // From lib/, path.relative gives "../lib/sub/sibling"... no. Let's use a case where
-      // the relative result starts with "./" naturally and must not become "././" .
       const scope = makeScope({
         "/project/lib/b.ts": `import { x } from "../../other/a";\n`,
       });

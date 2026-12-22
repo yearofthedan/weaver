@@ -97,10 +97,8 @@ describe("ImportRewriter", () => {
         scope,
       );
       const result = readFile(scope, "/project/src/consumer.ts");
-      // Old import keeps OtherFn but NOT MyFn
       expect(result).toMatch(/import\s*\{[^}]*OtherFn[^}]*\}\s*from\s*["']\.\/utils\.js["']/);
       expect(result).not.toMatch(/import\s*\{[^}]*MyFn[^}]*\}\s*from\s*["']\.\/utils\.js["']/);
-      // New import has MyFn from helpers
       expect(result).toMatch(/import\s*\{[^}]*MyFn[^}]*\}\s*from\s*["']\.\/helpers\.js["']/);
     });
 
@@ -135,12 +133,9 @@ describe("ImportRewriter", () => {
         scope,
       );
       const result = readFile(scope, "/project/src/consumer.ts");
-      // Both symbols appear in a single import from helpers
       expect(result).toContain("MyFn");
       expect(result).toContain("ExistingFn");
-      // The old utils import is removed entirely
       expect(result).not.toContain(`from "./utils.js"`);
-      // Only one import declaration for helpers (merged, not duplicated)
       const helperImports = result.match(/from ["']\.\/helpers\.js["']/g);
       expect(helperImports).toHaveLength(1);
     });
@@ -157,13 +152,10 @@ describe("ImportRewriter", () => {
         scope,
       );
       const result = readFile(scope, "/project/src/consumer.ts");
-      // MyFn merged into existing helpers import
       expect(result).toContain("MyFn");
       expect(result).toContain("ExistingFn");
-      // OtherFn stays on the old utils import
       expect(result).toContain("OtherFn");
       expect(result).toContain(`from "./utils.js"`);
-      // Only one import from helpers (merged, not a second declaration)
       const helperImports = result.match(/from ["']\.\/helpers\.js["']/g);
       expect(helperImports).toHaveLength(1);
     });
@@ -198,10 +190,8 @@ describe("ImportRewriter", () => {
         scope,
       );
       const result = readFile(scope, "/project/src/barrel.ts");
-      // Old export keeps OtherFn but NOT MyFn
       expect(result).toMatch(/export\s*\{[^}]*OtherFn[^}]*\}\s*from\s*["']\.\/utils\.js["']/);
       expect(result).not.toMatch(/export\s*\{[^}]*MyFn[^}]*\}\s*from\s*["']\.\/utils\.js["']/);
-      // New export has MyFn from helpers
       expect(result).toMatch(/export\s*\{[^}]*MyFn[^}]*\}\s*from\s*["']\.\/helpers\.js["']/);
     });
   });

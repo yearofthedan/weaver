@@ -7,8 +7,6 @@ import { getDefinition } from "./getDefinition.js";
 describe("getDefinition action", () => {
   describe("existence check goes through the injected FileSystem", () => {
     test("resolves existence from the injected fs, not real disk", async () => {
-      // File seeded only in memory — the inline node:fs.existsSync it replaced
-      // would throw FILE_NOT_FOUND here.
       const memFs = new InMemoryFileSystem();
       memFs.writeFile("/ws/src/a.ts", "greetUser");
       const compiler = makeMockCompiler({

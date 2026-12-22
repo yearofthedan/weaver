@@ -49,9 +49,7 @@ function spawnFakeDaemon(workspaceDir: string, buildId: number): Promise<ChildPr
             clearTimeout(timer);
             resolve(child);
           }
-        } catch {
-          // not JSON — ignore
-        }
+        } catch {}
       }
     });
 
@@ -96,10 +94,6 @@ describe("daemon build identity", () => {
     procs.push(fakeDaemon);
     const fakePid = daemonPid(dir);
 
-    // A CLI operation runs ensureDaemon first: it pings the incumbent, sees a
-    // build that is not the one on disk, kills it, and spawns a real daemon
-    // before issuing the request. (`weaver daemon` would NOT exercise this — it
-    // overwrites any incumbent unconditionally without checking.)
     const { exitCode } = await runCliCommand(["get-type-errors", "--workspace", dir, "{}"], 30_000);
     expect(exitCode).toBe(0);
 
@@ -107,15 +101,6 @@ describe("daemon build identity", () => {
     expect(isDaemonAlive(dir)).toBe(true);
   }, 60_000);
 
-  /**
-   * The regression case. Runs the built CLI, not src via tsx: a rebuild
-   * replaces dist while a live daemon keeps serving the code it already loaded,
-   * so the staleness is only observable through the built artifact.
-   *
-   * Touching the entry file stands in for `pnpm build`, which recreates dist
-   * and moves every mtime. The original mtime is restored so a concurrent test
-   * file does not see a spurious rebuild.
-   */
   test("respawns the daemon after the built CLI is rebuilt", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     dirs.push(dir);

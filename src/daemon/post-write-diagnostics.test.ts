@@ -30,7 +30,6 @@ describe("getTypeErrorsForFiles", () => {
 
     const result = await getTypeErrorsForFiles(compiler, [`${dir}/src/broken.ts`], makeScope(dir));
 
-    // broken.ts has exactly 3 deliberate errors
     expect(result.typeErrorCount).toBe(3);
     expect(result.typeErrors).toHaveLength(3);
     expect(result.typeErrorsTruncated).toBe(false);
@@ -63,12 +62,10 @@ describe("getTypeErrorsForFiles", () => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const compiler = new TsMorphEngine();
 
-    // provide only clean.ts; broken.ts has errors but is not listed
     const result = await getTypeErrorsForFiles(compiler, [`${dir}/src/clean.ts`], makeScope(dir));
 
     expect(result.typeErrors).toEqual([]);
     expect(result.typeErrorCount).toBe(0);
-    // Verify we're not accidentally including broken.ts errors
     const files = result.typeErrors.map((d) => d.file);
     expect(files.every((f) => f.endsWith("clean.ts"))).toBe(true);
   });
@@ -79,7 +76,6 @@ describe("getTypeErrorsForFiles", () => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const compiler = new TsMorphEngine();
 
-    // broken.ts: 3 errors, chained-error.ts: 1 error
     const result = await getTypeErrorsForFiles(
       compiler,
       [`${dir}/src/broken.ts`, `${dir}/src/chained-error.ts`],
@@ -99,7 +95,6 @@ describe("getTypeErrorsForFiles", () => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const compiler = new TsMorphEngine();
 
-    // many-errors.ts has 105 errors
     const result = await getTypeErrorsForFiles(
       compiler,
       [`${dir}/src/many-errors.ts`],
@@ -169,9 +164,7 @@ describe("getTypeErrorsForFiles", () => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const compiler = new TsMorphEngine();
     const file = `${dir}/src/clean.ts`;
-    // Load the project against the original, clean content.
     compiler.resolveOffset(file, 1, 1);
-    // Simulate a write that lands after the project was loaded but before the check.
     fs.writeFileSync(file, "export const bad: number = 'not-a-number';\n");
 
     const result = await getTypeErrorsForFiles(compiler, [file], makeScope(dir));
@@ -201,7 +194,6 @@ describe("getTypeErrorsForFiles", () => {
     const consumer = `${dir}/src/consumer.ts`;
     await engine.getTypeErrors(consumer, makeScope(dir));
 
-    // `value` becomes a string, so the importer's `n: number = value` no longer holds.
     fs.writeFileSync(helper, 'export const value = "now a string";\n');
 
     const result = await getTypeErrorsForFiles(engine, [helper, consumer], makeScope(dir));

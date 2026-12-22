@@ -30,9 +30,7 @@ describe("registerOperationSubcommands help rendering", () => {
     });
     try {
       cmd.outputHelp();
-    } catch {
-      // exitOverride may throw for commander.helpDisplayed
-    }
+    } catch {}
     return output;
   }
 
@@ -176,9 +174,6 @@ describe("CLI help and version", () => {
     const { exitCode, stdout } = await runCliCommand(["rename", "--help"]);
     expect(exitCode).toBe(0);
     expect(stdout).not.toContain("VALIDATION_ERROR");
-    // Smoke: the lazy param-help render fired end-to-end. Exhaustive
-    // name/description/optional-marker coverage lives in the in-process unit
-    // tests above; here we only prove the spawned binary wires and renders it.
     expect(stdout).toContain("JSON parameters:");
     expect(stdout).toContain("newName");
     expect(stdout).toContain("New name for the symbol");
@@ -287,8 +282,6 @@ describe("CLI operation subcommands", () => {
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    // runCliCommand uses stdin: "ignore" — child gets an immediately-closed fd,
-    // so readStdin() returns "" which fails JSON.parse
     const { exitCode, stdout } = await runCliCommand(["rename", "--workspace", dir], 15_000);
 
     const response = JSON.parse(stdout.trim()) as Record<string, unknown>;

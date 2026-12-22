@@ -17,7 +17,6 @@ describe("isSameBuild", () => {
       same: false,
       desc: "daemon on a different build",
     },
-    // 0 is a valid mtime, so it must not be read as "missing" via truthiness.
     { daemon: 0, local: 0, same: true, desc: "an epoch mtime, which is a real value" },
     { daemon: null, local: null, same: true, desc: "neither side running a build" },
     { daemon: 1700000000000, local: null, same: false, desc: "only the daemon on a build" },

@@ -49,7 +49,6 @@ describe("isDaemonAlive", () => {
 
   beforeEach(() => {
     fs.mkdirSync(CACHE_DIR, { recursive: true });
-    // Clean up any leftover files
     removeDaemonFiles(testWorkspace);
   });
 
@@ -67,7 +66,6 @@ describe("isDaemonAlive", () => {
   });
 
   it("returns false when lockfile contains a non-existent PID", () => {
-    // PID 999999999 is extremely unlikely to exist
     fs.writeFileSync(
       daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: 999999999, startedAt: Date.now() }),
@@ -104,10 +102,6 @@ describe("isDaemonAlive", () => {
   });
 
   it("returns false when lockfile pid is a numeric string, even if it names a live PID and a socket file exists", () => {
-    // process.kill() coerces a string pid to a number, so a lockfile with
-    // pid as a string matching a real process would look "alive" if
-    // readLockfile's typeof check were skipped — this pins that the
-    // shape check itself (not process.kill) rejects it.
     const memFs = new InMemoryFileSystem();
     memFs.writeFile(daemonFiles(testWorkspace).socket, "");
     memFs.writeFile(

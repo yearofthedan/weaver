@@ -12,10 +12,6 @@ function makeScope(workspace: string): WorkspaceScope {
   return new WorkspaceScope(workspace, new NodeFileSystem());
 }
 
-/**
- * Creates a minimal temporary workspace with a tsconfig.json and any given files.
- * Returns the workspace directory path.
- */
 function makeWorkspace(files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-remove-importers-"));
   fs.mkdirSync(path.join(dir, "src"), { recursive: true });
@@ -40,10 +36,6 @@ function makeWorkspace(files: Record<string, string>): string {
 describe("tsRemoveImportersOf", () => {
   describe("adding source file not yet in project", () => {
     it("handles target file that is not covered by the tsconfig include pattern", async () => {
-      // Create a workspace where target.ts is placed outside the tsconfig include path.
-      // The tsconfig only covers src/**/*.ts, so a file at tests/target.ts is NOT
-      // automatically included. The guard at line 37 of remove-importers.ts must call
-      // addSourceFileAtPath so the project can resolve module specifiers for target.ts.
       const dir = makeWorkspace({
         "tsconfig.json": JSON.stringify({
           compilerOptions: { strict: true },
@@ -54,13 +46,10 @@ describe("tsRemoveImportersOf", () => {
         "tests/target.ts": "export function targetFn(): string { return 'target'; }\n",
       });
       try {
-        // The target is in tests/ which is NOT in tsconfig include — not auto-loaded.
         const targetFile = path.join(dir, "tests", "target.ts");
         const scope = makeScope(dir);
         const engine = new ProjectHost();
 
-        // Without addSourceFileAtPath, the project cannot resolve `../tests/target`,
-        // so no declarations would be removed. With it, importer.ts is cleaned up.
         const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
         expect(removed).toBeGreaterThan(0);
@@ -73,12 +62,7 @@ describe("tsRemoveImportersOf", () => {
 
   describe("skipping the target file itself", () => {
     it("does not process the target file even when it has a self-referential re-export", async () => {
-      // TypeScript allows `export * from './target'` inside target.ts itself (circular).
-      // Without the `if (filePath === targetFile) continue` guard, target.ts would be
-      // processed as an importer of itself — its self-re-export would be detected as a
-      // reference and removed, causing target.ts to appear in scope.modified.
       const dir = makeWorkspace({
-        // target.ts exports * from itself — a circular re-export that TypeScript permits.
         "src/target.ts": "export * from './target';\nexport const x = 1;\n",
         "src/importer.ts": 'import { x } from "./target";\nexport const y = x;\n',
       });
@@ -89,13 +73,8 @@ describe("tsRemoveImportersOf", () => {
 
         const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
-        // importer.ts references target (the deleted file) — it must be processed.
         expect(scope.modified).toContain(path.join(dir, "src", "importer.ts"));
-        // target.ts itself must NOT appear in modified — it is the target, not an importer.
-        // Without the guard, the circular re-export would cause target.ts to be processed
-        // and incorrectly appear in modified.
         expect(scope.modified).not.toContain(targetFile);
-        // Only the import in importer.ts is removed; target.ts is not processed.
         expect(removed).toBe(1);
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -118,16 +97,11 @@ describe("tsRemoveImportersOf", () => {
         const scope = makeScope(dir);
         const engine = new ProjectHost();
 
-        // This should not throw even though the external package's source file
-        // cannot be resolved (getModuleSpecifierSourceFile() returns undefined).
         const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
         const consumerContent = fs.readFileSync(path.join(dir, "src", "consumer.ts"), "utf8");
-        // The import from target should be removed.
         expect(consumerContent).not.toMatch(/from ['"]\.\/target['"]/);
-        // The external import should remain untouched.
         expect(consumerContent).toMatch(/some-external-package-that-does-not-exist/);
-        // The count reflects only the target import being removed, not the external one.
         expect(removed).toBe(1);
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -140,7 +114,6 @@ describe("tsRemoveImportersOf", () => {
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.multiImporter.name);
-      // Add a file that imports from both utils.ts (target) and featureA.ts (unrelated).
       const bothImporter = path.join(dir, "src", "combined.ts");
       fs.writeFileSync(
         bothImporter,
@@ -155,9 +128,7 @@ describe("tsRemoveImportersOf", () => {
       const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
       const content = fs.readFileSync(bothImporter, "utf8");
-      // Import from utils (the target) must be gone.
       expect(content).not.toMatch(/from ['"]\.\/utils['"]/);
-      // Import from featureA (unrelated) must remain.
       expect(content).toMatch(/from ['"]\.\/featureA['"]/);
       expect(removed).toBeGreaterThan(0);
     });
@@ -172,7 +143,6 @@ describe("tsRemoveImportersOf", () => {
 
       const removed = await tsRemoveImportersOf(engine, targetFile, scope);
 
-      // featureA.ts and featureB.ts each have one import declaration for utils.ts.
       expect(removed).toBe(2);
       expect(scope.modified).toContain(path.join(dir, "src", "featureA.ts"));
       expect(scope.modified).toContain(path.join(dir, "src", "featureB.ts"));
@@ -188,22 +158,17 @@ describe("tsRemoveImportersOf", () => {
       const targetFile = path.join(workspace, "src", "utils.ts");
       const consumerFile = path.join(root, "consumer", "main.ts");
 
-      // Record the consumer file content before the operation.
       const consumerBefore = fs.readFileSync(consumerFile, "utf8");
 
-      // Use a scope limited to workspace/ — consumer/ is outside it.
       const scope = makeScope(workspace);
       await tsRemoveImportersOf(new ProjectHost(), targetFile, scope);
 
-      // Consumer file must not have been written — it is outside the scope boundary.
       expect(fs.readFileSync(consumerFile, "utf8")).toBe(consumerBefore);
-      // Consumer is recorded as skipped, not modified.
       expect(scope.skipped).toContain(consumerFile);
       expect(scope.modified).not.toContain(consumerFile);
     });
     test("saves only in-scope dirty files, not out-of-scope ones", async ({ seedNamedFixture }) => {
       const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
-      // Create an extra importer file that will be modified.
       const extraFile = path.join(dir, "src", "extra.ts");
       fs.writeFileSync(
         extraFile,
@@ -217,7 +182,6 @@ describe("tsRemoveImportersOf", () => {
 
       await tsRemoveImportersOf(engine, targetFile, scope);
 
-      // The extra file was inside the workspace scope and should have been saved.
       const extraContent = fs.readFileSync(extraFile, "utf8");
       expect(extraContent).not.toMatch(/from ['"]\.\/target['"]/);
       expect(scope.modified).toContain(extraFile);
@@ -267,17 +231,12 @@ describe("tsRemoveImportersOf through a workspace-rooted host", () => {
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.deleteFileTs.name);
-    // ProjectHost(dir) expands the project graph to include all workspace files,
-    // including tests/out-of-project.ts which is outside tsconfig.include.
     const host = new ProjectHost(dir);
     const target = path.join(dir, "src/target.ts");
     const scope = makeScope(dir);
 
     const count = await tsRemoveImportersOf(host, target, scope);
 
-    // importer.ts: 2 (named import + type-only import)
-    // barrel.ts:   2 (export * + named re-export)
-    // tests/out-of-project.ts: 1 (included via expanded project graph)
     expect(count).toBe(5);
     expect(scope.modified).toContain(path.join(dir, "tests/out-of-project.ts"));
   });

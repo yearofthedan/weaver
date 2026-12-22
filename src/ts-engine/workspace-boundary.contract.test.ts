@@ -26,8 +26,6 @@ describe("workspace boundary enforcement", () => {
     expect(before.consumer).toContain("greetUser");
 
     const compiler = new TsMorphEngine();
-    // greetUser starts at col 17: "export function greetUser"
-    //                                               ^ col 17
     const result = await rename(
       compiler,
       utilsFile,
@@ -37,12 +35,10 @@ describe("workspace boundary enforcement", () => {
       new WorkspaceScope(workspace, new NodeFileSystem()),
     );
 
-    // In-workspace file updated
     expect(result.filesModified.some((f) => f.includes("utils.ts"))).toBe(true);
     expect(readFile(root, "workspace/src/utils.ts")).toContain("greetPerson");
     expect(readFile(root, "workspace/src/utils.ts")).not.toContain("greetUser");
 
-    // Out-of-workspace file skipped — content unchanged on disk
     expect(result.filesSkipped.some((f) => f.includes("consumer"))).toBe(true);
     expect(readFile(root, "consumer/main.ts")).toContain("greetUser");
     expect(readFile(root, "consumer/main.ts")).not.toContain("greetPerson");
@@ -65,14 +61,11 @@ describe("workspace boundary enforcement", () => {
     const scope = new WorkspaceScope(workspace, new NodeFileSystem());
     const result = await moveFile(compiler, oldFilePath, newFilePath, scope);
 
-    // Physical move happened
     expect(fs.existsSync(oldFilePath)).toBe(false);
     expect(fs.existsSync(newFilePath)).toBe(true);
 
-    // Moved file listed as modified
     expect(result.filesModified.some((f) => f.includes("helpers.ts"))).toBe(true);
 
-    // Out-of-workspace consumer import NOT rewritten
     expect(result.filesSkipped.some((f) => f.includes("consumer"))).toBe(true);
     expect(readFile(root, "consumer/main.ts")).toContain("utils");
     expect(readFile(root, "consumer/main.ts")).not.toContain("helpers");

@@ -228,9 +228,7 @@ describe("WorkspaceScope", () => {
       const scope = new WorkspaceScope(ROOT, vfs);
       try {
         scope.writeFile("/outside/bad.ts", "content");
-      } catch {
-        // expected
-      }
+      } catch {}
       expect(vfs.exists("/outside/bad.ts")).toBe(false);
     });
 
