@@ -290,20 +290,11 @@ The implementation prepends `**/` for patterns without `/`, producing regex `^.*
 **`isBinaryBuffer` is exercised by writing a real file with a null byte.**
 Use `Buffer.concat([Buffer.from("text"), Buffer.from([0x00]), Buffer.from("more")])` and write via `fs.writeFileSync`. The binary skip is only triggered when the file is read during `searchText`, not during the glob walk.
 
-**`moveSymbol` `filesSkipped` importer-loop path requires resolvable imports.**
-The `if (!isWithinWorkspace(filePath, workspace))` guard only fires when ts-morph's `getModuleSpecifierSourceFile()` successfully resolves the import to a source file in the project. A test for this path needs a tsconfig with explicit `moduleResolution: "node"` or similar, plus an importer with a resolvable import path.
-
 **`filter(Boolean)` in the git path is an equivalent mutant.**
 After `split("\n")`, the subsequent `.filter((line) => extSet.has(path.extname(line)))` also filters empty strings (since `path.extname("")` is `""`, which is never in the extension set). Removing `filter(Boolean)` produces identical output. Accept this survivor.
 
 **Gitignored non-SKIP_DIRS directories kill the git-path `BlockStatement` mutant.**
 If the git-path `if` body is emptied (BlockStatement mutation), the function falls back to recursive walk. The recursive walk respects `SKIP_DIRS` but NOT `.gitignore`. A gitignored directory that is not in `SKIP_DIRS` (e.g., `private/`) would then appear in the output. The test `excludes gitignored files in directories not in SKIP_DIRS` catches this.
-
-**`moveSymbol` `filePath === absDest` guard needs the dest file to pre-import the symbol.**
-The guard `if (filePath === absDest) continue` in the importer loop fires only when the destination file is itself an importer of the symbol (i.e., it already imports the symbol from the source). Without the guard, the importer loop would rewrite the dest file's import to a self-reference (`from "./helpers.js"` in helpers.ts). Assert `not.toContain('"./helpers.js"')` in the dest file content.
-
-**`moveSymbol` dirty-files-loop filesSkipped requires the source to be outside the workspace.**
-The `else { filesSkipped.add(fp) }` branch in the dirty-files loop fires when a ts-morph-dirtied file is outside the declared workspace. Set the workspace to `src/` only, put the source file in `lib/`, and use a tsconfig with `include: ["**/*.ts"]` so ts-morph loads both. Assert the source file is in `filesSkipped` AND its on-disk content is unchanged (proving the save loop also respected the boundary).
 
 **Meeting the mutation threshold is not enough — read every survived mutant in new code.**
 The threshold catches regressions but does not certify correctness. After each mutation run, check each survived mutant in code you wrote this session:

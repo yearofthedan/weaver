@@ -93,11 +93,7 @@ ts-morph's `SourceFile.delete()` removes the file from the in-memory project gra
 
 ### `moveSymbol` — TypeScript's "Move to file" refactor
 
-ts-morph has no API for "move symbol X from file A to file B"; its `sourceFile.move()` moves a whole file and is broken for our use cases (see above). `move-symbol` asks the language service for the "Move to file" refactor instead, through `project.getLanguageService().compilerObject`. ts-morph's own `getEditsForRefactor` wrapper has no parameter for the target file. What weaver adds around that refactor, and the TypeScript faults it works around, is in [move-symbol's internals](../internals/move-symbol.md).
-
-### `compilerOptions.set()` marks every file unsaved and may not take effect
-
-Verified against ts-morph 28.0.0 and TypeScript 6.0.2. After `project.compilerOptions.set()`, `isSaved()` is false for every source file, so it can't say which files an operation changed. A program that already exists is also reused as it was: setting `allowJs` adds no `.js` file until the project's list of files changes.
+Changed 2026-12-22. ts-morph has no API for "move symbol X from file A to file B"; its `sourceFile.move()` moves a whole file and is broken for our use cases (see above). `move-symbol` asks the language service for the "Move to file" refactor instead, through `project.getLanguageService().compilerObject`. ts-morph's own `getEditsForRefactor` wrapper has no parameter for the target file. What weaver adds around that refactor, and the TypeScript faults it works around, is in [move-symbol's internals](../internals/move-symbol.md).
 
 ### Summary
 
@@ -159,3 +155,7 @@ one — the flag is a private own-property, and `compilerNode.hasBOM` is undefin
 supported way to detect it is to read the file's existing bytes before overwriting them. That is
 what `persistSourceFile` (`src/ts-engine/project/persist-source-file.ts`) does, and why it reads a file it
 is about to replace.
+
+## `compilerOptions.set()` marks every file unsaved and may not take effect
+
+Verified against ts-morph 28.0.0 and TypeScript 6.0.2. After `project.compilerOptions.set()`, `isSaved()` is false for every source file, so it can't say which files an operation changed. A program that already exists is also reused as it was: setting `allowJs` adds no `.js` file until the project's list of files changes.
