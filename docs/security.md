@@ -21,7 +21,7 @@ The key invariant we enforce: **weaver may only read and write files within the 
 
 ### 1. Input path validation (daemon layer)
 
-`src/domain/security.ts` — `validateFilePath()` and the pure `isWithinWorkspace(filePath, workspace)`, called through `WorkspaceScope.contains`
+`validateFilePath()` in `src/domain/security.ts` and `WorkspaceScope.contains(filePath)` in `src/domain/workspace-scope.ts`
 
 All file paths supplied by the agent (`file`, `oldPath`, `newPath`) are validated before the engine is called. Validation:
 - Rejects control characters and URI fragments (`validateFilePath`)
