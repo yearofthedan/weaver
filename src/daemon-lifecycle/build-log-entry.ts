@@ -1,4 +1,4 @@
-import type { DispatchResponse } from "./dispatcher.js";
+import type { DispatchResponse } from "../daemon/dispatcher.js";
 import type { LogEntry } from "./logger.js";
 
 const WRITE_METHODS = new Set([

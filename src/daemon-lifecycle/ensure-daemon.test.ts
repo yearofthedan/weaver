@@ -12,20 +12,25 @@ const mockSpawn = vi.fn();
 
 let currentSockPath = "";
 
-vi.mock("../../src/daemon/daemon.js", () => ({
+vi.mock("./is-daemon-alive.js", () => ({
   isDaemonAlive: (w: string) => mockIsDaemonAlive(w),
+}));
+
+vi.mock("./remove-daemon-files.js", () => ({
   removeDaemonFiles: (w: string) => mockRemoveDaemonFiles(w),
+}));
+
+vi.mock("./stop-daemon.js", () => ({
   stopDaemon: (w: string) => mockStopDaemon(w),
 }));
 
 const LOCAL_BUILD_ID = 1000;
 
-vi.mock("../../src/daemon/build-id.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./build-id.js")>();
-  return { ...actual, CLI_ENTRY: "/fake/cli.js", readBuildId: () => LOCAL_BUILD_ID };
-});
+vi.mock("./build-id.js", () => ({ readBuildId: () => LOCAL_BUILD_ID }));
 
-vi.mock("../../src/daemon/paths.js", () => ({
+vi.mock("./cli-entry.js", () => ({ CLI_ENTRY: "/fake/cli.js" }));
+
+vi.mock("./paths.js", () => ({
   daemonFiles: (_w: string) => ({ socket: currentSockPath }),
 }));
 

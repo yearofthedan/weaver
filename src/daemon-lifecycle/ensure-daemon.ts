@@ -1,10 +1,14 @@
 import { spawn } from "node:child_process";
-import * as net from "node:net";
 import type { FileSystem } from "../ports/filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { CLI_ENTRY, isSameBuild, readBuildId } from "./build-id.js";
-import { isDaemonAlive, removeDaemonFiles, stopDaemon } from "./daemon.js";
+import { readBuildId } from "./build-id.js";
+import { callDaemon } from "./call-daemon.js";
+import { CLI_ENTRY } from "./cli-entry.js";
+import { isDaemonAlive } from "./is-daemon-alive.js";
+import { isSameBuild } from "./is-same-build.js";
 import { daemonFiles } from "./paths.js";
+import { removeDaemonFiles } from "./remove-daemon-files.js";
+import { stopDaemon } from "./stop-daemon.js";
 
 let buildVerified = false;
 
@@ -40,42 +44,6 @@ export async function ensureDaemon(
   const verbose = process.env.WEAVER_VERBOSE === "1";
   await spawnDaemon(absWorkspace, { verbose });
   buildVerified = true;
-}
-
-export function callDaemon(
-  sockPath: string,
-  req: object,
-  timeoutMs = 30_000,
-): Promise<Record<string, unknown>> {
-  return new Promise((resolve, reject) => {
-    const socket = net.createConnection(sockPath);
-    let buf = "";
-
-    socket.setTimeout(timeoutMs);
-
-    socket.on("timeout", () => {
-      socket.destroy(new Error(`callDaemon timed out after ${timeoutMs}ms`));
-    });
-
-    socket.on("connect", () => {
-      socket.write(`${JSON.stringify(req)}\n`);
-    });
-
-    socket.on("data", (chunk: Buffer) => {
-      buf += chunk.toString();
-      const nl = buf.indexOf("\n");
-      if (nl !== -1) {
-        try {
-          resolve(JSON.parse(buf.slice(0, nl)));
-        } catch (e) {
-          reject(e);
-        }
-        socket.destroy();
-      }
-    });
-
-    socket.on("error", reject);
-  });
 }
 
 function spawnDaemon(absWorkspace: string, opts: { verbose?: boolean } = {}): Promise<void> {

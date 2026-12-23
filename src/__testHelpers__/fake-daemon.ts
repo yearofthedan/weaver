@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as net from "node:net";
-import { daemonFiles } from "../daemon/paths.js";
+import { daemonFiles } from "../daemon-lifecycle/paths.js";
 
 const args = process.argv.slice(2);
 const workspace = args[args.indexOf("--workspace") + 1];
