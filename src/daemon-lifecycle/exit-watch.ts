@@ -6,7 +6,7 @@ export interface ExitWatchOpts {
 }
 
 export interface ExitWatch {
-  connectionOpened: () => void;
+  markActive: () => void;
   stop: () => void;
 }
 
@@ -25,7 +25,7 @@ export function startExitWatch(opts: ExitWatchOpts): ExitWatch {
   handle.unref();
 
   return {
-    connectionOpened: () => {
+    markActive: () => {
       lastConnection = opts.now();
     },
     stop: () => {
