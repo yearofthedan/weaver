@@ -124,7 +124,6 @@ root:
       test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
     adapters:
       dir: src/adapters
-      public: true
       dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
       test: { modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [testing] } } }
   test:
