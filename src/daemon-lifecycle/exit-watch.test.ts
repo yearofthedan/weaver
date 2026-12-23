@@ -38,7 +38,7 @@ describe("startExitWatch", () => {
     const { exit, watch } = harness();
 
     vi.advanceTimersByTime(20 * MINUTE);
-    watch.connectionOpened();
+    watch.markActive();
 
     vi.advanceTimersByTime(29 * MINUTE);
     expect(exit).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("startExitWatch", () => {
     expect(exit).not.toHaveBeenCalled();
 
     gone = true;
-    watch.connectionOpened();
+    watch.markActive();
     vi.advanceTimersByTime(59_999);
     expect(exit).not.toHaveBeenCalled();
 

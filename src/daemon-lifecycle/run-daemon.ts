@@ -124,8 +124,11 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     },
     startServer: () =>
       createRequestServer({
-        enqueue: queue.enqueue,
-        onConnection: exitWatch.connectionOpened,
+        enqueue: (socket, line) => {
+          exitWatch.markActive();
+          queue.enqueue(socket, line);
+        },
+        onConnection: exitWatch.markActive,
         logError: (err) => logSocketError(logger, err),
       }),
     startWatcher: () => startWatcher(absWorkspace, TS_EXTENSIONS, daemonWatcherCallbacks()),

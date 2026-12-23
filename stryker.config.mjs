@@ -9,7 +9,7 @@ const config = {
     related: false,
   },
   mutate: [
-    // shortcut: mutates utils, domain and ports only; add ts-engine, operations, adapters/cli and daemon once this lane's cache is stable.
+    // shortcut: mutates utils, domain and ports only; add ts-engine, operations, adapters/cli, daemon and daemon-lifecycle once this lane's cache is stable.
     "src/utils/**/*.ts",
     "src/domain/**/*.ts",
     "src/ports/**/*.ts",
