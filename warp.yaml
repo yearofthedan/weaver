@@ -10,7 +10,6 @@ root:
     domain:
       dir: src/domain
       dependencies: [ports, 'node:path']
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
     ports:
       dir: src/ports
       dependencies: ['node:fs', 'node:path']
@@ -18,21 +17,21 @@ root:
         exposes: [helpers]
         modules:
           helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing, domain] }
-          tests: { files: '*.test.ts', of: [self], dependencies: [testing, helpers] }
+          tests: { dependencies: [helpers] }
     utils:
       dir: src/utils
       exposes: [helpers, project]
       modules:
         helpers: { files: '*.ts', dependencies: [domain, ports, 'node:child_process', 'node:path'], ruleset: [toolkit] }
         project: { files: ts-project.ts, dependencies: ['node:fs', 'node:path'] }
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, domain, ports] } } }
+      test: { modules: { tests: { dependencies: [domain, ports] } } }
     operations:
       dir: src/operations
       dependencies: [domain, ports, utils, npm:safe-regex2, 'node:path']
       test:
         modules:
           helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing] }
-          tests: { files: '*.test.ts', of: [self], dependencies: [testing, helpers] }
+          tests: { dependencies: [helpers] }
     ts-engine:
       description: >-
         The TypeScript Engine. One module per Engine capability, plus the shared modules they build on.
@@ -55,83 +54,75 @@ root:
           dir: project
           dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
           ruleset: { rules: { export-consumers: off } }
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
         imports:
           description: Parsing, rewriting and removing import declarations when a file or symbol moves
           dir: imports
           dependencies: [domain, ports, utils, project, 'npm:ts-morph', 'node:path']
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
         relocate:
           description: Moves a file or directory on disk and repoints its imports
           dir: relocate
           dependencies: [domain, operations, utils, project, imports, 'node:path']
           entry: relocate.ts
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, ports] } } }
+          test: { modules: { tests: { dependencies: [ports] } } }
         move-file:
           dir: move-file
           archetype: capability
           dependencies: [base, relocate]
-          test: { dependencies: [testing, ports, type-errors] }
+          test: { dependencies: [ports, type-errors] }
         move-directory:
           dir: move-directory
           archetype: capability
           dependencies: [base, ports, utils, relocate, 'node:path']
-          test: { dependencies: [testing, ports, type-errors] }
+          test: { dependencies: [ports, type-errors] }
         delete-file:
           dir: delete-file
           archetype: capability
           dependencies: [base, operations, imports]
-          test: { dependencies: [testing, ports] }
+          test: { dependencies: [ports] }
         move-symbol:
           dir: move-symbol
           archetype: capability
-          dependencies: [base, imports, utils, 'npm:ts-morph', 'node:path']
-          test: { dependencies: [testing, ports] }
+          dependencies: [base, utils, imports, 'npm:ts-morph', 'node:path']
+          test: { dependencies: [ports] }
         rename:
           dir: rename
           archetype: capability
           dependencies: [base, operations, utils, 'npm:ts-morph']
-          test: { dependencies: [testing, ports] }
+          test: { dependencies: [ports] }
         set-export:
           dir: set-export
           archetype: capability
           dependencies: [base, operations, 'npm:ts-morph']
-          test: { dependencies: [testing] }
         extract-function:
           dir: extract-function
           archetype: capability
           dependencies: [base, operations, utils, 'npm:ts-morph', 'node:path']
-          test: { dependencies: [testing] }
         type-errors:
           dir: type-errors
           archetype: capability
           dependencies: [base, operations, ports, utils, 'npm:typescript', 'node:path']
-          test: { dependencies: [testing, 'npm:ts-morph'] }
+          test: { dependencies: ['npm:ts-morph'] }
       archetypes:
         capability:
           description: One Engine capability, entered through {name}.ts
           requires: [domain, project]
           entry: '{name}.ts'
-          test:
-            requires: [testing]
-            modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, domain, operations, ports] } } }
+      test: { modules: { tests: { dependencies: [domain, operations, ports] } } }
     daemon:
       dir: src/daemon
       dependencies:
         [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
          'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
     adapters:
       dir: src/adapters
       dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
-      test: { modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [testing] } } }
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
     modules:
       shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
-      tests: { files: 'src/*.test.ts', of: [self], dependencies: [testing] }
+      tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
+      rootTests: { files: 'src/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { local/single-value-export: on }
