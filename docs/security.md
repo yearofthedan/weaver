@@ -58,9 +58,9 @@ The daemon socket path is derived from a hash of the workspace path (`src/daemon
 
 ### 7. Workspace root validation (daemon startup)
 
-`src/security.ts` — `validateWorkspace(workspacePath)`
+`src/daemon-lifecycle/validate-workspace.ts` — `validateWorkspace(workspacePath, fs)`
 
-At daemon startup, the declared workspace path is checked against a hardcoded blocklist of system directories (`/`, `/etc`, `/usr`, `/var`, `/bin`, …) and user credential directories (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, `~/.azure`). Symlinks are resolved via `fs.realpathSync()` before the check, preventing indirect access through an innocuous-looking symlink target.
+At daemon startup, the declared workspace path is checked against a hardcoded blocklist of system directories (`/`, `/etc`, `/usr`, `/var`, `/bin`, …) and user credential directories (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, `~/.azure`). Symlinks are resolved through the `FileSystem` port before the check, preventing indirect access through an innocuous-looking symlink target.
 
 A misconfigured or malicious `--workspace` argument pointing the daemon at one of these paths is rejected at startup with `VALIDATION_ERROR` before any file operations are attempted.
 
