@@ -29,7 +29,7 @@ jobs:
       - run: pnpm build
 
       - name: Restore Stryker incremental cache
-        uses: actions/cache/restore@v5.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: reports/stryker-incremental.json
           key: stryker-incremental-${{ github.run_id }}
@@ -43,7 +43,7 @@ jobs:
 
       - name: Save Stryker incremental cache
         if: always()
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@v6.1.0
         with:
           path: reports/stryker-incremental.json
           key: stryker-incremental-${{ github.run_id }}
@@ -92,7 +92,7 @@ jobs:
       - run: pnpm build
 
       - name: Restore Stryker eval incremental cache
-        uses: actions/cache/restore@v5.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: reports/stryker-eval-incremental.json
           key: stryker-eval-incremental-${{ github.run_id }}
@@ -106,7 +106,7 @@ jobs:
 
       - name: Save Stryker eval incremental cache
         if: always()
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@v6.1.0
         with:
           path: reports/stryker-eval-incremental.json
           key: stryker-eval-incremental-${{ github.run_id }}
