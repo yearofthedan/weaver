@@ -65,6 +65,9 @@ The config must list `json` in `reporters` and configure `jsonReporter.fileName`
 **`.pnpm-store` must be in `ignorePatterns`.**
 The dev container keeps pnpm's content-addressed store at `/workspaces/weaver/.pnpm-store`. Stryker's sandbox copy resolves symlinks and fails with `ENOENT` when link targets don't exist in the sandbox (e.g. stale worktree symlinks in `.pnpm-store/v10/projects/`). Adding `".pnpm-store"` to `ignorePatterns` excludes it from the copy.
 
+**The sandbox has no `dist`, so a test that runs the built CLI must be an `*.integration.test.ts`.**
+`dist` is in `ignorePatterns`, and `vitest.stryker.config.ts` excludes `*.integration.test.ts`. Any other test that reaches `dist` fails the dry run, and Stryker then tests no mutants. That covers an operation subcommand with no daemon already running, because `ensureDaemon` spawns the daemon from `dist/adapters/cli/cli.js`. A test that starts the daemon itself with `spawnAndWaitForReady` runs `src` through tsx and is safe. To check a new test, run `pnpm exec stryker run --dryRunOnly --mutate 'src/utils/**/*.ts'`.
+
 **A scoped before/after comparison needs three flags, and two of them are easy to get wrong.**
 Measuring whether a change cost coverage means running the same set of files before and after. `--mutate "a.ts,b.ts"` selects them, but:
 - **`--incremental` has no negation.** The config sets `incremental: true`, so a second run reads the cache and reports the first run's numbers. Use `--force` to re-run every mutant.
