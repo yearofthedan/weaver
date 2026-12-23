@@ -14,7 +14,10 @@ cd "$REPO" || exit 0
 
 SUBJECT=$(git stripspace --strip-comments < "$MSG_FILE" | head -1)
 
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/commit-review.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/commit-review.XXXXXX") || {
+  echo "commit review: could not create a temp dir under ${TMPDIR:-/tmp}" >&2
+  exit 1
+}
 trap 'rm -rf "$TMP"' EXIT
 
 if [ -f "$PHRASES" ]; then
