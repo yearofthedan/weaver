@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import * as path from "node:path";
 import { Command } from "commander";
 import { describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import {
   runCliCommand,
   spawnAndWaitForReady,
 } from "../../__testHelpers__/process-helpers.js";
+import { daemonFiles } from "../../daemon-lifecycle/paths.js";
 import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
 import { registerOperationSubcommands, writeJsonError } from "./operations.js";
 
@@ -70,6 +71,13 @@ describe("registerOperationSubcommands help rendering", () => {
     const program = buildProgram();
     const help = captureHelp(findCmd(program, "rename"));
     expect(help).toContain("--workspace");
+  });
+
+  it("every subcommand takes --verbose", () => {
+    const without = buildProgram()
+      .commands.filter((cmd) => !captureHelp(cmd).includes("--verbose"))
+      .map((cmd) => cmd.name());
+    expect(without).toEqual([]);
   });
 
   it("move-file subcommand help includes oldPath and newPath", () => {
@@ -189,6 +197,7 @@ describe("CLI operation subcommands", () => {
     }
     killDaemon(dir);
     removeDaemonFiles(dir);
+    rmSync(daemonFiles(dir).logfile, { force: true });
   });
 
   test("renames a symbol end-to-end, prints JSON to stdout, exits 0", async ({
@@ -213,6 +222,30 @@ describe("CLI operation subcommands", () => {
     const response = JSON.parse(stdout.trim()) as Record<string, unknown>;
     expect(response.status).toBe("success");
     expect(exitCode).toBe(0);
+  }, 60_000);
+
+  test("with --verbose, spawns a daemon that logs the request", async ({ seedNamedFixture }) => {
+    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
+
+    const { exitCode } = await runCliCommand(
+      ["get-type-errors", "--workspace", dir, "--verbose", "{}"],
+      30_000,
+    );
+
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(readFileSync(daemonFiles(dir).logfile, "utf8"))).toMatchObject({
+      method: "getTypeErrors",
+      status: "success",
+    });
+  }, 60_000);
+
+  test("without --verbose, spawns a daemon that writes no log", async ({ seedNamedFixture }) => {
+    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
+
+    const { exitCode } = await runCliCommand(["get-type-errors", "--workspace", dir, "{}"], 30_000);
+
+    expect(exitCode).toBe(0);
+    expect(existsSync(daemonFiles(dir).logfile)).toBe(false);
   }, 60_000);
 
   test("resolves relative paths against --workspace", async ({ seedNamedFixture }) => {

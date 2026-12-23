@@ -7,7 +7,12 @@
 
 Each command page follows the same structure: **When to use**, **Synopsis**, **Inputs**, **Output**, **Error codes**, **Examples**, **Limitations**, and a link to internals.
 
-All operation commands accept JSON over CLI argument or stdin and return JSON on stdout.
+All operation commands accept JSON over CLI argument or stdin and return JSON on stdout. They also share these flags:
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--workspace <path>` | current directory | Workspace root. Relative paths in the JSON resolve against it. |
+| `--verbose` | off | If this call starts the workspace's daemon, have it log each request to `~/.cache/weaver/<workspace-hash>.log`. No effect on a [daemon](./daemon.md) that is already running; run [`weaver stop`](./stop.md) first. |
 
 ## Refactoring
 

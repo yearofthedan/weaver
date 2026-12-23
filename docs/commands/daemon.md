@@ -20,7 +20,7 @@ weaver daemon --workspace /path/to/project [--verbose]
 | Flag | Required | Description |
 | --- | --- | --- |
 | `--workspace <path>` | yes | Workspace root. Absolute or relative to cwd. |
-| `--verbose` | no | Enable per-request JSON logging at `~/.cache/weaver/<workspace-hash>.log`. Equivalent to `WEAVER_VERBOSE=1`. |
+| `--verbose` | no | Enable per-request JSON logging at `~/.cache/weaver/<workspace-hash>.log`. A running daemon keeps the setting it started with; run [`weaver stop`](./stop.md) first to change it. |
 
 ## Output
 

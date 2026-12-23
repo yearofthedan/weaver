@@ -148,9 +148,10 @@ Opt-in per-request logging for debugging daemon issues. Disabled by default — 
 
 ```bash
 weaver daemon --workspace /path --verbose
-# or
-WEAVER_VERBOSE=1 weaver daemon --workspace /path
+weaver get-type-errors --workspace /path --verbose '{}'
 ```
+
+Every operation takes the flag. It passes through `ensureDaemon(workspace, { verbose })` to the `weaver daemon` command that `spawnDaemon` runs, so it only affects a daemon that this call spawns. A daemon that is already running keeps the setting it started with: run `weaver stop` first to change it. A respawn after a rebuild takes the setting from the call that triggers it.
 
 When enabled, the daemon writes structured JSON log lines to `~/.cache/weaver/<workspace-hash>.log`. Each request produces one line with: timestamp, method, duration, success/failure, error details, and stack traces (with workspace paths stripped to relative).
 
@@ -159,8 +160,6 @@ The log file is deleted on clean shutdown (alongside socket and lockfile). On cr
 An append that takes the file past 10 MB cuts it to about its most recent half. The file is open for appending, so the kept entries and every later one land at the end whatever the size was before.
 
 The file is `0o600`, and `~/.cache/weaver` is created `0o700`; a directory that already exists keeps the mode it has. The log is opened with `O_NOFOLLOW`: when its path is a symlink, a verbose daemon fails to start instead of emptying whatever the link points at.
-
-When `serve` auto-spawns a daemon, it forwards `WEAVER_VERBOSE=1` to `spawnDaemon`.
 
 ## Out of scope
 

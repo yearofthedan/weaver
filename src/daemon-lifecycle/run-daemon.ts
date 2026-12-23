@@ -35,11 +35,6 @@ const processHost: DaemonHost = {
   exit: (code) => process.exit(code),
 };
 
-function resolveVerbose(opts: { verbose?: boolean }): boolean {
-  if (opts.verbose !== undefined) return opts.verbose;
-  return process.env.WEAVER_VERBOSE === "1";
-}
-
 function logSocketError(logger: DaemonLogger | null, err: Error): void {
   if (!logger) return;
   const code = (err as NodeJS.ErrnoException).code ?? "UNKNOWN";
@@ -75,11 +70,10 @@ function prepareDaemonWorkspace(opts: { workspace: string; verbose?: boolean }):
     process.exit(1);
   }
   const absWorkspace = wsResult.workspace;
-  const verbose = resolveVerbose(opts);
 
   const { dir, socket: sockPath, lockfile: pidPath } = daemonFiles(absWorkspace);
   defaultFs.mkdir(dir, { recursive: true, mode: 0o700 });
-  const logger = verbose ? createLogger(absWorkspace) : null;
+  const logger = opts.verbose ? createLogger(absWorkspace) : null;
 
   removeDaemonFiles(absWorkspace);
 
