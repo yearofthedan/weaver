@@ -160,6 +160,22 @@ describe("createLogger", () => {
     logger.cleanup();
   });
 
+  test("trims a log whose entries are mostly three-byte characters", ({ dir }) => {
+    const logger = createLogger(dir);
+    const wide = (method: string): LogEntry => ({
+      ts: TS,
+      method,
+      durationMs: 1,
+      status: "success",
+      message: "€".repeat(350 * 1024),
+    });
+
+    for (let i = 1; i <= 12; i++) logger.log(wide(`entry-${i}`));
+
+    expect(fs.statSync(logger.logPath).size).toBeLessThanOrEqual(MAX_LOG_SIZE);
+    logger.cleanup();
+  });
+
   test("starts from an empty log when an earlier daemon left one", ({ dir }) => {
     fs.writeFileSync(daemonFiles(dir).logfile, "left behind\n");
 

@@ -1,8 +1,8 @@
 # Internals: Daemon
 
-**Purpose:** Lifecycle, discovery, and how `serve` connects to the daemon.
+**Purpose:** Lifecycle, discovery, and how the operation commands connect to the daemon.
 
-User-facing reference: [docs/commands/daemon.md](../commands/daemon.md), [docs/commands/serve.md](../commands/serve.md), [docs/commands/stop.md](../commands/stop.md).
+User-facing reference: [docs/commands/daemon.md](../commands/daemon.md), [docs/commands/stop.md](../commands/stop.md).
 
 ## Why it exists
 
@@ -41,15 +41,15 @@ The engine is loaded lazily on the first request; the dispatcher resolves it thr
 
 ## Daemon discovery
 
-`serve` locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/daemon-lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
+An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/daemon-lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
 
 If the socket file exists but the process is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned.
 
 ## Auto-spawn
 
-`serve` auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the `serve` session that created it. Once the ready signal arrives, `spawnDaemon` destroys the child's piped stderr as well as calling `child.unref()`: the pipe is a separate handle, and leaving it open keeps the parent's event loop alive.
+An operation command auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the command that created it. Once the ready signal arrives, `spawnDaemon` destroys the child's piped stderr as well as calling `child.unref()`: the pipe is a separate handle, and leaving it open keeps the parent's event loop alive.
 
-`serve` calls `ensureDaemon` at startup and again per tool call. If the daemon dies mid-session, the next tool call attempts to reconnect/spawn and may briefly return `DAEMON_STARTING` while the new daemon is coming up.
+Every operation command calls `ensureDaemon` before sending its request. If the daemon has died or exited, the call spawns a new one, and returns `DAEMON_STARTING` if the socket refuses the connection or the call times out (`classifyDaemonError`, `src/adapters/cli/classify-error.ts`).
 
 ## Readiness
 
@@ -59,7 +59,7 @@ The daemon signals readiness by writing to stderr after the project graph is ful
 { "status": "ready", "workspace": "/absolute/path/to/project" }
 ```
 
-If `serve` connects while the daemon is still loading, incoming tool calls are rejected with `DAEMON_STARTING`. The agent retries.
+`spawnDaemon` waits for this line before the command sends its request.
 
 ## Request serialisation
 
@@ -164,5 +164,5 @@ The file is `0o600`, and `~/.cache/weaver` is created `0o700`; a directory that 
 ## Out of scope
 
 - Multiple workspaces per daemon — one daemon per workspace keeps state isolated
-- Remote daemon — daemon and `serve` are always co-located on the same machine
+- Remote daemon — the daemon and the CLI are always co-located on the same machine
 - Daemon restart on crash — process supervision is left to the developer's tooling
