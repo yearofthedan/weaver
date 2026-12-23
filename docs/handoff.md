@@ -80,14 +80,10 @@ src/
     *.test.ts              ← colocated unit tests
   daemon/
     operation-specs.ts           ← OPERATION_SPECS: each operation's CLI name, Zod schema and path params, read by the dispatcher and the CLI
-    daemon.ts                    ← thin runDaemon adapter (wires real process/net/fs, delegates to runLifecycle); isDaemonAlive/removeDaemonFiles/stopDaemon/runStop; --verbose per-request logging. The socket handler serialises whatever dispatchRequest returns and owns only PARSE_ERROR
     request-queue.ts             ← createRequestQueue: promise-chain mutex serialising requests, catching a failed one so the next still runs
-    lifecycle.ts                 ← runLifecycle: ordered startup behind FileSystem port + DaemonHost (onSignal/exit) seam — signal handlers installed before the daemon is discoverable; shutdown safe at any stage
-    ensure-daemon.ts             ← ensureDaemon (build check + auto-spawn); callDaemon (socket client); spawnDaemon; forwards --verbose
-    build-id.ts                  ← CLI_ENTRY + readBuildId (mtime of the built entry) + isSameBuild; daemons are reused only when running the build on disk
-    logger.ts                    ← DaemonLogger: structured JSON log file, 10 MB cap
-    paths.ts                     ← daemonFiles(root): the cache dir and the workspace's socket, lockfile and logfile paths
-    validate-workspace.ts        ← validateWorkspace(path, fs) — boundary workspace existence/dir/restricted-root check
+    request-server.ts            ← createRequestServer: the socket server, splitting input into request lines
+    socket-request.ts            ← handleSocketRequest: parses one request line, answers ping, dispatches the rest; owns only PARSE_ERROR; reports each request through onHandled
+    watcher-callbacks.ts         ← buildWatcherCallbacks: watcher events to engine invalidation, skipping the daemon's own writes
     dispatcher.ts                ← dispatchRequest: total, returns DispatchResponse (discriminated on status); OPERATIONS table (each OPERATION_SPECS entry plus its invoke); sole producer of the error contract — maps EngineError to a response and attaches a capped, workspace-stripped stack on INTERNAL_ERROR; re-exports `shouldSuppressSelfWrite`
     post-write-diagnostics.ts    ← getTypeErrorsForFiles — post-write type error enrichment for dispatcher
     serialise-response.ts        ← serialiseResponse — JSON line for the socket, with a fallback envelope when a response cannot be stringified
@@ -95,6 +91,21 @@ src/
     watcher.ts                   ← startWatcher(root, extensions, callbacks); chokidar + 200ms debounce
     *.test.ts                    ← colocated unit tests
     *.integration.test.ts        ← colocated integration tests
+  daemon-lifecycle/
+    run-daemon.ts                ← runDaemon: wires real process/net/fs into runLifecycle, the idle timer and the request server; --verbose per-request logging
+    run-stop.ts                  ← runStop: the `stop` command
+    lifecycle.ts                 ← runLifecycle: ordered startup behind FileSystem port + DaemonHost (onSignal/exit) seam — signal handlers installed before the daemon is discoverable; shutdown safe at any stage
+    idle-eviction.ts             ← startIdleTimer: drops diagnostic parses after 5 minutes without a request
+    ensure-daemon.ts             ← ensureDaemon (build check + auto-spawn via spawnDaemon)
+    call-daemon.ts               ← callDaemon: the socket client
+    stop-daemon.ts               ← stopDaemon: SIGTERM the lockfile's pid and wait
+    is-daemon-alive.ts / read-lockfile.ts / remove-daemon-files.ts ← lockfile and socket checks and cleanup
+    build-id.ts / is-same-build.ts / cli-entry.ts ← readBuildId (mtime of the built entry), isSameBuild, CLI_ENTRY; daemons are reused only when running the build on disk
+    logger.ts                    ← DaemonLogger: structured JSON log file, 10 MB cap
+    build-log-entry.ts           ← buildLogEntry: one request's log line
+    paths.ts                     ← daemonFiles(root): the cache dir and the workspace's socket, lockfile and logfile paths
+    validate-workspace.ts        ← validateWorkspace(path, fs) — boundary workspace existence/dir/restricted-root check
+    *.test.ts / *.integration.test.ts
   operations/
     rename.ts          ← rename(engine, filePath, line, col, newName, scope: WorkspaceScope)
     findReferences.ts  ← findReferences(engine, filePath, line, col)
