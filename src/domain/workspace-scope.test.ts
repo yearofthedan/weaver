@@ -88,6 +88,34 @@ describe("WorkspaceScope", () => {
         expect(scope.contains(path.join(workspace, "out", "new.ts"))).toBe(false);
       });
 
+      it("rejects a symlink whose target does not exist", () => {
+        const workspace = makeTmpDir();
+        const outside = makeTmpDir();
+        fs.symlinkSync(path.join(outside, "created.ts"), path.join(workspace, "dangling.ts"));
+        const scope = new WorkspaceScope(workspace, new NodeFileSystem());
+
+        expect(scope.contains(path.join(workspace, "dangling.ts"))).toBe(false);
+      });
+
+      it("refuses to write through a symlink whose target does not exist", () => {
+        const workspace = makeTmpDir();
+        const outside = makeTmpDir();
+        const target = path.join(outside, "created.ts");
+        const link = path.join(workspace, "dangling.ts");
+        fs.symlinkSync(target, link);
+        const scope = new WorkspaceScope(workspace, new NodeFileSystem());
+
+        let thrown: unknown;
+        try {
+          scope.writeFile(link, "ESCAPED");
+        } catch (error) {
+          thrown = error;
+        }
+
+        expect(thrown).toMatchObject({ code: "WORKSPACE_VIOLATION" });
+        expect(fs.existsSync(target)).toBe(false);
+      });
+
       it("accepts a missing path inside the workspace", () => {
         const workspace = makeTmpDir();
         const scope = new WorkspaceScope(workspace, new NodeFileSystem());

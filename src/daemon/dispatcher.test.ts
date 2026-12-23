@@ -376,27 +376,30 @@ describe("dispatchRequest workspace boundary enforcement", () => {
     expect(result).toHaveProperty("message");
   });
 
-  test("refuses a new path that lands through a directory symlink pointing outside", async ({
+  test("refuses a new path that lands through a directory symlink pointing outside the workspace", async ({
     dir,
   }) => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), "outside-workspace-"));
-    fs.writeFileSync(path.join(dir, "a.ts"), "export const a = 1;\n");
-    fs.symlinkSync(outside, path.join(dir, "out"));
+    try {
+      fs.writeFileSync(path.join(dir, "a.ts"), "export const a = 1;\n");
+      fs.symlinkSync(outside, path.join(dir, "out"));
 
-    const result = (await dispatchRequest(
-      {
-        method: "moveFile",
-        params: {
-          oldPath: path.join(dir, "a.ts"),
-          newPath: path.join(dir, "out", "a.ts"),
+      const result = (await dispatchRequest(
+        {
+          method: "moveFile",
+          params: {
+            oldPath: path.join(dir, "a.ts"),
+            newPath: path.join(dir, "out", "a.ts"),
+          },
         },
-      },
-      dir,
-    )) as Record<string, unknown>;
+        dir,
+      )) as Record<string, unknown>;
 
-    expect(result).toMatchObject({ status: "error", error: "WORKSPACE_VIOLATION" });
-    expect(fs.existsSync(path.join(outside, "a.ts"))).toBe(false);
-    fs.rmSync(outside, { recursive: true, force: true });
+      expect(result).toMatchObject({ status: "error", error: "WORKSPACE_VIOLATION" });
+      expect(fs.existsSync(path.join(outside, "a.ts"))).toBe(false);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
   });
 });
 

@@ -1,7 +1,9 @@
 import * as path from "node:path";
 import type { FileSystem } from "../ports/filesystem.js";
+import { isOccupied } from "../ports/occupied.js";
 import { EngineError } from "./errors.js";
 import { isSensitiveFile, isWithinWorkspace } from "./security.js";
+
 
 export class WorkspaceScope {
   readonly fs: FileSystem;
@@ -27,7 +29,7 @@ export class WorkspaceScope {
   private nearestExisting(filePath: string): string | null {
     const root = path.resolve(this.root);
     let candidate = path.resolve(filePath);
-    while (!this.fs.exists(candidate)) {
+    while (!isOccupied(this.fs, candidate)) {
       const parent = path.dirname(candidate);
       if (parent === candidate || candidate === root) return null;
       candidate = parent;
@@ -58,13 +60,14 @@ export class WorkspaceScope {
   }
 
   writeFile(filePath: string, content: string): void {
-    if (!this.contains(filePath)) {
+    const target = path.resolve(filePath);
+    if (!this.contains(target)) {
       throw new EngineError(
         `Path is outside the workspace boundary: ${filePath}`,
         "WORKSPACE_VIOLATION",
       );
     }
-    this.fs.writeFile(filePath, content);
+    this.fs.writeFile(target, content);
     this.recordModified(filePath);
   }
 
