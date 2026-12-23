@@ -9,12 +9,21 @@ project:
   modules:
     domain:
       dir: src/domain
-      dependencies: [ports, 'node:path']
+      dependencies: [ports.interface, 'node:path']
+      test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
     ports:
-      description: The FileSystem port, shared on purpose by every module that touches disk
       dir: src/ports
-      dependencies: ['node:fs', 'node:path']
-      ruleset: { rules: { export-consumers: off } }
+      exposes: [interface, node-filesystem]
+      modules:
+        interface:
+          description: The FileSystem port and its in-memory double, shared on purpose by every module that touches disk
+          files: '*.ts'
+          dependencies: ['node:path']
+          ruleset: { rules: { export-consumers: off } }
+        node-filesystem:
+          description: The FileSystem port on the real disk, meant to be created where the app starts and passed in
+          files: node-filesystem.ts
+          dependencies: [interface, 'node:fs', 'node:path']
       test:
         exposes: [helpers]
         modules:
@@ -24,16 +33,16 @@ project:
       dir: src/utils
       exposes: [helpers, project]
       modules:
-        helpers: { files: '*.ts', dependencies: [domain, ports, 'node:child_process', 'node:path'], ruleset: [toolkit] }
+        helpers: { files: '*.ts', dependencies: [domain, ports.node-filesystem, ports.interface, 'node:child_process', 'node:path'], ruleset: [toolkit] }
         project: { files: ts-project.ts, dependencies: ['node:fs', 'node:path'] }
-      test: { modules: { tests: { dependencies: [domain, ports] } } }
+      test: { modules: { tests: { dependencies: [domain, ports.interface] } } }
     operations:
       dir: src/operations
-      dependencies: [domain, ports, utils, npm:safe-regex2, 'node:path']
+      dependencies: [domain, ports.interface, utils, npm:safe-regex2, 'node:path']
       test:
         modules:
           helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing] }
-          tests: { dependencies: [helpers] }
+          tests: { dependencies: [helpers, ports.helpers, ports.node-filesystem] }
     ts-engine:
       description: >-
         The TypeScript Engine. One module per Engine capability, plus the shared modules they build on.
@@ -54,43 +63,43 @@ project:
         project:
           description: The cached ts-morph projects and diagnostic programs, and the language-service queries that read them
           dir: project
-          dependencies: [domain, operations, ports, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
+          dependencies: [domain, ports.node-filesystem, operations, ports.interface, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
           ruleset: { rules: { export-consumers: off } }
         imports:
           description: Parsing, rewriting and removing import declarations when a file or symbol moves
           dir: imports
-          dependencies: [domain, ports, utils, project, 'npm:ts-morph', 'node:path']
+          dependencies: [domain, ports.node-filesystem, ports.interface, utils, project, 'npm:ts-morph', 'node:path']
         relocate:
           description: Moves a file or directory on disk and repoints its imports
           dir: relocate
           dependencies: [domain, operations, utils, project, imports, 'node:path']
           entry: relocate.ts
-          test: { modules: { tests: { dependencies: [ports] } } }
+          test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
         move-file:
           dir: move-file
           archetype: capability
           dependencies: [base, relocate]
-          test: { dependencies: [ports, type-errors] }
+          test: { dependencies: [ports.node-filesystem, type-errors] }
         move-directory:
           dir: move-directory
           archetype: capability
-          dependencies: [base, ports, utils, relocate, 'node:path']
-          test: { dependencies: [ports, type-errors] }
+          dependencies: [base, ports.interface, utils, relocate, 'node:path']
+          test: { dependencies: [ports.node-filesystem, type-errors] }
         delete-file:
           dir: delete-file
           archetype: capability
           dependencies: [base, operations, imports]
-          test: { dependencies: [ports] }
+          test: { dependencies: [ports.node-filesystem] }
         move-symbol:
           dir: move-symbol
           archetype: capability
           dependencies: [base, utils, imports, 'npm:ts-morph', 'node:path']
-          test: { dependencies: [ports] }
+          test: { dependencies: [ports.node-filesystem] }
         rename:
           dir: rename
           archetype: capability
           dependencies: [base, operations, utils, 'npm:ts-morph']
-          test: { dependencies: [ports] }
+          test: { dependencies: [ports.node-filesystem] }
         set-export:
           dir: set-export
           archetype: capability
@@ -102,32 +111,33 @@ project:
         type-errors:
           dir: type-errors
           archetype: capability
-          dependencies: [base, operations, ports, utils, 'npm:typescript', 'node:path']
+          dependencies: [base, ports.node-filesystem, operations, ports.interface, utils, 'npm:typescript', 'node:path']
           test: { dependencies: ['npm:ts-morph'] }
       archetypes:
         capability:
           description: One Engine capability, entered through {name}.ts
           requires: [domain, project]
           entry: '{name}.ts'
-      test: { modules: { tests: { dependencies: [domain, operations, ports] } } }
+      test: { modules: { tests: { dependencies: [domain, ports.node-filesystem, operations] } } }
     daemon:
       dir: src/daemon
       dependencies:
-        [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
+        [domain, ports.node-filesystem, operations, ports.interface, ts-engine, utils, npm:chokidar, npm:zod,
          'node:crypto', 'node:net', 'node:path']
     daemon-lifecycle:
       description: Starting, finding, stopping and shutting down a workspace's daemon process, and its log
       dir: src/daemon-lifecycle
-      dependencies: [daemon, ports, utils, 'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
+      dependencies: [daemon, ports.interface, utils, 'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
+      test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
     adapters:
       dir: src/adapters
       public: true
-      dependencies: [daemon, daemon-lifecycle, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
+      dependencies: [daemon, daemon-lifecycle, ports.node-filesystem, ports.interface, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
     modules:
-      shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, daemon-lifecycle, npm:zod] }
+      shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, daemon, daemon-lifecycle, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
