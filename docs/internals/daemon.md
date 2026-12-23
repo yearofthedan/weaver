@@ -25,7 +25,17 @@ weaver daemon --workspace /path/to/project
   └── write ready signal to stderr, wait for connections
 ```
 
-The daemon runs until it receives SIGTERM or SIGINT. It does not exit when all client sessions disconnect.
+The daemon does not exit when all client sessions disconnect. It runs until one of these, each of which takes the same `shutdown` path in `runLifecycle` and exits 0:
+
+- **A signal**: SIGTERM or SIGINT, from `weaver stop`, a build-id mismatch, or the user.
+- **30 minutes with no connection.** Every socket connection starts the 30 minutes again, `ping` included, so a daemon that `ensureDaemon` has just pinged is still there for the request that follows. The exit is skipped while a request is queued or running.
+- **The workspace is gone.** The root no longer exists, or the directory at its path has a different inode from the one at startup: it was moved, or deleted and cloned again, and the watcher is on the old tree. A root that cannot be read for another reason, such as a permission error, does not count as gone.
+
+`startExitWatch` (`src/daemon-lifecycle/exit-watch.ts`) checks the last two every 60 s on an `unref()`'d interval, so either exit can land up to a minute late. 30 minutes because the two mistakes cost different amounts: an exit taken too early costs the next call one cold start of a few seconds, and an exit not taken holds hundreds of megabytes for days. Neither number is configurable. The workspace is polled so that the check does not rest on how chokidar reports a removed root.
+
+The inode check has a limit: a filesystem may give a new directory the number a deleted one had. On ext4, removing a small tree and creating its root again straight away returned the same inode 20 times out of 20 (measured 2026-12-23), and never on tmpfs. A delete and re-clone that both land between two checks can therefore go unnoticed until the idle exit.
+
+`shutdown` removes the socket, lockfile and log only when the lockfile holds this daemon's own pid. Two cold spawns at once leave two daemons for one workspace, with the second's files in place of the first's, and the first must not delete them when it exits. It also skips `server.close()` in that case, because closing a Unix socket server unlinks its path whoever bound it last. The paths are the ones captured at startup: `daemonFiles` hashes the workspace's realpath, which cannot be resolved once the root is gone.
 
 The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/daemon/engine-provider.ts`).
 
@@ -88,6 +98,8 @@ One boundary. The idle path inherits the restriction `evictDiagnosticParse` alre
 The check polls every 60 s and `unref()`s its interval, so eviction can land up to a minute after the 5-minute mark, and the timer alone never keeps the process alive. RSS is a weak observation of any of this — V8 does not reliably return freed heap to the OS — so verify a rebuild (the next check re-reads from disk), not a memory figure.
 
 **Verifying the wiring by hand, since no test can.** `runDaemon`, `handleSocketRequest` and the 5-minute timeout are all out of reach of the test lane (subprocess-only, and the constant is not injectable), so the three properties that live only in the wiring — eviction fires, the next check rebuilds, and `ping` does not reset the countdown — are checked by patching `DEFAULT_TIMEOUT_MS` down to a few seconds, rebuilding, spawning the daemon against a fixture, and driving its socket: a cold project-wide check, a warm one, a `ping`, then further idle past the patched timeout. The post-idle check must be slow again (the rebuild) and return the same diagnostics as the warm one. Roughly 30 seconds of wall clock.
+
+**Verifying the exits by hand.** `exit-watch.test.ts` covers when each exit fires and `lifecycle.test.ts` what it removes, but the wiring in `runDaemon` runs only in a subprocess. On a fresh build, run any operation against a scratch workspace, delete the workspace, and within about a minute the process and its `~/.cache/weaver` files are gone. For the idle exit, patch `DEFAULT_IDLE_TIMEOUT_MS` and `DEFAULT_CHECK_INTERVAL_MS` in `dist/daemon-lifecycle/exit-watch.js` down to a few seconds, run an operation, send a `ping` before the timeout and see the daemon outlive the original deadline, then leave it idle and see it exit and the next operation start a new one. Rebuild afterwards.
 
 ## Implementation notes
 

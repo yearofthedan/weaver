@@ -1,4 +1,5 @@
 import type { FileSystem } from "../ports/filesystem.js";
+import { readLockfileAt } from "./read-lockfile-at.js";
 
 export interface DaemonHost {
   onSignal(signal: "SIGTERM" | "SIGINT", handler: () => void): void;
@@ -27,7 +28,7 @@ export interface DaemonLifecycleOpts {
   onShutdown?: () => void;
 }
 
-export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<void> {
+export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<() => void> {
   const {
     sockPath,
     pidPath,
@@ -44,17 +45,20 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<void> {
   let server: DaemonServer | undefined;
   let watcher: DaemonWatcher | undefined;
 
-  function shutdown(): void {
-    void watcher?.stop();
+  function releaseFiles(): void {
     server?.close();
     logger?.cleanup();
+    for (const path of [sockPath, pidPath]) {
+      try {
+        fs.unlink(path);
+      } catch {}
+    }
+  }
+
+  function shutdown(): void {
+    void watcher?.stop();
+    if (readLockfileAt(pidPath, fs)?.pid === pid) releaseFiles();
     onShutdown?.();
-    try {
-      fs.unlink(sockPath);
-    } catch {}
-    try {
-      fs.unlink(pidPath);
-    } catch {}
     host.exit(0);
   }
 
@@ -69,4 +73,6 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<void> {
   watcher = startWatcher();
 
   signalReady();
+
+  return shutdown;
 }

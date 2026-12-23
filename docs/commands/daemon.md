@@ -30,7 +30,7 @@ On ready (stderr):
 { "status": "ready", "workspace": "/absolute/path/to/project" }
 ```
 
-The daemon does not log to stdout. It runs until SIGTERM/SIGINT.
+The daemon does not log to stdout. It runs until SIGTERM/SIGINT, until 30 minutes pass with no connection, or until the workspace directory is deleted or moved. It checks for the last two once a minute, and the next command starts a new daemon.
 
 ## Examples
 

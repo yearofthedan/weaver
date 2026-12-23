@@ -15,6 +15,7 @@ import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { readBuildId } from "./build-id.js";
 import { buildLogEntry } from "./build-log-entry.js";
+import { startExitWatch } from "./exit-watch.js";
 import { startIdleTimer } from "./idle-eviction.js";
 import type { DaemonHost } from "./lifecycle.js";
 import { runLifecycle } from "./lifecycle.js";
@@ -23,6 +24,7 @@ import { createLogger } from "./logger.js";
 import { daemonFiles } from "./paths.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
 import { validateWorkspace } from "./validate-workspace.js";
+import { createWorkspaceRootCheck } from "./workspace-root-check.js";
 
 const RUNNING_BUILD_ID = readBuildId();
 
@@ -92,7 +94,7 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     now: Date.now,
     evict: evictAllDiagnosticParses,
   });
-  const enqueue = createRequestQueue(
+  const queue = createRequestQueue(
     (socket: net.Socket, line: string) =>
       handleSocketRequest(socket, line, {
         workspace: absWorkspace,
@@ -105,7 +107,14 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     (err) => logSocketError(logger, err),
   );
 
-  await runLifecycle({
+  const exitWatch = startExitWatch({
+    now: Date.now,
+    isBusy: queue.isBusy,
+    isWorkspaceGone: createWorkspaceRootCheck(absWorkspace),
+    exit: () => shutdown(),
+  });
+
+  const shutdown = await runLifecycle({
     sockPath,
     pidPath,
     pid: process.pid,
@@ -113,8 +122,14 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     host: processHost,
     onShutdown: () => {
       idleTimer.stop();
+      exitWatch.stop();
     },
-    startServer: () => createRequestServer(enqueue, (err) => logSocketError(logger, err)),
+    startServer: () =>
+      createRequestServer({
+        enqueue: queue.enqueue,
+        onConnection: exitWatch.connectionOpened,
+        logError: (err) => logSocketError(logger, err),
+      }),
     startWatcher: () => startWatcher(absWorkspace, TS_EXTENSIONS, daemonWatcherCallbacks()),
     signalReady: () => {
       process.stderr.write(`${JSON.stringify({ status: "ready", workspace: absWorkspace })}\n`);
