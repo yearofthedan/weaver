@@ -6,8 +6,8 @@ import {
   runCliCommand,
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
-import { removeDaemonFiles } from "./daemon.js";
 import { daemonFiles } from "./paths.js";
+import { removeDaemonFiles } from "./remove-daemon-files.js";
 
 const WORKSPACE_FIXTURE = FIXTURES.simpleTs.name;
 

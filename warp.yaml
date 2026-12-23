@@ -11,8 +11,10 @@ project:
       dir: src/domain
       dependencies: [ports, 'node:path']
     ports:
+      description: The FileSystem port, shared on purpose by every module that touches disk
       dir: src/ports
       dependencies: ['node:fs', 'node:path']
+      ruleset: { rules: { export-consumers: off } }
       test:
         exposes: [helpers]
         modules:
@@ -112,7 +114,7 @@ project:
       dir: src/daemon
       dependencies:
         [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
-         'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
+         'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path']
     daemon-lifecycle:
       description: Starting, finding, stopping and shutting down a workspace's daemon process, and its log
       dir: src/daemon-lifecycle

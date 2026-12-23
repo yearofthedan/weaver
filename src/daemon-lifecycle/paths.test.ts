@@ -3,8 +3,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
-import { isDaemonAlive, removeDaemonFiles } from "./daemon.js";
+import { isDaemonAlive } from "./is-daemon-alive.js";
 import { daemonFiles } from "./paths.js";
+import { removeDaemonFiles } from "./remove-daemon-files.js";
 
 const WORKSPACE_A = "/tmp/test-workspace-alpha";
 const WORKSPACE_B = "/tmp/test-workspace-beta";

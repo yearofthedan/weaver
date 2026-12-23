@@ -8,7 +8,7 @@ import {
   runCliCommand,
   spawnAndWaitForReady,
 } from "../../__testHelpers__/process-helpers.js";
-import { removeDaemonFiles } from "../../daemon/daemon.js";
+import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
 
 describe("CLI transport — workspace security", () => {
   const procs: ChildProcess[] = [];

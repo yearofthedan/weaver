@@ -1,9 +1,10 @@
 import * as path from "node:path";
 import type { Command, CommanderError } from "commander";
 import { z } from "zod";
-import { callDaemon, ensureDaemon } from "../../daemon/ensure-daemon.js";
 import { OPERATION_SPECS } from "../../daemon/operation-specs.js";
-import { daemonFiles } from "../../daemon/paths.js";
+import { callDaemon } from "../../daemon-lifecycle/call-daemon.js";
+import { ensureDaemon } from "../../daemon-lifecycle/ensure-daemon.js";
+import { daemonFiles } from "../../daemon-lifecycle/paths.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { classifyDaemonError } from "./classify-error.js";
 

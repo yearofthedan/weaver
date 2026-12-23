@@ -1,0 +1,37 @@
+import * as net from "node:net";
+
+export function callDaemon(
+  sockPath: string,
+  req: object,
+  timeoutMs = 30_000,
+): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection(sockPath);
+    let buf = "";
+
+    socket.setTimeout(timeoutMs);
+
+    socket.on("timeout", () => {
+      socket.destroy(new Error(`callDaemon timed out after ${timeoutMs}ms`));
+    });
+
+    socket.on("connect", () => {
+      socket.write(`${JSON.stringify(req)}\n`);
+    });
+
+    socket.on("data", (chunk: Buffer) => {
+      buf += chunk.toString();
+      const nl = buf.indexOf("\n");
+      if (nl !== -1) {
+        try {
+          resolve(JSON.parse(buf.slice(0, nl)));
+        } catch (e) {
+          reject(e);
+        }
+        socket.destroy();
+      }
+    });
+
+    socket.on("error", reject);
+  });
+}

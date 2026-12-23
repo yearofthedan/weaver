@@ -8,8 +8,9 @@ import {
   killDaemon,
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
-import { removeDaemonFiles } from "./daemon.js";
+import { isDaemonAlive } from "./is-daemon-alive.js";
 import { daemonFiles } from "./paths.js";
+import { removeDaemonFiles } from "./remove-daemon-files.js";
 
 function sendRawToSocket(dir: string, raw: string): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
@@ -90,7 +91,6 @@ describe("daemon command", () => {
 
     fs.unlinkSync(daemonFiles(dir).socket);
 
-    const { isDaemonAlive } = await import("./daemon.js");
     expect(isDaemonAlive(dir)).toBe(false);
   });
 

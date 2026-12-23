@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { killDaemon, spawnAndWaitForReady } from "../__testHelpers__/process-helpers.js";
-import { isDaemonAlive, removeDaemonFiles, runDaemon, runStop } from "./daemon.js";
+import { isDaemonAlive } from "./is-daemon-alive.js";
+import { removeDaemonFiles } from "./remove-daemon-files.js";
+import { runDaemon } from "./run-daemon.js";
+import { runStop } from "./run-stop.js";
 
 describe("runStop", () => {
   const dirs: string[] = [];
