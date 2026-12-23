@@ -80,8 +80,8 @@ src/
     *.test.ts              ← colocated unit tests
   daemon/
     operation-specs.ts           ← OPERATION_SPECS: each operation's CLI name, Zod schema and path params, read by the dispatcher and the CLI
-    request-queue.ts             ← createRequestQueue: promise-chain mutex serialising requests, catching a failed one so the next still runs
-    request-server.ts            ← createRequestServer: the socket server, splitting input into request lines
+    request-queue.ts             ← createRequestQueue: promise-chain mutex serialising requests, catching a failed one so the next still runs; isBusy while any is unfinished
+    request-server.ts            ← createRequestServer: the socket server, splitting input into request lines and reporting each connection
     socket-request.ts            ← handleSocketRequest: parses one request line, answers ping, dispatches the rest; owns only PARSE_ERROR; reports each request through onHandled
     watcher-callbacks.ts         ← buildWatcherCallbacks: watcher events to engine invalidation, skipping the daemon's own writes
     dispatcher.ts                ← dispatchRequest: total, returns DispatchResponse (discriminated on status); OPERATIONS table (each OPERATION_SPECS entry plus its invoke); sole producer of the error contract — maps EngineError to a response and attaches a capped, workspace-stripped stack on INTERNAL_ERROR; re-exports `shouldSuppressSelfWrite`
@@ -92,14 +92,16 @@ src/
     *.test.ts                    ← colocated unit tests
     *.integration.test.ts        ← colocated integration tests
   daemon-lifecycle/
-    run-daemon.ts                ← runDaemon: wires real process/net/fs into runLifecycle, the idle timer and the request server; --verbose per-request logging
+    run-daemon.ts                ← runDaemon: wires real process/net/fs into runLifecycle, the idle timer, the exit watch and the request server; --verbose per-request logging
     run-stop.ts                  ← runStop: the `stop` command
-    lifecycle.ts                 ← runLifecycle: ordered startup behind FileSystem port + DaemonHost (onSignal/exit) seam — signal handlers installed before the daemon is discoverable; shutdown safe at any stage
+    lifecycle.ts                 ← runLifecycle: ordered startup behind FileSystem port + DaemonHost (onSignal/exit) seam — signal handlers installed before the daemon is discoverable; shutdown safe at any stage, returned for the exit watch, and removes only its own files
     idle-eviction.ts             ← startIdleTimer: drops diagnostic parses after 5 minutes without a request
+    exit-watch.ts                ← startExitWatch: shuts the daemon down after 30 minutes without a connection, or when the workspace is gone
+    workspace-root-check.ts      ← createWorkspaceRootCheck: whether the root is missing or has a different inode from startup
     ensure-daemon.ts             ← ensureDaemon (build check + auto-spawn via spawnDaemon)
     call-daemon.ts               ← callDaemon: the socket client
     stop-daemon.ts               ← stopDaemon: SIGTERM the lockfile's pid and wait
-    is-daemon-alive.ts / read-lockfile.ts / remove-daemon-files.ts ← lockfile and socket checks and cleanup
+    is-daemon-alive.ts / read-lockfile.ts / read-lockfile-at.ts / remove-daemon-files.ts ← lockfile and socket checks and cleanup
     build-id.ts / is-same-build.ts / cli-entry.ts ← readBuildId (mtime of the built entry), isSameBuild, CLI_ENTRY; daemons are reused only when running the build on disk
     logger.ts                    ← DaemonLogger: structured JSON log file, 10 MB cap
     build-log-entry.ts           ← buildLogEntry: one request's log line
@@ -248,7 +250,7 @@ Cheap and unblocked first — none of these needs a spec session.
 
 - **A write that precedes a step still able to fail leaves a half-applied state, in three operations** `[needs design]` — `tsMoveFile` computes its own edits, writes them, and only then renames. A throw anywhere in that second half — a `WORKSPACE_VIOLATION` from its `applyRenameEdits`, a failing `scope.fs.rename` — leaves importers naming the destination while the file is still at the source, which is the half-applied state `docs/architecture.md` principle 6 (compute before mutate) exists to prevent. Raised by review 2026-08-29. Writing importers before the rename is the pre-existing shape — `tsMoveFile` has always done it, and `moveDirectory` has the same ordering. Design: whether the move flow separates compute from apply, and what happens to an edit naming the file being moved. Sequencing with the `filesModified` defect is worth checking — both come from the same edit landing at the old path. **The third operation is `replace-text`'s surgical mode.** It validates and splices every file before the first write, but the writes themselves can still fail midway. Measured 2026-12-16 with `src/a.ts` writable and `src/b.ts` read-only, one request editing both: `replaceText` threw `EACCES` on `b.ts` after `a.ts` already held its new text, and the dispatcher maps a raw `Error` to `INTERNAL_ERROR` (`toDispatchError`, `src/daemon/dispatcher.ts`), so the caller gets no list of the files already written. Design: snapshot the originals and restore them when a write throws, and what a failed restore reports.
 
-- **Nothing reaps a daemon for a workspace that is never addressed again** `[needs design]` — observed 2026-09-12: 37 daemons from scratchpad fixtures, 5–7 days old, holding sockets and lockfiles against directories long deleted. Reaping is demand-driven: `stopDaemon` fires on an explicit stop, on a signal, or from `ensureDaemon`'s build-id mismatch (`ensure-daemon.ts:53-59`) — all of which need a *next call for that same workspace*. `startIdleTimer`'s eviction (`daemon.ts:226`) drops diagnostic parses and deliberately keeps the process up, so it does not cover this. Same shape in `~/.cache/weaver`, where 8 workspace hashes' sockets and pidfiles from unclean deaths go back to 21 Jun. Developing weaver is the heaviest producer, since fixture workspaces are disposable by construction. Design: whether a daemon should exit when its workspace root no longer resolves, whether a process-level idle ceiling belongs alongside the parse-eviction timer, and whether startup should sweep `~/.cache/weaver` for hashes with no live PID.
+- **Nothing sweeps the socket and lockfile of a daemon that died uncleanly** `[needs design]` — a daemon that is killed or crashes leaves its `.sock` and `.pid` in `~/.cache/weaver`, and only `ensureDaemon` or `stop` for the same workspace removes them, so a workspace never addressed again keeps them for good. On 2026-09-12, 8 workspaces' files went back to 21 June. They are small, and no process is held. Design: whether a daemon's startup should remove files whose pid is dead, and how it tells a dead daemon's files from one that is still starting.
 
 - **`TS_EXTENSIONS` carries every TypeScript flavour and two of four JavaScript ones** `[needs design]` — `.mts`/`.cts` joined it on 2026-09-13; `.mjs`/`.cjs` remain outside every walk and both programs, while `JS_TS_PAIRS` and `stripExt` in the same file handle them, and a `JS_TS_PAIRS` row already maps `.mjs`→`.mts`. A `.mjs` dependency reaches the program through resolution and an external edit to it invalidates nothing. Adding them widens what every consumer seeds, so measure the effect on the ts-morph seed before doing it.
 

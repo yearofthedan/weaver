@@ -6,7 +6,7 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 describe("createRequestQueue", () => {
   it("runs enqueued work in the order it was enqueued", async () => {
     const order: number[] = [];
-    const enqueue = createRequestQueue((n: number) => {
+    const { enqueue } = createRequestQueue((n: number) => {
       order.push(n);
     }, vi.fn());
 
@@ -26,7 +26,7 @@ describe("createRequestQueue", () => {
       release = resolve;
     });
 
-    const enqueue = createRequestQueue(async (n: number) => {
+    const { enqueue } = createRequestQueue(async (n: number) => {
       started.push(n);
       if (n === 1) await gate;
       finished.push(n);
@@ -51,7 +51,7 @@ describe("createRequestQueue", () => {
     const report = vi.fn();
     const ran: number[] = [];
 
-    const enqueue = createRequestQueue((n: number) => {
+    const { enqueue } = createRequestQueue((n: number) => {
       ran.push(n);
       if (n === 1) return Promise.reject(failure);
       return Promise.resolve();
@@ -71,7 +71,7 @@ describe("createRequestQueue", () => {
     const report = vi.fn();
     const ran: number[] = [];
 
-    const enqueue = createRequestQueue((n: number) => {
+    const { enqueue } = createRequestQueue((n: number) => {
       ran.push(n);
       if (n === 1) throw failure;
     }, report);
@@ -83,5 +83,28 @@ describe("createRequestQueue", () => {
     expect(ran).toEqual([1, 2]);
     expect(report).toHaveBeenCalledOnce();
     expect(report).toHaveBeenCalledWith(failure);
+  });
+
+  it("is busy from enqueue until the last request has finished, a failed one included", async () => {
+    const releases: (() => void)[] = [];
+    const { enqueue, isBusy } = createRequestQueue(async (n: number) => {
+      await new Promise<void>((resolve) => releases.push(resolve));
+      if (n === 2) throw new Error("handler boom");
+    }, vi.fn());
+
+    expect(isBusy()).toBe(false);
+
+    enqueue(1);
+    enqueue(2);
+    expect(isBusy()).toBe(true);
+
+    await flush();
+    releases[0]();
+    await flush();
+    expect(isBusy()).toBe(true);
+
+    releases[1]();
+    await flush();
+    expect(isBusy()).toBe(false);
   });
 });

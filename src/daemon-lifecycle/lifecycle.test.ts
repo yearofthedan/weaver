@@ -317,18 +317,18 @@ describe("daemon lifecycle", () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
 
-      await expect(
-        runLifecycle(
-          makeOpts({
-            fs,
-            host,
-            startServer: () => makeFakeServer(),
-            startWatcher: () => makeFakeWatcher(),
-            signalReady: () => {},
-            logger: undefined,
-          }),
-        ),
-      ).resolves.toBeUndefined();
+      const shutdown = await runLifecycle(
+        makeOpts({
+          fs,
+          host,
+          startServer: () => makeFakeServer(),
+          startWatcher: () => makeFakeWatcher(),
+          signalReady: () => {},
+          logger: undefined,
+        }),
+      );
+
+      expect(shutdown).not.toThrow();
     });
   });
 
@@ -352,6 +352,76 @@ describe("daemon lifecycle", () => {
       host.capturedHandlers.get("SIGTERM")?.();
 
       expect(onShutdown).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("the returned shutdown", () => {
+    function startWithSocket(fs: InMemoryFileSystem) {
+      const host = makeFakeHost();
+      const server = makeFakeServer();
+      const watcher = makeFakeWatcher();
+      const logger = { cleanup: vi.fn() };
+      const onShutdown = vi.fn();
+      const started = runLifecycle(
+        makeOpts({
+          fs,
+          host,
+          startServer: () => server,
+          startWatcher: () => watcher,
+          signalReady: () => fs.writeFile(SOCK_PATH, ""),
+          logger,
+          onShutdown,
+        }),
+      );
+      return { host, server, watcher, logger, onShutdown, started };
+    }
+
+    it("stops the daemon the way a signal does", async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, watcher, logger, onShutdown, started } = startWithSocket(fs);
+
+      (await started)();
+
+      expect(watcher.stop).toHaveBeenCalledOnce();
+      expect(server.closed).toBe(true);
+      expect(logger.cleanup).toHaveBeenCalledOnce();
+      expect(onShutdown).toHaveBeenCalledOnce();
+      expect(fs.exists(SOCK_PATH)).toBe(false);
+      expect(fs.exists(LOCK_PATH)).toBe(false);
+      expect(host.exitCode).toBe(0);
+    });
+
+    it("exits without touching the files of a daemon that has taken the lockfile over", async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, watcher, logger, onShutdown, started } = startWithSocket(fs);
+      const shutdown = await started;
+      const otherLock = '{"pid":54321,"startedAt":1700000000000}';
+      fs.writeFile(LOCK_PATH, otherLock);
+
+      shutdown();
+
+      expect(fs.readFile(LOCK_PATH)).toBe(otherLock);
+      expect(fs.exists(SOCK_PATH)).toBe(true);
+      expect(server.closed).toBe(false);
+      expect(logger.cleanup).not.toHaveBeenCalled();
+      expect(watcher.stop).toHaveBeenCalledOnce();
+      expect(onShutdown).toHaveBeenCalledOnce();
+      expect(host.exitCode).toBe(0);
+    });
+
+    it.each([
+      ["is missing", (fs: InMemoryFileSystem) => fs.unlink(LOCK_PATH)],
+      ["is unreadable", (fs: InMemoryFileSystem) => fs.writeFile(LOCK_PATH, "not json")],
+    ])("leaves the socket when the lockfile %s", async (_label, damage) => {
+      const fs = new InMemoryFileSystem();
+      const { host, started } = startWithSocket(fs);
+      const shutdown = await started;
+      damage(fs);
+
+      shutdown();
+
+      expect(fs.exists(SOCK_PATH)).toBe(true);
+      expect(host.exitCode).toBe(0);
     });
   });
 });

@@ -89,4 +89,4 @@ What costs time is a burst *separated* by a query. `add` and `unlink` for a move
 
 ## Shutdown
 
-`watcher.stop()` is called in the daemon's `SIGTERM`/`SIGINT` handler. It clears all pending debounce timers and calls `chokidar.close()` to release OS file-watch handles.
+`watcher.stop()` is called when the daemon shuts down, on a signal or [on its own](daemon.md#lifecycle). It clears all pending debounce timers and calls `chokidar.close()` to release OS file-watch handles.
