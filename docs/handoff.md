@@ -66,6 +66,7 @@ src/
       classify-error.ts ← classifyDaemonError — maps socket error codes to DAEMON_STARTING / INTERNAL_ERROR
       classify-error.test.ts ← unit tests for classifyDaemonError
       security.integration.test.ts ← CLI workspace-security integration tests (boundary, traversal, injection)
+      cli-workspace-default.integration.test.ts ← asserts --workspace defaults to process.cwd() for daemon and stop
   ports/
     filesystem.ts         ← FileSystem interface + barrel re-exports
     node-filesystem.ts    ← NodeFileSystem wrapping node:fs (production)
@@ -143,7 +144,6 @@ src/
     globs.ts           ← compileGlob() — validate + brace-expand a glob into a path predicate; globToRegex() per-pattern translation
     ts-project.ts      ← findTsConfig, findTsConfigForFile, resetDiscoveryCaches (per-dispatch memo reset)
     *.test.ts          ← colocated unit tests
-  cli-workspace-default.integration.test.ts ← asserts --workspace defaults to process.cwd() for daemon and stop
   __testHelpers__/
     helpers.ts        ← shared test utilities (readFile, fileExists, PROJECT_ROOT); re-exports fixtureTest
     process-helpers.ts ← subprocess spawning utilities
