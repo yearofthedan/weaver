@@ -7,13 +7,12 @@ export function moveToFileEdits(
   project: Project,
   declaration: Node,
   destFile: string,
-  newline: string,
 ): ts.FileTextChanges[] {
   const source = declaration.getSourceFile();
   const editsQuoting = (quotePreference: "single" | "double") =>
     project.getLanguageService().compilerObject.getEditsForRefactor(
       source.getFilePath(),
-      ts.getDefaultFormatCodeSettings(newline),
+      ts.getDefaultFormatCodeSettings("\n"),
       { pos: declaration.getStart(), end: declaration.getEnd() },
       MOVE_TO_FILE,
       MOVE_TO_FILE,

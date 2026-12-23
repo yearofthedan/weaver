@@ -9,6 +9,7 @@ import type { ProjectHost } from "../project/project-host.js";
 import { moveToFile } from "./move-to-file.js";
 import { findNonExportedDeclaration } from "./non-exported-declaration.js";
 import { SymbolRef } from "./symbol-ref.js";
+import { useDestinationNames } from "./use-destination-names.js";
 
 export async function tsMoveSymbol(
   tsCompiler: ProjectHost,
@@ -20,6 +21,7 @@ export async function tsMoveSymbol(
 ): Promise<void> {
   const force = options?.force === true;
   const project = tsCompiler.getProjectForFile(absSource);
+  project.manipulationSettings.set({ usePrefixAndSuffixTextForRename: true });
   const srcSF = project.getSourceFile(absSource) ?? project.addSourceFileAtPath(absSource);
 
   const sourceRef = SymbolRef.fromExport(srcSF, symbolName);
@@ -37,16 +39,16 @@ export async function tsMoveSymbol(
   if (destRef?.isDirectExport()) destRef.remove();
 
   try {
+    useDestinationNames(sourceRef.statements, importsFrom(srcSF, absDest));
     includeJavaScriptImporters(project, absDest);
     const barrels = repointReExports(srcSF, symbolName, dstSF, scope);
-    const moved = moveToFile(project, sourceRef.statement, dstSF, scope);
+    const moved = moveToFile(project, sourceRef.statements[0], dstSF, scope);
     removeNamedImports(dstSF, absDest, () => true);
 
     const changed = new Set([...barrels, ...moved]);
-    const importsOfDest = [...changed]
-      .filter((sf) => sf !== dstSF)
-      .map((sf) => importsFrom(sf, absDest));
-    importsOfDest.forEach(mergeNamedImports);
+    for (const sf of changed) {
+      if (sf !== dstSF) mergeNamedImports(sf, importsFrom(sf, absDest));
+    }
 
     for (const sf of new Set([srcSF, dstSF, ...changed])) {
       if (changed.has(sf)) persistSourceFile(sf, scope);
