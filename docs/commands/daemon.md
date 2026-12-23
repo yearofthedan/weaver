@@ -1,13 +1,13 @@
 # daemon
 
-Start the long-lived engine host for a workspace. Loads the project graph into memory, watches for file changes, and accepts connections from `serve` instances over a Unix socket.
+Start the long-lived engine host for a workspace. Loads the project graph into memory, watches for file changes, and accepts connections from the operation commands over a Unix socket.
 
 ## When to use
 
 - Pre-warming the engine before an agent session for low first-call latency.
 - Running under a process supervisor (launchd, systemd, PM2).
 
-If you do nothing, [`serve`](./serve.md) auto-spawns a daemon on first use. The auto-spawned daemon runs detached and persists after the `serve` session ends.
+If you do nothing, the first operation command for a workspace auto-spawns a daemon. The auto-spawned daemon runs detached and persists after the command ends, until it is stopped or exits on its own.
 
 ## Synopsis
 

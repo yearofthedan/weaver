@@ -55,11 +55,11 @@ export function createLogger(workspace: string): DaemonLogger {
 
 function truncateFromHead(logPath: string, fd: number, currentSize: number): void {
   try {
-    const content = fs.readFileSync(logPath, "utf8");
+    const content = fs.readFileSync(logPath);
     const halfway = Math.floor(currentSize / 2);
-    const nextNewline = content.indexOf("\n", halfway);
+    const nextNewline = content.indexOf(0x0a, halfway);
     if (nextNewline === -1) return;
-    const trimmed = content.slice(nextNewline + 1);
+    const trimmed = content.subarray(nextNewline + 1);
     fs.ftruncateSync(fd, 0);
     fs.appendFileSync(fd, trimmed);
   } catch {}
