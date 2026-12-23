@@ -84,7 +84,7 @@ function makeFakeChild(opts: { ready?: boolean; exitCode?: number } = { ready: t
   return child;
 }
 
-let ensureDaemon: (workspace: string) => Promise<void>;
+let ensureDaemon: (workspace: string, opts?: { verbose?: boolean }) => Promise<void>;
 const activeServers: net.Server[] = [];
 let tmpDir: tmp.DirResult;
 
@@ -105,6 +105,7 @@ beforeEach(async () => {
 afterEach(async () => {
   for (const server of activeServers.splice(0)) await closeServer(server);
   tmpDir.removeCallback();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -225,6 +226,34 @@ describe("ensureDaemon", () => {
         stdio: ["ignore", "ignore", "pipe"],
         detached: true,
       });
+    });
+
+    it("passes --verbose to the daemon it spawns when asked", async () => {
+      mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
+
+      await ensureDaemon(WORKSPACE, { verbose: true });
+
+      expect(mockSpawn.mock.calls[0][1]).toEqual([
+        "/fake/cli.js",
+        "daemon",
+        "--workspace",
+        "/test/workspace",
+        "--verbose",
+      ]);
+    });
+
+    it("spawns without --verbose by default, whatever WEAVER_VERBOSE says", async () => {
+      vi.stubEnv("WEAVER_VERBOSE", "1");
+      mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
+
+      await ensureDaemon(WORKSPACE);
+
+      expect(mockSpawn.mock.calls[0][1]).toEqual([
+        "/fake/cli.js",
+        "daemon",
+        "--workspace",
+        "/test/workspace",
+      ]);
     });
 
     it("rejects when the daemon exits before signalling ready", async () => {

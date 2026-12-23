@@ -16,8 +16,9 @@ const defaultFs = new NodeFileSystem();
 
 export async function ensureDaemon(
   absWorkspace: string,
-  fs: FileSystem = defaultFs,
+  opts: { verbose?: boolean; fs?: FileSystem } = {},
 ): Promise<void> {
+  const { verbose = false, fs = defaultFs } = opts;
   const sockPath = daemonFiles(absWorkspace).socket;
 
   if (fs.exists(sockPath) && !isDaemonAlive(absWorkspace, fs)) {
@@ -41,15 +42,14 @@ export async function ensureDaemon(
     }
   }
 
-  const verbose = process.env.WEAVER_VERBOSE === "1";
-  await spawnDaemon(absWorkspace, { verbose });
+  await spawnDaemon(absWorkspace, verbose);
   buildVerified = true;
 }
 
-function spawnDaemon(absWorkspace: string, opts: { verbose?: boolean } = {}): Promise<void> {
+function spawnDaemon(absWorkspace: string, verbose: boolean): Promise<void> {
   return new Promise((resolve, reject) => {
     const args = [CLI_ENTRY, "daemon", "--workspace", absWorkspace];
-    if (opts.verbose) args.push("--verbose");
+    if (verbose) args.push("--verbose");
     const child = spawn(process.execPath, args, {
       stdio: ["ignore", "ignore", "pipe"],
       detached: true,

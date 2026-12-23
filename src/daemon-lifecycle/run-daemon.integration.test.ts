@@ -49,6 +49,7 @@ describe("daemon command", () => {
     for (const dir of dirs.splice(0)) {
       killDaemon(dir);
       removeDaemonFiles(dir);
+      fs.rmSync(daemonFiles(dir).logfile, { force: true });
     }
   });
 
@@ -98,6 +99,32 @@ describe("daemon command", () => {
     await exited;
 
     expect(mode & 0o777).toBe(0o700);
+  });
+
+  test("logs each request with --verbose", async ({ seedNamedFixture }) => {
+    const dir = await setup(seedNamedFixture);
+    const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir, "--verbose"]);
+    procs.push(proc);
+
+    await callDaemonSocket(dir, { method: "getTypeErrors", params: {} });
+
+    expect(JSON.parse(fs.readFileSync(daemonFiles(dir).logfile, "utf8"))).toMatchObject({
+      method: "getTypeErrors",
+      status: "success",
+    });
+  });
+
+  test("writes no log without --verbose, whatever WEAVER_VERBOSE says", async ({
+    seedNamedFixture,
+  }) => {
+    vi.stubEnv("WEAVER_VERBOSE", "1");
+    const dir = await setup(seedNamedFixture);
+    const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
+    procs.push(proc);
+
+    await callDaemonSocket(dir, { method: "getTypeErrors", params: {} });
+
+    expect(fs.existsSync(daemonFiles(dir).logfile)).toBe(false);
   });
 
   test("isDaemonAlive returns false when socket file is missing even if lockfile exists", async ({

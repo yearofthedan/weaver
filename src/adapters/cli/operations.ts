@@ -43,41 +43,44 @@ export function registerOperationSubcommands(
       .command(`${subcommand} [json]`)
       .description(`Invoke the ${method} operation`)
       .option("--workspace <path>", "Root directory of the project", process.cwd())
+      .option("--verbose", "If this call starts the daemon, have it log each request")
       .exitOverride(exitOverride);
 
     cmd.addHelpText("after", () => renderParamsHelp(schema));
 
-    cmd.action(async (jsonArg: string | undefined, opts: { workspace: string }) => {
-      const workspace = path.resolve(opts.workspace);
+    cmd.action(
+      async (jsonArg: string | undefined, opts: { workspace: string; verbose?: boolean }) => {
+        const workspace = path.resolve(opts.workspace);
 
-      const raw = await resolveInput(jsonArg, subcommand);
-      if (raw === null) return;
+        const raw = await resolveInput(jsonArg, subcommand);
+        if (raw === null) return;
 
-      let params: Record<string, unknown>;
-      try {
-        params = JSON.parse(raw) as Record<string, unknown>;
-      } catch {
-        writeJsonError("VALIDATION_ERROR", `Invalid JSON: ${raw}`);
-        process.exit(1);
-      }
-
-      resolveRelativePaths(params, pathParams, workspace);
-
-      try {
-        await ensureDaemon(workspace);
-        const response = await callDaemon(daemonFiles(workspace).socket, { method, params });
-        process.stdout.write(`${JSON.stringify(response)}\n`);
-
-        if ((response as Record<string, unknown>).status === "error") {
+        let params: Record<string, unknown>;
+        try {
+          params = JSON.parse(raw) as Record<string, unknown>;
+        } catch {
+          writeJsonError("VALIDATION_ERROR", `Invalid JSON: ${raw}`);
           process.exit(1);
         }
-      } catch (err: unknown) {
-        const errorCode = classifyDaemonError(err);
-        const message = err instanceof Error ? err.message : String(err);
-        writeJsonError(errorCode, message);
-        process.exit(1);
-      }
-    });
+
+        resolveRelativePaths(params, pathParams, workspace);
+
+        try {
+          await ensureDaemon(workspace, { verbose: opts.verbose });
+          const response = await callDaemon(daemonFiles(workspace).socket, { method, params });
+          process.stdout.write(`${JSON.stringify(response)}\n`);
+
+          if ((response as Record<string, unknown>).status === "error") {
+            process.exit(1);
+          }
+        } catch (err: unknown) {
+          const errorCode = classifyDaemonError(err);
+          const message = err instanceof Error ? err.message : String(err);
+          writeJsonError(errorCode, message);
+          process.exit(1);
+        }
+      },
+    );
   }
 }
 
