@@ -3,6 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test as baseTest } from "vitest";
+import { writeFiles } from "./write-files.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
@@ -75,11 +76,7 @@ export const fixtureTest = baseTest.extend<{
   },
   seedInlineFixture: async ({ dir }, use) => {
     await use(async (files) => {
-      for (const [rel, content] of Object.entries(files)) {
-        const abs = path.join(dir, rel);
-        fs.mkdirSync(path.dirname(abs), { recursive: true });
-        fs.writeFileSync(abs, content);
-      }
+      writeFiles(dir, files);
       return dir;
     });
   },

@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { type DispatchResponse, dispatchRequest } from "../../daemon/dispatcher.js";
 import { OPERATION_SPECS, type OperationSpec } from "../../daemon/operation-specs.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
+import { writeFiles } from "../fixtures/write-files.js";
 import { readScenarioMarkdown } from "./scenario-markdown.js";
 import {
   assertResponseMatches,
@@ -41,14 +42,6 @@ export function readTree(root: string): Tree {
   return tree;
 }
 
-function seed(root: string, files: Record<string, string>): void {
-  for (const [rel, content] of Object.entries(files)) {
-    const abs = path.join(root, rel);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, content);
-  }
-}
-
 function scrubRoot(root: string, value: DispatchResponse): unknown {
   const realRoot = fs.realpathSync(root);
   return JSON.parse(
@@ -66,7 +59,7 @@ export async function executeScenario(
   root: string,
   { approve = false }: { approve?: boolean } = {},
 ): Promise<Run> {
-  seed(root, scenario.given.files);
+  writeFiles(root, scenario.given.files);
 
   let last!: DispatchResponse;
   for (const step of scenario.when) {
