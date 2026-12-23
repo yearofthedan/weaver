@@ -37,6 +37,8 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "calculateTotal
 
 `filesModified` lists the source, destination, and every importer rewritten. See [response format](../reference/response-format.md).
 
+Imports and re-exports of the symbol keep the ending (`./a`, `./a.js`, `./a.ts`), quotes and alias of the ones they replace. An import that only the moved declaration used goes with it, and a non-exported declaration it uses is exported from the source so the destination can import it. The declaration keeps its text and the comments attached to it.
+
 ## Error codes
 
 `FILE_NOT_FOUND`, `SYMBOL_NOT_FOUND`, `SYMBOL_EXISTS`, `NOT_SUPPORTED`, `WORKSPACE_VIOLATION`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
@@ -51,13 +53,11 @@ Move and overwrite an existing same-named declaration:
 weaver move-symbol '{"sourceFile":"src/a.ts","symbolName":"foo","destFile":"src/b.ts","force":true}'
 ```
 
-Imports and re-exports of the symbol keep the ending (`./a`, `./a.js`, `./a.ts`), quotes and alias of the ones they replace. An import that only the moved declaration used goes with it, and a non-exported declaration it uses is exported from the source so the destination can import it. The declaration keeps its text and the comments attached to it.
-
 ## Limitations
 
 - The symbol must be a direct exported declaration (`export function`, `export const`, `export class`, …). Re-exports via `export { foo }` return `NOT_SUPPORTED`.
 - Class methods are not supported — top-level exports only.
-- `destFile` must be inside the workspace.
-- An importer that reaches the symbol through `export * from` the source is not repointed.
+- `destFile` must be a TypeScript or JavaScript file inside the workspace. Any other extension returns `NOT_SUPPORTED`.
+- A file that re-exports the source with `export * from` stops exporting the symbol, unless it also re-exports `destFile`. Imports through it break, and the response doesn't report the error. Run a project-wide `get-type-errors` after such a move.
 
 → Internals: [docs/internals/move-symbol.md](../internals/move-symbol.md)
