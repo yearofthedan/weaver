@@ -115,6 +115,7 @@ root:
          'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
     adapters:
       dir: src/adapters
+      public: true
       dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
