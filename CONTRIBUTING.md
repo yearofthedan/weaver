@@ -44,11 +44,15 @@ listed in `docs/communication-phrases.txt`.
 
 ## Project structure
 
-The source layout is documented — and kept up to date — in one place rather than duplicated here:
+`src/` is laid out as the modules in [`warp.yaml`](warp.yaml); `pnpm exec warp model` lists them with their descriptions. Outside `src/`:
 
-- [`docs/handoff.md`](docs/handoff.md) — current source tree and per-file responsibilities
-- [`docs/architecture.md`](architecture.md) — compiler/operation design and the daemon
-- [`docs/eval-design.md`](docs/eval-design.md) — the skill-eval harness
+- `eval/`: the skill-eval harness (`harness/`), its case table (`cases/`) and canned CLI output (`fixtures/`). The `test:eval` lane runs in `pnpm check`; the LLM lane runs only under `pnpm eval`. See [`docs/eval-design.md`](docs/eval-design.md) and [`eval/README.md`](eval/README.md).
+- `scripts/`: the scripts behind `pnpm` tasks and the git hooks, such as `eval-gate.ts`, which runs `pnpm eval` once per roster model for `pnpm eval:gate`.
+- `.claude/skills/`: the `weaver-*` skills shipped in the npm package, and the internal skills.
+- `.github/workflows/`: the workflows in [CI and automation](#ci-and-automation).
+- `tsconfig.test.json` and `tsconfig.eval.json`: type-check the tests and the eval harness in `pnpm check`.
+
+See [`docs/architecture.md`](docs/architecture.md) for how the modules fit together.
 
 ## CI and automation
 
