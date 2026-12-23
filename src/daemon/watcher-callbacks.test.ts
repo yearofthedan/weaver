@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildWatcherCallbacks } from "./daemon.js";
+import { buildWatcherCallbacks } from "./watcher-callbacks.js";
 
 describe("buildWatcherCallbacks", () => {
   function harness(shouldSuppress: (filePath: string) => boolean) {

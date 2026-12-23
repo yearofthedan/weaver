@@ -3,10 +3,10 @@ import * as path from "node:path";
 import { afterEach, describe, expect, vi } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
-import { buildWatcherCallbacks } from "./daemon.js";
 import { getSharedFileSystem, shouldSuppressSelfWrite } from "./self-write-state.js";
 import type { WatcherHandle } from "./watcher.js";
 import { startWatcher } from "./watcher.js";
+import { buildWatcherCallbacks } from "./watcher-callbacks.js";
 
 const DEBOUNCE_MARGIN_MS = 500;
 
