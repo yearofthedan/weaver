@@ -8,7 +8,7 @@ export class SymbolRef {
 
   readonly declarationText: string;
 
-  readonly statement: Node;
+  readonly statements: Node[];
 
   private readonly _removeFn: () => void;
   private readonly _isDirectExport: boolean;
@@ -18,14 +18,14 @@ export class SymbolRef {
     filePath: string,
     name: string,
     declarationText: string,
-    statement: Node,
+    statements: Node[],
     removeFn: () => void,
     isDirectExport: boolean,
   ) {
     this.filePath = filePath;
     this.name = name;
     this.declarationText = declarationText;
-    this.statement = statement;
+    this.statements = statements;
     this._removeFn = removeFn;
     this._isDirectExport = isDirectExport;
   }
@@ -40,9 +40,8 @@ export class SymbolRef {
     }
 
     const rawDecl = exportedDecls[0] as Node;
-    const stmt = Node.isVariableDeclaration(rawDecl)
-      ? (rawDecl.getParent().getParent() as Node & { remove(): void })
-      : (rawDecl as Node & { remove(): void });
+    const statements = exportedDecls.map(statementOf);
+    const [stmt] = statements;
 
     const declarationText = stmt.getText();
     const removeFn = () => stmt.remove();
@@ -53,7 +52,7 @@ export class SymbolRef {
       sourceFile.getFilePath() as string,
       symbolName,
       declarationText,
-      stmt,
+      statements,
       removeFn,
       isDirectExport,
     );
@@ -68,4 +67,10 @@ export class SymbolRef {
     this._removed = true;
     this._removeFn();
   }
+}
+
+function statementOf(decl: Node): Node & { remove(): void } {
+  return (Node.isVariableDeclaration(decl) ? decl.getParent().getParent() : decl) as Node & {
+    remove(): void;
+  };
 }

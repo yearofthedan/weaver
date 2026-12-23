@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { type ExportDeclaration, type SourceFile, SyntaxKind } from "ts-morph";
+import { type ExportDeclaration, NewLineKind, type SourceFile, SyntaxKind } from "ts-morph";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { computeRelativeImportPath, toRelBase } from "../../utils/relative-path.js";
 
@@ -37,7 +37,13 @@ function reExportedNames(decl: ExportDeclaration): string[] {
 function splitOff(reExport: ExportDeclaration, symbolName: string): ExportDeclaration {
   if (reExportedNames(reExport).every((name) => name === symbolName)) return reExport;
 
-  reExport.getSourceFile().insertStatements(reExport.getChildIndex() + 1, reExport.getText());
+  const barrel = reExport.getSourceFile();
+  barrel.getProject().manipulationSettings.set({
+    newLineKind: barrel.getFullText().includes("\r\n")
+      ? NewLineKind.CarriageReturnLineFeed
+      : NewLineKind.LineFeed,
+  });
+  barrel.insertStatements(reExport.getChildIndex() + 1, reExport.getText());
   const split = reExport.getNextSiblingIfKindOrThrow(SyntaxKind.ExportDeclaration);
   removeNames(reExport, (name) => name === symbolName);
   removeNames(split, (name) => name !== symbolName);

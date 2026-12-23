@@ -1,18 +1,22 @@
-import type { ImportDeclaration } from "ts-morph";
+import type { ImportDeclaration, SourceFile } from "ts-morph";
+import { removeImportLines } from "./remove-import-lines.js";
 
-export function mergeNamedImports(declarations: ImportDeclaration[]): void {
+export function mergeNamedImports(sourceFile: SourceFile, declarations: ImportDeclaration[]): void {
   const withNames = declarations.filter((decl) => decl.getNamedImports().length > 0);
-  mergeIntoLast(withNames.filter((decl) => decl.isTypeOnly()));
-  mergeIntoLast(withNames.filter((decl) => !decl.isTypeOnly()));
+  removeImportLines(sourceFile, [
+    ...mergeIntoFirst(withNames.filter((decl) => decl.isTypeOnly())),
+    ...mergeIntoFirst(withNames.filter((decl) => !decl.isTypeOnly())),
+  ]);
 }
 
-function mergeIntoLast(declarations: ImportDeclaration[]): void {
-  const [last, ...earlier] = [...declarations].reverse();
-  for (const duplicate of earlier.filter((decl) => !decl.getDefaultImport())) {
-    last.insertNamedImports(
-      0,
-      duplicate.getNamedImports().map((spec) => spec.getStructure()),
-    );
-    duplicate.remove();
-  }
+function mergeIntoFirst([first, ...later]: ImportDeclaration[]): ImportDeclaration[] {
+  return later.filter((duplicate) => {
+    const defaultImport = duplicate.getDefaultImport()?.getText();
+    if (defaultImport !== undefined) {
+      if (first.getDefaultImport()) return false;
+      first.setDefaultImport(defaultImport);
+    }
+    first.addNamedImports(duplicate.getNamedImports().map((spec) => spec.getStructure()));
+    return true;
+  });
 }

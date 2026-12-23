@@ -1,6 +1,6 @@
 # adds the moved symbol to an importer's existing import of the destination
 
-Each importer already imports `kept` from `src/b.ts`, one before its import of the source and one after, and `src/types.ts` imports a type from it with `import type`. Each ends with one import of the destination, in its own quotes.
+`src/before.ts` and `src/after.ts` already import `kept` from `src/b.ts`, one above its import of the source and one below. Each ends with one import of the destination, in its own quotes. `src/types.ts` imports only a type from `src/b.ts`, with `import type`, so its import of `moved` stays a separate line.
 
 ## Given
 

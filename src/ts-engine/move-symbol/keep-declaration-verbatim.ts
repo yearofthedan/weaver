@@ -6,7 +6,7 @@ export function keepDeclarationVerbatim(
   edits: ts.FileTextChanges[],
   statement: Node,
   destFile: string,
-): { edits: ts.FileTextChanges[]; declarationText: string } {
+): { edits: ts.FileTextChanges[]; declarationText: string; carriedImports: string[] } {
   const source = statement.getSourceFile();
   const statementStart = statement.getStart();
   const start = startWithAttachedComments(statement);
@@ -28,7 +28,14 @@ export function keepDeclarationVerbatim(
     }
     return edit;
   });
-  return { edits: adjusted, declarationText };
+  const carriedImports = adjusted
+    .filter((edit) => edit.fileName === destFile)
+    .flatMap((edit) => edit.textChanges)
+    .flatMap(({ newText }) =>
+      createThrowawaySourceFile("inserted.tsx", newText).getImportDeclarations(),
+    )
+    .map((decl) => decl.getText());
+  return { edits: adjusted, declarationText, carriedImports };
 }
 
 function insertsDeclaration({ span, newText }: ts.TextChange): boolean {

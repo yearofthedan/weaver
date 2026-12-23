@@ -131,4 +131,63 @@ describe("tsMoveSymbol", () => {
       'import { base } from "./a";\r\n\r\nexport const first = base;\r\n',
     );
   });
+
+  test.for([
+    ["CRLF", "LF", "\r\n", "\n"],
+    ["LF", "CRLF", "\n", "\r\n"],
+  ])(
+    "keeps each file's own line endings when moving from %s to %s",
+    async ([, , sourceEol, destEol], { seedInlineFixture }) => {
+      const dir = await seedInlineFixture({
+        "tsconfig.json": TSCONFIG,
+        "src/a.ts": [
+          "const base = 1;",
+          "/**",
+          " * Doc.",
+          " */",
+          "export const first = () => {",
+          "  return base;",
+          "};",
+          "export const second = first;",
+          "",
+        ].join(sourceEol),
+        "src/b.ts": ["export const kept = 1;", ""].join(destEol),
+        "src/index.ts": ['export { first, second } from "./a";', ""].join(sourceEol),
+      });
+
+      await tsMoveSymbol(
+        new ProjectHost(),
+        path.join(dir, "src/a.ts"),
+        "first",
+        path.join(dir, "src/b.ts"),
+        makeScope(dir),
+      );
+
+      expect(readFile(dir, "src/a.ts").split(sourceEol)).toEqual([
+        'import { first } from "./b";',
+        "",
+        "export const base = 1;",
+        "export const second = first;",
+        "",
+      ]);
+      expect(readFile(dir, "src/b.ts").split(destEol)).toEqual([
+        'import { base } from "./a";',
+        "",
+        "export const kept = 1;",
+        "",
+        "/**",
+        " * Doc.",
+        " */",
+        "export const first = () => {",
+        "  return base;",
+        "};",
+        "",
+      ]);
+      expect(readFile(dir, "src/index.ts").split(sourceEol)).toEqual([
+        'export { second } from "./a";',
+        'export { first } from "./b";',
+        "",
+      ]);
+    },
+  );
 });
