@@ -15,7 +15,7 @@ export class NodeFileSystem implements FileSystem {
     return nodeFs.existsSync(path);
   }
 
-  mkdir(path: string, options?: { recursive?: boolean }): void {
+  mkdir(path: string, options?: { recursive?: boolean; mode?: number }): void {
     nodeFs.mkdirSync(path, options);
   }
 

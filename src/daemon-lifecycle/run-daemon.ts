@@ -78,7 +78,7 @@ function prepareDaemonWorkspace(opts: { workspace: string; verbose?: boolean }):
   const verbose = resolveVerbose(opts);
 
   const { dir, socket: sockPath, lockfile: pidPath } = daemonFiles(absWorkspace);
-  defaultFs.mkdir(dir, { recursive: true });
+  defaultFs.mkdir(dir, { recursive: true, mode: 0o700 });
   const logger = verbose ? createLogger(absWorkspace) : null;
 
   removeDaemonFiles(absWorkspace);

@@ -24,7 +24,7 @@ export class InMemoryFileSystem implements FileSystem {
     return false;
   }
 
-  mkdir(path: string, _options?: { recursive?: boolean }): void {
+  mkdir(path: string, _options?: { recursive?: boolean; mode?: number }): void {
     const marker = path.endsWith("/") ? path : `${path}/`;
     this.store.set(marker, "");
   }
