@@ -122,7 +122,6 @@ root:
     modules:
       shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
-      rootTests: { files: 'src/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { local/single-value-export: on }

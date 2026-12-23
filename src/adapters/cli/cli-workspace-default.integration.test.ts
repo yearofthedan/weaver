@@ -1,11 +1,11 @@
 import { afterEach, describe, expect } from "vitest";
-import { FIXTURES, fixtureTest as test } from "./__testHelpers__/helpers.js";
+import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import {
   killDaemon,
   runCliCommand,
   spawnAndWaitForReady,
-} from "./__testHelpers__/process-helpers.js";
-import { removeDaemonFiles } from "./daemon/daemon.js";
+} from "../../__testHelpers__/process-helpers.js";
+import { removeDaemonFiles } from "../../daemon/daemon.js";
 
 describe("--workspace default (process.cwd())", () => {
   const dirs: string[] = [];
