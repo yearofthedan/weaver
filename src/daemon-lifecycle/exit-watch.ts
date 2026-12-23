@@ -3,8 +3,6 @@ export interface ExitWatchOpts {
   isBusy: () => boolean;
   isWorkspaceGone: () => boolean;
   exit: () => void;
-  idleTimeoutMs?: number;
-  checkIntervalMs?: number;
 }
 
 export interface ExitWatch {
@@ -12,20 +10,17 @@ export interface ExitWatch {
   stop: () => void;
 }
 
-const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const DEFAULT_CHECK_INTERVAL_MS = 60 * 1000;
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const CHECK_INTERVAL_MS = 60 * 1000;
 
 export function startExitWatch(opts: ExitWatchOpts): ExitWatch {
-  const idleTimeoutMs = opts.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
-  const checkIntervalMs = opts.checkIntervalMs ?? DEFAULT_CHECK_INTERVAL_MS;
-
   let lastConnection = opts.now();
 
-  const isIdle = () => !opts.isBusy() && opts.now() - lastConnection >= idleTimeoutMs;
+  const isIdle = () => !opts.isBusy() && opts.now() - lastConnection >= IDLE_TIMEOUT_MS;
 
   const handle = setInterval(() => {
     if (isIdle() || opts.isWorkspaceGone()) opts.exit();
-  }, checkIntervalMs);
+  }, CHECK_INTERVAL_MS);
 
   handle.unref();
 
