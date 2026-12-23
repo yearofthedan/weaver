@@ -104,7 +104,7 @@ Each operation has a page in [`docs/internals/`](internals/) describing its beha
 
 ## Workspace boundary enforcement
 
-- **Inputs:** the dispatcher validates all `pathParams` against `isWithinWorkspace` before calling the operation
+- **Inputs:** the dispatcher validates all `pathParams` through `WorkspaceScope.contains` before calling the operation
 - **Outputs (collateral writes):** each operation checks files before writing; out-of-workspace files are skipped and returned in `filesSkipped`. Agents should surface `filesSkipped` to the user.
 
 Input validation is at the dispatcher layer; output filtering is at the operation layer.
