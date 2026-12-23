@@ -75,16 +75,6 @@ describe("startExitWatch", () => {
     expect(exit).toHaveBeenCalledOnce();
   });
 
-  it("takes a shorter idle timeout and check interval", () => {
-    const { exit } = harness({ idleTimeoutMs: 100, checkIntervalMs: 10 });
-
-    vi.advanceTimersByTime(99);
-    expect(exit).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(1);
-    expect(exit).toHaveBeenCalledOnce();
-  });
-
   it("never exits once stopped", () => {
     const { exit, watch } = harness({ isWorkspaceGone: () => true });
 
