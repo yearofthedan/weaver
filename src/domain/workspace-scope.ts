@@ -2,7 +2,8 @@ import * as path from "node:path";
 import type { FileSystem } from "../ports/filesystem.js";
 import { isOccupied } from "../ports/occupied.js";
 import { EngineError } from "./errors.js";
-import { isSensitiveFile, isWithinWorkspace } from "./security.js";
+import { isWithinWorkspace } from "./security.js";
+import { isSensitiveFile } from "./sensitive-file.js";
 
 export class WorkspaceScope {
   readonly fs: FileSystem;

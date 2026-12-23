@@ -74,18 +74,18 @@ The response `message` field includes `symbolName` (taken from `target.getText()
 
 Mitigations outside scope of this project: agent-side sandboxing, response sanitisation at the agent host layer.
 
-### 8. Sensitive file blocklist (`searchText` / `replaceText`)
+### 8. Sensitive file blocklist (`searchText` / `replaceText` / `deleteFile`)
 
-`src/security.ts` — `isSensitiveFile(filePath)`
+`WorkspaceScope.isSensitive(filePath)` in `src/domain/workspace-scope.ts`
 
-`searchText` and `replaceText` read raw file content and must never expose secrets. Before reading any file, both operations call `isSensitiveFile` which blocks:
+`searchText` and `replaceText` read raw file content and must never expose secrets. Before touching any file, they and `deleteFile` call `isSensitive`, which checks the path's name and, for a symlink, the name of the file it points at. The names it blocks are in `src/domain/sensitive-file.ts`, and include:
 
 - **`.env` variants** — `.env`, `.env.local`, `.env.production`, etc. (basename starts with `.env` followed by end-of-string, `.`, or `_`)
 - **Private keys** — `id_rsa`, `id_ecdsa`, `id_ed25519`, `id_dsa`
 - **Certificate / keystore extensions** — `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.cert`, `.crt`
 - **Credential files** — `credentials`, `.credentials`, `known_hosts`, `authorized_keys`
 
-Sensitive files are silently skipped in `searchText` (not returned in matches) and cause `SENSITIVE_FILE` error in `replaceText` surgical mode (fail-fast before touching any file). Covered by `tests/security/sensitive-files.test.ts`.
+`searchText` and `replaceText` pattern mode skip a sensitive file silently. `deleteFile` and `replaceText` surgical mode throw `SENSITIVE_FILE` before changing any file.
 
 ### No rate limiting or request size limits
 

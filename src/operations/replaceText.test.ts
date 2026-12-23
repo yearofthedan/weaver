@@ -1,3 +1,5 @@
+import { execSync } from "node:child_process";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
@@ -10,8 +12,32 @@ function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
+function linkToEnv(dir: string): string {
+  fs.writeFileSync(path.join(dir, ".env"), "API_KEY=secret\n");
+  const link = path.join(dir, "notes.txt");
+  fs.symlinkSync(".env", link);
+  return link;
+}
+
 describe("replaceText operation", () => {
   describe("pattern mode", () => {
+    test("leaves a sensitive file alone when a symlink in the workspace points at it", async ({
+      dir,
+    }) => {
+      linkToEnv(dir);
+      fs.writeFileSync(path.join(dir, "plain.txt"), "API_KEY=documented\n");
+      const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+      execSync("git init && git add .", { cwd: dir, env, stdio: "pipe" });
+
+      const result = await replaceText(makeScope(dir), { pattern: "API_KEY", replacement: "X" });
+
+      expect(result).toEqual({
+        filesModified: [path.join(dir, "plain.txt")],
+        replacementCount: 1,
+      });
+      expect(readFile(dir, ".env")).toBe("API_KEY=secret\n");
+    });
+
     test("records unreadable files as skipped", async ({ seedInlineFixture }) => {
       const dir = await seedInlineFixture({
         "src/ok.ts": "export const foo = 'bar';\n",
@@ -42,6 +68,18 @@ describe("replaceText operation", () => {
   });
 
   describe("surgical mode", () => {
+    test("refuses an edit through a symlink to a sensitive file", async ({ dir }) => {
+      const link = linkToEnv(dir);
+
+      await expect(
+        replaceText(makeScope(dir), {
+          edits: [{ file: link, line: 1, col: 1, oldText: "API_KEY", newText: "X" }],
+        }),
+      ).rejects.toMatchObject({ code: "SENSITIVE_FILE" });
+
+      expect(readFile(dir, ".env")).toBe("API_KEY=secret\n");
+    });
+
     test("rejects an outside path before reading it, even when oldText would not match", async ({
       dir,
     }) => {
