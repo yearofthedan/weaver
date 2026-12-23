@@ -1,24 +1,24 @@
-import * as net from "node:net";
-import { z } from "zod";
+import type * as net from "node:net";
 import type { FileSystem } from "../ports/filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { readBuildId } from "./build-id.js";
-import type { DispatchResponse } from "./dispatcher.js";
-import { dispatchRequest } from "./dispatcher.js";
+import { buildLogEntry } from "./build-log-entry.js";
 import { evictAllDiagnosticParses, invalidateAll, invalidateFile } from "./engine-provider.js";
 import { startIdleTimer } from "./idle-eviction.js";
 import type { DaemonHost } from "./lifecycle.js";
 import { runLifecycle } from "./lifecycle.js";
-import type { DaemonLogger, LogEntry } from "./logger.js";
+import type { DaemonLogger } from "./logger.js";
 import { createLogger } from "./logger.js";
 import { daemonFiles } from "./paths.js";
 import { createRequestQueue } from "./request-queue.js";
+import { createRequestServer } from "./request-server.js";
 import { shouldSuppressSelfWrite } from "./self-write-state.js";
-import { serialiseResponse } from "./serialise-response.js";
+import { handleSocketRequest } from "./socket-request.js";
 import { validateWorkspace } from "./validate-workspace.js";
 import type { WatcherCallbacks } from "./watcher.js";
 import { startWatcher } from "./watcher.js";
+import { buildWatcherCallbacks } from "./watcher-callbacks.js";
 
 const RUNNING_BUILD_ID = readBuildId();
 
@@ -127,27 +127,6 @@ export async function runStop(opts: { workspace: string }): Promise<void> {
   process.stdout.write(`${JSON.stringify({ status: "success", stopped: true })}\n`);
 }
 
-export function buildWatcherCallbacks(deps: {
-  shouldSuppress: (filePath: string) => boolean;
-  invalidateFile: (filePath: string) => void;
-  invalidateAll: () => void;
-}): WatcherCallbacks {
-  return {
-    onFileChanged: (filePath) => {
-      if (deps.shouldSuppress(filePath)) return;
-      deps.invalidateFile(filePath);
-    },
-    onFileAdded: (filePath) => {
-      if (deps.shouldSuppress(filePath)) return;
-      deps.invalidateAll();
-    },
-    onFileRemoved: (filePath) => {
-      if (deps.shouldSuppress(filePath)) return;
-      deps.invalidateAll();
-    },
-  };
-}
-
 function resolveVerbose(opts: { verbose?: boolean }): boolean {
   if (opts.verbose !== undefined) return opts.verbose;
   return process.env.WEAVER_VERBOSE === "1";
@@ -163,24 +142,6 @@ function logSocketError(logger: DaemonLogger | null, err: Error): void {
     status: "error",
     error: code,
     message: err.message,
-  });
-}
-
-function createRequestServer(
-  enqueue: (socket: net.Socket, line: string) => void,
-  logError: (err: Error) => void,
-): net.Server {
-  return net.createServer((socket) => {
-    let buf = "";
-    socket.on("data", (chunk: Buffer) => {
-      buf += chunk.toString();
-      const lines = buf.split("\n");
-      buf = lines.pop() ?? "";
-      for (const line of lines) {
-        if (line.trim()) enqueue(socket, line.trim());
-      }
-    });
-    socket.on("error", (err) => logError(err));
   });
 }
 
@@ -232,7 +193,14 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
   });
   const enqueue = createRequestQueue(
     (socket: net.Socket, line: string) =>
-      handleSocketRequest(socket, line, absWorkspace, logger, idleTimer.reset),
+      handleSocketRequest(socket, line, {
+        workspace: absWorkspace,
+        buildId: RUNNING_BUILD_ID,
+        onActivity: idleTimer.reset,
+        onHandled: (method, durationMs, response) => {
+          if (method !== "ping") logger?.log(buildLogEntry(method, durationMs, response));
+        },
+      }),
     (err) => logSocketError(logger, err),
   );
 
@@ -252,95 +220,4 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     },
     logger: logger ?? undefined,
   });
-}
-
-const RequestEnvelopeSchema = z.object({
-  method: z.string().min(1, "method is required"),
-  params: z.record(z.string(), z.unknown()).default({}),
-});
-
-const WRITE_METHODS = new Set([
-  "rename",
-  "moveFile",
-  "moveDirectory",
-  "moveSymbol",
-  "extractFunction",
-  "deleteFile",
-  "replaceText",
-]);
-
-function parseLine(line: string): { ok: true; value: unknown } | { ok: false; message: string } {
-  try {
-    return { ok: true, value: JSON.parse(line) };
-  } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : String(err) };
-  }
-}
-
-async function handleSocketRequest(
-  socket: net.Socket,
-  line: string,
-  workspace: string,
-  logger: DaemonLogger | null,
-  onActivity: () => void,
-): Promise<void> {
-  const start = Date.now();
-  let method = "unknown";
-  let response: DispatchResponse | { status: "success"; buildId: number };
-
-  const parsed = parseLine(line);
-  if (!parsed.ok) {
-    response = { status: "error", error: "PARSE_ERROR", message: parsed.message };
-  } else {
-    const envelope = RequestEnvelopeSchema.safeParse(parsed.value);
-    if (!envelope.success) {
-      const message = envelope.error.issues.map((i) => i.message).join("; ");
-      response = { status: "error", error: "PARSE_ERROR", message };
-    } else {
-      method = envelope.data.method;
-      response =
-        method === "ping"
-          ? { status: "success", buildId: RUNNING_BUILD_ID }
-          : await dispatchRequest(envelope.data, workspace, onActivity);
-    }
-  }
-
-  socket.write(serialiseResponse(response));
-
-  if (logger && method !== "ping") {
-    logger.log(buildLogEntry(method, Date.now() - start, response));
-  }
-}
-
-function buildLogEntry(
-  method: string,
-  durationMs: number,
-  response: DispatchResponse | { status: "success"; buildId: number },
-): LogEntry {
-  const res = response as Record<string, unknown>;
-  const status =
-    typeof res.status === "string" ? (res.status as "success" | "warn" | "error") : "error";
-  const entry: LogEntry = {
-    ts: new Date().toISOString(),
-    method,
-    durationMs,
-    status,
-  };
-
-  if (status === "error") {
-    if (typeof res.error === "string") entry.error = res.error;
-    if (typeof res.message === "string") entry.message = res.message;
-    if (typeof res.stack === "string") entry.stack = res.stack;
-  }
-
-  if (status !== "error" && WRITE_METHODS.has(method)) {
-    const modified = res.filesModified;
-    if (Array.isArray(modified)) {
-      entry.filesModified = modified.length;
-    } else if (typeof modified === "number") {
-      entry.filesModified = modified;
-    }
-  }
-
-  return entry;
 }
