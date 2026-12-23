@@ -5,7 +5,7 @@ rulesets:
   toolkit:
     extends: [warp:toolkit]
     rules: { local/single-value-export: off }
-root:
+project:
   modules:
     domain:
       dir: src/domain
