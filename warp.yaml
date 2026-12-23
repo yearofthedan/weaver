@@ -114,7 +114,7 @@ project:
       dir: src/daemon
       dependencies:
         [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
-         'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path']
+         'node:crypto', 'node:net', 'node:path']
     daemon-lifecycle:
       description: Starting, finding, stopping and shutting down a workspace's daemon process, and its log
       dir: src/daemon-lifecycle
