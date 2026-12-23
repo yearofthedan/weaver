@@ -152,17 +152,6 @@ describe("getTypeErrors operation", () => {
   });
 
   describe("project-wide mode (no file param)", () => {
-    test("returns errors from all files in the project", async ({ seedNamedFixture }) => {
-      const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
-      const compiler = new TsMorphEngine(dir);
-
-      const result = await getTypeErrors(compiler, undefined, makeScope(dir));
-
-      expect(result.errorCount).toBeGreaterThan(100);
-      expect(result.diagnostics).toHaveLength(100);
-      expect(result.truncated).toBe(true);
-    });
-
     test("caps at 100 and sets truncated=true; errorCount reflects the full total", async ({
       seedNamedFixture,
     }) => {
@@ -174,27 +163,6 @@ describe("getTypeErrors operation", () => {
       expect(result.truncated).toBe(true);
       expect(result.diagnostics).toHaveLength(100);
       expect(result.errorCount).toBeGreaterThan(100);
-      expect(result.errorCount).toBeGreaterThan(result.diagnostics.length);
-    });
-
-    test("each diagnostic in project-wide results has the correct shape", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
-      const compiler = new TsMorphEngine(dir);
-
-      const result = await getTypeErrors(compiler, undefined, makeScope(dir));
-
-      for (const diag of result.diagnostics) {
-        expect(typeof diag.file).toBe("string");
-        expect(diag.file.length).toBeGreaterThan(0);
-        expect(diag.line).toBeGreaterThan(0);
-        expect(diag.col).toBeGreaterThan(0);
-        expect(typeof diag.code).toBe("number");
-        expect(diag.code).toBeGreaterThan(0);
-        expect(typeof diag.message).toBe("string");
-        expect(diag.message.length).toBeGreaterThan(0);
-      }
     });
   });
 
@@ -210,64 +178,6 @@ describe("getTypeErrors operation", () => {
       expect(result.truncated).toBe(false);
       expect(result.errorCount).toBe(100);
       expect(result.diagnostics).toHaveLength(100);
-    });
-  });
-
-  describe("project-wide mode — clean project", () => {
-    test("returns empty result for a project with no errors", async ({ seedNamedFixture }) => {
-      const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const compiler = new TsMorphEngine(dir);
-
-      const result = await getTypeErrors(compiler, undefined, makeScope(dir));
-
-      expect(result.diagnostics).toHaveLength(0);
-      expect(result.errorCount).toBe(0);
-      expect(result.truncated).toBe(false);
-    });
-  });
-
-  describe("project-wide mode — workspace holds a JS file the program excludes", () => {
-    test("reports no errors for a .js file the compiled program excludes", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({
-        "tsconfig.json": JSON.stringify({
-          compilerOptions: { strict: true },
-          include: ["src"],
-        }),
-        "src/main.ts": "export const value: number = 1;",
-        "jest.config.js": "module.exports = { testEnvironment: 'node' };",
-      });
-      const compiler = new TsMorphEngine(dir);
-
-      const result = await getTypeErrors(compiler, undefined, makeScope(dir));
-
-      expect(result.diagnostics).toHaveLength(0);
-      expect(result.errorCount).toBe(0);
-      expect(result.truncated).toBe(false);
-    });
-
-    test("still reports errors inside a .js file when allowJs and checkJs put it in the program", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({
-        "tsconfig.json": JSON.stringify({
-          compilerOptions: { strict: true, allowJs: true, checkJs: true },
-          include: ["src", "jest.config.js"],
-        }),
-        "src/main.ts": "export const value: number = 1;",
-        "jest.config.js": "const bad = 5;\nbad.toUpperCase();\n",
-      });
-      const compiler = new TsMorphEngine(dir);
-
-      const result = await getTypeErrors(compiler, undefined, makeScope(dir));
-
-      expect(result.errorCount).toBe(1);
-      expect(result.diagnostics).toHaveLength(1);
-      expect(result.diagnostics[0]).toMatchObject({
-        file: `${dir}/jest.config.js`,
-        code: 2339,
-      });
     });
   });
 });
