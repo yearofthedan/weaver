@@ -8,9 +8,12 @@ import {
   killDaemon,
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
+import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { isDaemonAlive } from "./is-daemon-alive.js";
 import { daemonFiles } from "./paths.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
+
+const nodeFs = new NodeFileSystem();
 
 function sendRawToSocket(dir: string, raw: string): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
@@ -48,7 +51,7 @@ describe("daemon command", () => {
     }
     for (const dir of dirs.splice(0)) {
       killDaemon(dir);
-      removeDaemonFiles(dir);
+      removeDaemonFiles(dir, nodeFs);
       fs.rmSync(daemonFiles(dir).logfile, { force: true });
     }
   });
@@ -136,7 +139,7 @@ describe("daemon command", () => {
 
     fs.unlinkSync(daemonFiles(dir).socket);
 
-    expect(isDaemonAlive(dir)).toBe(false);
+    expect(isDaemonAlive(dir, nodeFs)).toBe(false);
   });
 
   test("picks up a new source file added out-of-band via the watcher", async ({

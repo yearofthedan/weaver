@@ -6,6 +6,9 @@ import {
   spawnAndWaitForReady,
 } from "../../__testHelpers__/process-helpers.js";
 import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
+import { NodeFileSystem } from "../../ports/node-filesystem.js";
+
+const nodeFs = new NodeFileSystem();
 
 describe("--workspace default (process.cwd())", () => {
   const dirs: string[] = [];
@@ -17,7 +20,7 @@ describe("--workspace default (process.cwd())", () => {
     }
     for (const dir of dirs.splice(0)) {
       killDaemon(dir);
-      removeDaemonFiles(dir);
+      removeDaemonFiles(dir, nodeFs);
     }
   });
 

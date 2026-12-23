@@ -32,6 +32,8 @@ function readPackageVersion(root: string): string {
   return pkg.version;
 }
 
+const fs = new NodeFileSystem();
+
 const program = new Command();
 
 program
@@ -48,7 +50,7 @@ program
   .option("--verbose", "Write structured JSON log lines to the cache directory")
   .exitOverride(commanderExitOverride)
   .action(async (opts) => {
-    await runDaemon(opts);
+    await runDaemon({ ...opts, fs });
   });
 
 program
@@ -57,7 +59,7 @@ program
   .option("--workspace <path>", "Root directory of the project to stop", process.cwd())
   .exitOverride(commanderExitOverride)
   .action(async (opts) => {
-    await runStop(opts);
+    await runStop({ ...opts, fs });
   });
 
 const skills = program.command("skills").description("Manage weaver skill files");
@@ -74,13 +76,13 @@ skills
   .exitOverride(commanderExitOverride)
   .action((opts: { dir: string; force?: boolean }) => {
     runInstallSkills(opts, {
-      fs: new NodeFileSystem(),
+      fs,
       pkgRoot,
       write: (line) => process.stdout.write(line),
     });
   });
 
-registerOperationSubcommands(program, commanderExitOverride);
+registerOperationSubcommands(program, commanderExitOverride, fs);
 
 program.parseAsync(process.argv).catch((err: unknown) => {
   const message = err instanceof Error ? err.message : String(err);

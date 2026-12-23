@@ -5,6 +5,7 @@ import { OPERATION_SPECS } from "../../daemon/operation-specs.js";
 import { callDaemon } from "../../daemon-lifecycle/call-daemon.js";
 import { ensureDaemon } from "../../daemon-lifecycle/ensure-daemon.js";
 import { daemonFiles } from "../../daemon-lifecycle/paths.js";
+import type { FileSystem } from "../../ports/filesystem.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { classifyDaemonError } from "./classify-error.js";
 
@@ -34,6 +35,7 @@ function renderParamsHelp(schema: z.ZodType): string {
 export function registerOperationSubcommands(
   program: Command,
   exitOverride: (err: CommanderError) => never,
+  fs: FileSystem,
 ): void {
   for (const [method, { cliName: subcommand, schema, pathParams: declared }] of Object.entries(
     OPERATION_SPECS,
@@ -66,7 +68,7 @@ export function registerOperationSubcommands(
         resolveRelativePaths(params, pathParams, workspace);
 
         try {
-          await ensureDaemon(workspace, { verbose: opts.verbose });
+          await ensureDaemon(workspace, { fs, verbose: opts.verbose });
           const response = await callDaemon(daemonFiles(workspace).socket, { method, params });
           process.stdout.write(`${JSON.stringify(response)}\n`);
 

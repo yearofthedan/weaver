@@ -151,7 +151,7 @@ weaver daemon --workspace /path --verbose
 weaver get-type-errors --workspace /path --verbose '{}'
 ```
 
-Every operation takes the flag. It passes through `ensureDaemon(workspace, { verbose })` to the `weaver daemon` command that `spawnDaemon` runs, so it only affects a daemon that this call spawns. A daemon that is already running keeps the setting it started with: run `weaver stop` first to change it. A respawn after a rebuild takes the setting from the call that triggers it.
+Every operation takes the flag. It passes through `ensureDaemon(workspace, { fs, verbose })` to the `weaver daemon` command that `spawnDaemon` runs, so it only affects a daemon that this call spawns. A daemon that is already running keeps the setting it started with: run `weaver stop` first to change it. A respawn after a rebuild takes the setting from the call that triggers it.
 
 When enabled, the daemon writes structured JSON log lines to `~/.cache/weaver/<workspace-hash>.log`. Each request produces one line with: timestamp, method, duration, success/failure, error details, and stack traces (with workspace paths stripped to relative).
 

@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { killDaemon, spawnAndWaitForReady } from "../__testHelpers__/process-helpers.js";
+import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { isDaemonAlive } from "./is-daemon-alive.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
 import { runDaemon } from "./run-daemon.js";
 import { runStop } from "./run-stop.js";
+
+const nodeFs = new NodeFileSystem();
 
 describe("runStop", () => {
   const dirs: string[] = [];
@@ -22,7 +26,7 @@ describe("runStop", () => {
     }
     for (const dir of dirs.splice(0)) {
       killDaemon(dir);
-      removeDaemonFiles(dir);
+      removeDaemonFiles(dir, nodeFs);
     }
   });
 
@@ -31,20 +35,20 @@ describe("runStop", () => {
       throw new Error("EXIT");
     }) as () => never);
 
-    await expect(runStop({ workspace: "/nonexistent/path/xyz_test_abc" })).rejects.toThrow("EXIT");
+    await expect(
+      runStop({ workspace: "/nonexistent/path/xyz_test_abc", fs: nodeFs }),
+    ).rejects.toThrow("EXIT");
 
     const output = writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join("");
     expect(output).toContain('"VALIDATION_ERROR"');
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 
-  test("writes stopped:false and returns when no daemon is running", async ({
-    seedNamedFixture,
-  }) => {
-    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-    dirs.push(dir);
+  it("writes stopped:false and returns when no daemon is running", async () => {
+    const memFs = new InMemoryFileSystem();
+    memFs.mkdir("/in-memory/workspace");
 
-    await runStop({ workspace: dir });
+    await runStop({ workspace: "/in-memory/workspace", fs: memFs });
 
     const output = writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join("");
     expect(output).toContain('"stopped":false');
@@ -58,12 +62,12 @@ describe("runStop", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    expect(isDaemonAlive(dir)).toBe(true);
-    await runStop({ workspace: dir });
+    expect(isDaemonAlive(dir, nodeFs)).toBe(true);
+    await runStop({ workspace: dir, fs: nodeFs });
 
     const output = writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join("");
     expect(output).toContain('"stopped":true');
-    expect(isDaemonAlive(dir)).toBe(false);
+    expect(isDaemonAlive(dir, nodeFs)).toBe(false);
   }, 15_000);
 });
 
@@ -83,9 +87,9 @@ describe("runDaemon validation", () => {
       throw new Error("EXIT");
     }) as () => never);
 
-    await expect(runDaemon({ workspace: "/nonexistent/path/xyz_test_abc" })).rejects.toThrow(
-      "EXIT",
-    );
+    await expect(
+      runDaemon({ workspace: "/nonexistent/path/xyz_test_abc", fs: nodeFs }),
+    ).rejects.toThrow("EXIT");
 
     const output = writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join("");
     expect(output).toContain('"VALIDATION_ERROR"');
