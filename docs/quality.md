@@ -54,7 +54,7 @@ Two areas read low for structural reasons rather than missing tests. Their integ
 - **`adapters/cli`** — the CLI is exercised end-to-end through a spawned process.
 - **`daemon`** — `handleSocketRequest` and the watcher only run inside the spawned daemon.
 
-The terminal table truncates long paths from the left, so two files whose names end alike collapse to the same display row — `ports/in-memory-filesystem.ts` and `daemon/recording-filesystem.ts` both print as `...filesystem.ts`, and only one row appears. A new file can therefore look untested when it is fully covered. Read `coverage/lcov.info` for the specific path before concluding a file was missed; a file absent from the table is a display artefact until lcov agrees.
+The terminal table truncates long paths from the left, so two files whose names end alike collapse to the same display row — `ports/node-filesystem.ts` and `daemon/recording-filesystem.ts` both print as `...filesystem.ts`, and only one row appears. A new file can therefore look untested when it is fully covered. Read `coverage/lcov.info` for the specific path before concluding a file was missed; a file absent from the table is a display artefact until lcov agrees.
 
 Above roughly 80%, mutation score is the better signal: line coverage says a line ran, not that any assertion would notice if it were wrong. See [mutation testing](tech/mutation-testing.md).
 
@@ -75,7 +75,7 @@ For Stryker config details, known surviving mutants, and hard-won lessons, see *
 Patterns established across the test suite — use these for consistency.
 
 **Test helpers are split by concern.**
-`src/__testHelpers__/helpers.ts` — fixture I/O (`fixtureTest`, `FIXTURES`, `readFile`, `fileExists`, `PROJECT_ROOT`; see [fixtureTest with body-level seed helpers](code-standards.md#use-fixturetest-with-body-level-seed-helpers)). `src/__testHelpers__/process-helpers.ts` — CLI spawn and daemon helpers (`spawnAndWaitForReady`, `waitForDaemon`, `killDaemon`, `callDaemonSocket`, `runCliCommand`). Import from the appropriate module.
+`src/__testHelpers__/helpers.ts` — fixture I/O (`fixtureTest`, `FIXTURES`, `readFile`, `fileExists`, `PROJECT_ROOT`; see [fixtureTest with body-level seed helpers](code-standards.md#use-fixturetest-with-body-level-seed-helpers)). `src/__testHelpers__/process-helpers.ts` — CLI spawn and daemon helpers (`spawnAndWaitForReady`, `killDaemon`, `callDaemonSocket`, `runCliCommand`). Import from the appropriate module.
 
 **`spawnAndWaitForReady` and `runCliCommand` accept a `cwd` option.**
 Pass `{ cwd: dir }` to spawn the CLI process with a different working directory. Required when testing the `--workspace` default (which falls back to `process.cwd()`).

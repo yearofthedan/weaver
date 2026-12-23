@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { RecordingFileSystem } from "./recording-filesystem.js";
 import { createSelfWriteLedger } from "./self-write-ledger.js";
 

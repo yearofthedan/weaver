@@ -17,7 +17,3 @@ export const JS_TS_PAIRS: ReadonlyArray<[string, string]> = [
 ];
 
 export const JS_EXTENSIONS: ReadonlySet<string> = new Set(JS_TS_PAIRS.map(([js]) => js));
-
-export function stripExt(filePath: string): string {
-  return filePath.replace(/\.(ts|tsx|js|jsx|mts|cts)$/, "");
-}

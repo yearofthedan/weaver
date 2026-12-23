@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EngineError } from "../domain/errors.js";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { assertFileExists, assertSupportedSourceFile, assertTsConfigFile } from "./assert-file.js";
 import { TS_EXTENSIONS } from "./extensions.js";
 

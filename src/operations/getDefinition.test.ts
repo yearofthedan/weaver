@@ -1,6 +1,6 @@
 import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
 import { getDefinition } from "./getDefinition.js";
 

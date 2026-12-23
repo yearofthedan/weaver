@@ -1,7 +1,7 @@
 import { Project } from "ts-morph";
 import type ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { InMemoryFileSystem } from "../../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../../ports/__testHelpers__/in-memory-filesystem.js";
 import { describeCheckedScope, typeCheckedFiles } from "./type-check-scope.js";
 
 function programFromFiles(files: Record<string, string>): ts.Program {

@@ -1,5 +1,5 @@
 import * as nodePath from "node:path";
-import type { DirEntry, FileSystem } from "./filesystem.js";
+import type { DirEntry, FileSystem } from "../filesystem.js";
 
 export class InMemoryFileSystem implements FileSystem {
   private readonly store = new Map<string, string>();

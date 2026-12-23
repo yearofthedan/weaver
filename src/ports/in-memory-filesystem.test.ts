@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conformanceSuite } from "./__testHelpers__/filesystem-conformance.js";
-import { InMemoryFileSystem } from "./in-memory-filesystem.js";
+import { InMemoryFileSystem } from "./__testHelpers__/in-memory-filesystem.js";
 
 conformanceSuite("InMemoryFileSystem", () => ({
   vfs: new InMemoryFileSystem(),
