@@ -116,7 +116,7 @@ Input validation is at the dispatcher layer; output filtering is at the operatio
 `FileSystem` (`src/ports/filesystem.ts`) is a synchronous I/O interface with two implementations: `NodeFileSystem` (wraps `node:fs`) for production and `InMemoryFileSystem` (Map-backed) for unit tests. Both pass the same conformance test suite.
 
 `WorkspaceScope` (`src/domain/workspace-scope.ts`) combines a workspace root with a `FileSystem` instance. It provides:
-- `contains(path)` — delegates to `isWithinWorkspace` (preserves symlink-resolution security)
+- `contains(path)` — resolves the path, or its nearest existing ancestor when it does not exist, and the root through the `FileSystem` port, then applies `isWithinWorkspace`
 - `writeFile(path, content)` — writes via `FileSystem`, records as modified, throws `WORKSPACE_VIOLATION` if outside workspace
 - `recordModified(path)` / `recordSkipped(path)` — modification tracking
 - `recordRename(from, to)` — retracts `from` and records `to`
