@@ -3,6 +3,9 @@ import { daemonFiles } from "./paths.js";
 
 const MAX_LOG_SIZE = 10 * 1024 * 1024;
 
+const { O_WRONLY, O_CREAT, O_TRUNC, O_APPEND, O_NOFOLLOW } = fs.constants;
+const FRESH_APPEND_NO_SYMLINK = O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_NOFOLLOW;
+
 export interface LogEntry {
   ts: string;
   method: string;
@@ -22,7 +25,7 @@ export interface DaemonLogger {
 
 export function createLogger(workspace: string): DaemonLogger {
   const logPath = daemonFiles(workspace).logfile;
-  const fd = fs.openSync(logPath, "w", 0o600);
+  const fd = fs.openSync(logPath, FRESH_APPEND_NO_SYMLINK, 0o600);
 
   return {
     logPath,
@@ -58,6 +61,6 @@ function truncateFromHead(logPath: string, fd: number, currentSize: number): voi
     if (nextNewline === -1) return;
     const trimmed = content.slice(nextNewline + 1);
     fs.ftruncateSync(fd, 0);
-    fs.writeSync(fd, trimmed, 0);
+    fs.appendFileSync(fd, trimmed);
   } catch {}
 }

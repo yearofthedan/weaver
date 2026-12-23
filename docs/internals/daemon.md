@@ -154,7 +154,11 @@ WEAVER_VERBOSE=1 weaver daemon --workspace /path
 
 When enabled, the daemon writes structured JSON log lines to `~/.cache/weaver/<workspace-hash>.log`. Each request produces one line with: timestamp, method, duration, success/failure, error details, and stack traces (with workspace paths stripped to relative).
 
-The log file is deleted on clean shutdown (alongside socket and lockfile). On crash, it survives for post-mortem inspection. Capped at 10 MB with head truncation. File permissions are `0o600` (owner-only).
+The log file is deleted on clean shutdown (alongside socket and lockfile). On crash, it survives until the next verbose daemon for that workspace empties it at startup.
+
+An append that takes the file past 10 MB cuts it to about its most recent half. The file is open for appending, so the kept entries and every later one land at the end whatever the size was before.
+
+The file is `0o600`, and `~/.cache/weaver` is created `0o700`; a directory that already exists keeps the mode it has. The log is opened with `O_NOFOLLOW`: when its path is a symlink, a verbose daemon fails to start instead of emptying whatever the link points at.
 
 When `serve` auto-spawns a daemon, it forwards `WEAVER_VERBOSE=1` to `spawnDaemon`.
 

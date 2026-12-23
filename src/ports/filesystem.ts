@@ -8,7 +8,7 @@ export interface FileSystem {
   readFile(path: string): string;
   writeFile(path: string, content: string): void;
   exists(path: string): boolean;
-  mkdir(path: string, options?: { recursive?: boolean }): void;
+  mkdir(path: string, options?: { recursive?: boolean; mode?: number }): void;
   rename(oldPath: string, newPath: string): void;
   unlink(path: string): void;
   realpath(path: string): string;

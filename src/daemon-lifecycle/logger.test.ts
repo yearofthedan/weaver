@@ -1,7 +1,8 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { createLogger, type LogEntry } from "./logger.js";
 import { daemonFiles } from "./paths.js";
 
@@ -44,29 +45,23 @@ describe("daemonFiles(...).logfile", () => {
 });
 
 describe("createLogger", () => {
-  let workspace: string;
-
   beforeEach(() => {
-    workspace = fs.mkdtempSync(path.join(os.tmpdir(), "lb-logger-"));
     fs.mkdirSync(CACHE_DIR, { recursive: true });
   });
 
-  afterEach(() => {
-    try {
-      fs.unlinkSync(daemonFiles(workspace).logfile);
-    } catch {}
-    fs.rmSync(workspace, { recursive: true, force: true });
+  test.afterEach(({ dir }) => {
+    fs.rmSync(daemonFiles(dir).logfile, { force: true });
   });
 
-  it("creates a log file with mode 0o600", () => {
-    const logger = createLogger(workspace);
+  test("creates a log file with mode 0o600", ({ dir }) => {
+    const logger = createLogger(dir);
     const stat = fs.statSync(logger.logPath);
     expect(stat.mode & 0o777).toBe(0o600);
     logger.cleanup();
   });
 
-  it("writes structured JSON lines", () => {
-    const logger = createLogger(workspace);
+  test("writes structured JSON lines", ({ dir }) => {
+    const logger = createLogger(dir);
     logger.log({
       ts: "2026-03-21T00:00:00.000Z",
       method: "rename",
@@ -103,8 +98,8 @@ describe("createLogger", () => {
     logger.cleanup();
   });
 
-  it("truncates the log when an append takes it past the max size", () => {
-    const logger = createLogger(workspace);
+  test("truncates the log when an append takes it past the max size", ({ dir }) => {
+    const logger = createLogger(dir);
     const older = sizedEntry(MAX_LOG_SIZE - 1000, "rename");
     const recent = sizedEntry(2000, "final-entry");
 
@@ -118,8 +113,8 @@ describe("createLogger", () => {
     logger.cleanup();
   });
 
-  it("does not truncate a log sitting exactly at the max size", () => {
-    const logger = createLogger(workspace);
+  test("does not truncate a log sitting exactly at the max size", ({ dir }) => {
+    const logger = createLogger(dir);
     const exact = sizedEntry(MAX_LOG_SIZE, "rename");
 
     logger.log(exact);
@@ -129,8 +124,63 @@ describe("createLogger", () => {
     logger.cleanup();
   });
 
-  it("cleanup removes the log file", () => {
-    const logger = createLogger(workspace);
+  test("keeps the recent entries each time the log crosses the max size", ({ dir }) => {
+    const logger = createLogger(dir);
+    const appendUpTo = (from: number, to: number) => {
+      for (let i = from; i <= to; i++) logger.log(sizedEntry(1024 * 1024, `entry-${i}`));
+    };
+    const loggedMethods = () => {
+      const content = fs.readFileSync(logger.logPath, "utf8");
+      expect(content).not.toContain("\0");
+      return content
+        .trimEnd()
+        .split("\n")
+        .map((line) => (JSON.parse(line) as LogEntry).method);
+    };
+
+    appendUpTo(1, 12);
+    expect(loggedMethods()).toEqual([
+      "entry-7",
+      "entry-8",
+      "entry-9",
+      "entry-10",
+      "entry-11",
+      "entry-12",
+    ]);
+
+    appendUpTo(13, 18);
+    expect(loggedMethods()).toEqual([
+      "entry-13",
+      "entry-14",
+      "entry-15",
+      "entry-16",
+      "entry-17",
+      "entry-18",
+    ]);
+    logger.cleanup();
+  });
+
+  test("starts from an empty log when an earlier daemon left one", ({ dir }) => {
+    fs.writeFileSync(daemonFiles(dir).logfile, "left behind\n");
+
+    const logger = createLogger(dir);
+
+    expect(fs.readFileSync(logger.logPath, "utf8")).toBe("");
+    logger.cleanup();
+  });
+
+  test("refuses a symlink at the log path and leaves its target alone", ({ dir }) => {
+    const target = path.join(dir, "target.txt");
+    fs.writeFileSync(target, "keep me");
+    fs.symlinkSync(target, daemonFiles(dir).logfile);
+
+    expect(() => createLogger(dir)).toThrow(/ELOOP/);
+
+    expect(fs.readFileSync(target, "utf8")).toBe("keep me");
+  });
+
+  test("cleanup removes the log file", ({ dir }) => {
+    const logger = createLogger(dir);
     logger.log({
       ts: "2026-03-21T00:00:00.000Z",
       method: "ping",
@@ -142,8 +192,8 @@ describe("createLogger", () => {
     expect(fs.existsSync(logger.logPath)).toBe(false);
   });
 
-  it("does not throw when the log file has been cleaned up", () => {
-    const logger = createLogger(workspace);
+  test("does not throw when the log file has been cleaned up", ({ dir }) => {
+    const logger = createLogger(dir);
     logger.cleanup();
 
     expect(() =>
@@ -156,9 +206,9 @@ describe("createLogger", () => {
     ).not.toThrow();
   });
 
-  it("logPath matches the workspace's logfile", () => {
-    const logger = createLogger(workspace);
-    expect(logger.logPath).toBe(daemonFiles(workspace).logfile);
+  test("logPath matches the workspace's logfile", ({ dir }) => {
+    const logger = createLogger(dir);
+    expect(logger.logPath).toBe(daemonFiles(dir).logfile);
     logger.cleanup();
   });
 });

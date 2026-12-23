@@ -52,6 +52,6 @@ weaver stop --workspace .
 - The engine is loaded lazily on the first request.
 - The daemon processes one request at a time (promise-chain mutex). Concurrent socket connections queue.
 - Filesystem watcher debounces file events at 200 ms and invalidates engine state out of band.
-- Verbose log is capped at 10 MB with head truncation; permissions `0o600`.
+- The verbose log is capped at 10 MB: past that, the older half is dropped. Its permissions are `0o600`.
 
 → Internals: [docs/internals/daemon.md](../internals/daemon.md), [docs/internals/watcher.md](../internals/watcher.md)

@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
-import { afterEach, describe, expect } from "vitest";
+import { afterEach, describe, expect, vi } from "vitest";
 import { FIXTURES, type FixtureName, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import {
   callDaemonSocket,
@@ -42,6 +42,7 @@ describe("daemon command", () => {
   const procs: import("node:child_process").ChildProcess[] = [];
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     for (const proc of procs.splice(0)) {
       if (!proc.killed) proc.kill();
     }
@@ -80,6 +81,23 @@ describe("daemon command", () => {
     expect(() => process.kill(lock.pid, 0)).not.toThrow();
     expect(lock.startedAt).toBeGreaterThanOrEqual(before);
     expect(lock.startedAt).toBeLessThanOrEqual(after);
+  });
+
+  test("creates the cache directory readable only by its owner", async ({ seedInlineFixture }) => {
+    const root = await seedInlineFixture({ "home/.keep": "", "workspace/a.ts": "" });
+    vi.stubEnv("HOME", path.join(root, "home"));
+    const proc = await spawnAndWaitForReady([
+      "daemon",
+      "--workspace",
+      path.join(root, "workspace"),
+    ]);
+    const exited = new Promise((resolve) => proc.once("exit", resolve));
+
+    const { mode } = fs.statSync(path.join(root, "home", ".cache", "weaver"));
+    proc.kill();
+    await exited;
+
+    expect(mode & 0o777).toBe(0o700);
   });
 
   test("isDaemonAlive returns false when socket file is missing even if lockfile exists", async ({
