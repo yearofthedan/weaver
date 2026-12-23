@@ -4,7 +4,6 @@ import { isOccupied } from "../ports/occupied.js";
 import { EngineError } from "./errors.js";
 import { isSensitiveFile, isWithinWorkspace } from "./security.js";
 
-
 export class WorkspaceScope {
   readonly fs: FileSystem;
   readonly root: string;
