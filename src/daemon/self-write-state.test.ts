@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { createSelfWriteState, getSharedFileSystem } from "./self-write-state.js";
 
 describe("createSelfWriteState", () => {

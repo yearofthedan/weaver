@@ -103,10 +103,6 @@ export class ProjectHost {
     return service;
   }
 
-  getSeedFilePaths(workspace: string): string[] | null {
-    return this.getSeedFilePathsForConfig(findTsConfig(workspace));
-  }
-
   getSeedFilePathsForConfig(tsConfigPath: string | null): string[] | null {
     if (tsConfigPath === null) return null;
     return [...this.loadProjectEntry(tsConfigPath).seed];
@@ -214,6 +210,4 @@ export class ProjectHost {
   readFile(filePath: string): string {
     return fs.readFileSync(filePath, "utf8");
   }
-
-  notifyFileWritten(_path: string, _content: string): void {}
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
 import { findImporters } from "./findImporters.js";
 

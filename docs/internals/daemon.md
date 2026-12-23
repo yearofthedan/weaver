@@ -114,7 +114,7 @@ Invalidation is deliberately not watcher-driven. `watcher.ts` filters events by 
 `runLifecycle` (`src/daemon-lifecycle/lifecycle.ts`) installs the SIGTERM/SIGINT handlers before writing the lockfile or opening the socket — a daemon is stoppable by PID the instant those exist, and a signal landing before the handler is installed would kill it on the default disposition, leaving a stale socket/lockfile. `shutdown()` is safe at any startup stage, so the server and watcher are optional when it fires. The sequencing sits behind the `FileSystem` port and a `DaemonHost` (`onSignal`/`exit`) seam, so lifecycle changes are unit-tested in `lifecycle.test.ts` rather than by spawning a process.
 
 **Test race: daemon socket not yet open when test connects.**
-After spawning the daemon process, the socket file may not exist yet. Use `waitForDaemon` (or equivalent retry logic) before sending the first socket request in tests.
+After spawning the daemon process, the socket file may not exist yet. Retry until it exists before sending the first socket request in tests.
 
 **`child.pid` is the tsx wrapper PID, not the script's PID.**
 When you spawn a process with `spawn('tsx', ...)`, `child.pid` is the PID of the tsx wrapper, not `process.pid` inside the script. To check if a lockfile PID is alive, use `process.kill(pid, 0)` — don't compare to `child.pid`.

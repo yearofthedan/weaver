@@ -19,7 +19,7 @@ project:
       exposes: [interface, node-filesystem]
       modules:
         interface:
-          description: The FileSystem port and its in-memory double, shared on purpose by every module that touches disk
+          description: The FileSystem port, shared on purpose by every module that touches disk
           files: '*.ts'
           dependencies: ['node:path']
           ruleset: { rules: { export-consumers: off } }
@@ -39,7 +39,7 @@ project:
       modules:
         helpers: { description: 'Path checks and resolution, file walks, globs, text edits and the extensions that matter', files: '*.ts', dependencies: [domain, ports.node-filesystem, ports.interface, 'node:child_process', 'node:path'], ruleset: [toolkit] }
         project: { description: Finding the tsconfig for a workspace or a file, files: ts-project.ts, dependencies: ['node:fs', 'node:path'] }
-      test: { modules: { tests: { dependencies: [domain, ports.interface] } } }
+      test: { modules: { tests: { dependencies: [domain] } } }
     operations:
       description: One orchestrator per operation, the Engine port it calls, and the result types
       dir: src/operations
@@ -47,7 +47,7 @@ project:
       test:
         modules:
           helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing] }
-          tests: { dependencies: [helpers, ports.helpers, ports.node-filesystem] }
+          tests: { dependencies: [helpers, ports.node-filesystem] }
     ts-engine:
       description: >-
         The TypeScript Engine. One module per Engine capability, plus the shared modules they build on.
@@ -144,10 +144,10 @@ project:
       dependencies: [daemon, daemon-lifecycle, ports.node-filesystem, ports.interface, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
-    provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
+    provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared, ports.helpers] }
     modules:
       shared: { description: 'Test helpers, fixture projects and the scenario runner', dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, daemon, daemon-lifecycle, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
-    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    extends: [warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code]
     rules: { local/single-value-export: on }

@@ -48,23 +48,6 @@ export function spawnAndWaitForReady(
   });
 }
 
-export function waitForDaemon(dir: string, timeoutMs = 30_000): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const deadline = Date.now() + timeoutMs;
-    const sockPath = daemonFiles(dir).socket;
-    const poll = () => {
-      if (fs.existsSync(sockPath)) {
-        resolve();
-      } else if (Date.now() >= deadline) {
-        reject(new Error(`Timed out waiting for daemon socket after ${timeoutMs}ms`));
-      } else {
-        setTimeout(poll, 100);
-      }
-    };
-    poll();
-  });
-}
-
 export function killDaemon(dir: string): void {
   const pidPath = daemonFiles(dir).lockfile;
   try {

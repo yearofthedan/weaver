@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import type { Engine } from "./engine.js";
 import { rename } from "./rename.js";
 

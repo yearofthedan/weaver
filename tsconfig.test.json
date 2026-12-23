@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "noEmit": true, "rootDir": "." },
   "include": ["src/**/*.test.ts"],
-  "exclude": ["node_modules", "dist", "src/__testHelpers__/fixtures/*/**"]
+  "exclude": ["node_modules", "dist", "src/__testHelpers__/fixtures/*/**/*"]
 }

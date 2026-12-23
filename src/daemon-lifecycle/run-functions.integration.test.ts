@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { killDaemon, spawnAndWaitForReady } from "../__testHelpers__/process-helpers.js";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { isDaemonAlive } from "./is-daemon-alive.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";

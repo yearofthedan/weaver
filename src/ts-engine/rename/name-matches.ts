@@ -6,7 +6,7 @@ export interface ExcludePosition {
   offset: number;
 }
 
-export function containsName(text: string, oldName: string): boolean {
+function containsName(text: string, oldName: string): boolean {
   if (text.includes(oldName)) return true;
   const first = oldName[0];
   const toggled = first === first.toUpperCase() ? first.toLowerCase() : first.toUpperCase();

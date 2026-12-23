@@ -3,8 +3,8 @@ import * as net from "node:net";
 import * as path from "node:path";
 import * as tmp from "tmp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import type { FileSystem } from "../ports/filesystem.js";
-import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 
 const nodeFs = new NodeFileSystem();
