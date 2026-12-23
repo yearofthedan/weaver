@@ -2,6 +2,7 @@ import * as path from "node:path";
 import type { ImportDeclaration, Project, SourceFile } from "ts-morph";
 import { EngineError } from "../../domain/errors.js";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
+import { JS_EXTENSIONS } from "../../utils/extensions.js";
 import { mergeNamedImports } from "../imports/merge-named-imports.js";
 import { repointReExports } from "../imports/repoint-re-exports.js";
 import { persistSourceFile } from "../project/persist-source-file.js";
@@ -59,9 +60,14 @@ export async function tsMoveSymbol(
 }
 
 function includeJavaScriptImporters(project: Project, absDest: string): void {
+  if (project.getCompilerOptions().allowJs === true || !holdsJavaScript(project)) return;
   project.compilerOptions.set({ allowJs: true });
   // workaround: TypeScript 6.0.2 reuses a program built without allowJs until its list of files changes; remove when setting the option alone adds the .js files.
   project.createSourceFile(`${absDest}.allow-js.ts`, "", { overwrite: true });
+}
+
+function holdsJavaScript(project: Project): boolean {
+  return project.getSourceFiles().some((sf) => JS_EXTENSIONS.has(path.extname(sf.getFilePath())));
 }
 
 function openDestination(project: Project, absDest: string, scope: WorkspaceScope): SourceFile {

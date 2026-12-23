@@ -48,7 +48,7 @@ tool call
 
 **Line endings.** Each file keeps its own. A new destination takes the source's.
 
-**JavaScript importers.** A project without `allowJs` leaves `.js` files out of the program, although they may import the source, so the move turns `allowJs` on for the project it is about to discard. TypeScript 6.0.2 ignores the new setting until the project's file list changes, so the move also adds an empty file to that project, in memory only.
+**JavaScript importers.** A project without `allowJs` leaves `.js` files out of the program, although they may import the source, so when the project holds `.js` or `.jsx` files and does not already set `allowJs`, the move turns it on for the project it is about to discard. A project with no JavaScript files skips this, since turning it on makes TypeScript build the program again, which costs about a second on weaver's own code. TypeScript 6.0.2 ignores the new setting until the project's file list changes, so the move also adds an empty file to that project, in memory only.
 
 ## Gotchas
 

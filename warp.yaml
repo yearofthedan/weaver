@@ -85,7 +85,7 @@ root:
         move-symbol:
           dir: move-symbol
           archetype: capability
-          dependencies: [base, imports, 'npm:ts-morph', 'node:path']
+          dependencies: [base, imports, utils, 'npm:ts-morph', 'node:path']
           test: { dependencies: [testing, ports] }
         rename:
           dir: rename
