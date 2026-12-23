@@ -9,6 +9,9 @@ import {
   spawnAndWaitForReady,
 } from "../../__testHelpers__/process-helpers.js";
 import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
+import { NodeFileSystem } from "../../ports/node-filesystem.js";
+
+const nodeFs = new NodeFileSystem();
 
 describe("CLI transport — workspace security", () => {
   const procs: ChildProcess[] = [];
@@ -17,7 +20,7 @@ describe("CLI transport — workspace security", () => {
       if (!proc.killed) proc.kill();
     }
     killDaemon(dir);
-    removeDaemonFiles(dir);
+    removeDaemonFiles(dir, nodeFs);
   });
 
   test("rename rejects a file path outside the workspace", async ({ seedNamedFixture }) => {

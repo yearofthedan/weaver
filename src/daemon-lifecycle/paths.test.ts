@@ -3,9 +3,12 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryFileSystem } from "../ports/in-memory-filesystem.js";
+import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { isDaemonAlive } from "./is-daemon-alive.js";
 import { daemonFiles } from "./paths.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
+
+const nodeFs = new NodeFileSystem();
 
 const WORKSPACE_A = "/tmp/test-workspace-alpha";
 const WORKSPACE_B = "/tmp/test-workspace-beta";
@@ -50,20 +53,20 @@ describe("isDaemonAlive", () => {
 
   beforeEach(() => {
     fs.mkdirSync(CACHE_DIR, { recursive: true });
-    removeDaemonFiles(testWorkspace);
+    removeDaemonFiles(testWorkspace, nodeFs);
   });
 
   afterEach(() => {
-    removeDaemonFiles(testWorkspace);
+    removeDaemonFiles(testWorkspace, nodeFs);
   });
 
   it("returns false when no lockfile exists", () => {
-    expect(isDaemonAlive(testWorkspace)).toBe(false);
+    expect(isDaemonAlive(testWorkspace, nodeFs)).toBe(false);
   });
 
   it("returns false when lockfile is malformed (not JSON)", () => {
     fs.writeFileSync(daemonFiles(testWorkspace).lockfile, "not-a-pid");
-    expect(isDaemonAlive(testWorkspace)).toBe(false);
+    expect(isDaemonAlive(testWorkspace, nodeFs)).toBe(false);
   });
 
   it("returns false when lockfile contains a non-existent PID", () => {
@@ -71,7 +74,7 @@ describe("isDaemonAlive", () => {
       daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: 999999999, startedAt: Date.now() }),
     );
-    expect(isDaemonAlive(testWorkspace)).toBe(false);
+    expect(isDaemonAlive(testWorkspace, nodeFs)).toBe(false);
   });
 
   it("returns true when lockfile has a live PID and socket file exists", () => {
@@ -81,7 +84,7 @@ describe("isDaemonAlive", () => {
       daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: process.pid, startedAt: Date.now() }),
     );
-    expect(isDaemonAlive(testWorkspace)).toBe(true);
+    expect(isDaemonAlive(testWorkspace, nodeFs)).toBe(true);
   });
 
   it("returns false when lockfile has a live PID but socket file is missing", () => {
@@ -89,7 +92,7 @@ describe("isDaemonAlive", () => {
       daemonFiles(testWorkspace).lockfile,
       JSON.stringify({ pid: process.pid, startedAt: Date.now() }),
     );
-    expect(isDaemonAlive(testWorkspace)).toBe(false);
+    expect(isDaemonAlive(testWorkspace, nodeFs)).toBe(false);
   });
 
   it.each([
@@ -131,18 +134,18 @@ describe("removeDaemonFiles", () => {
   });
 
   afterEach(() => {
-    removeDaemonFiles(testWorkspace);
+    removeDaemonFiles(testWorkspace, nodeFs);
   });
 
   it("removes socket and lockfile when they exist", () => {
     fs.writeFileSync(daemonFiles(testWorkspace).socket, "");
     fs.writeFileSync(daemonFiles(testWorkspace).lockfile, "");
-    removeDaemonFiles(testWorkspace);
+    removeDaemonFiles(testWorkspace, nodeFs);
     expect(fs.existsSync(daemonFiles(testWorkspace).socket)).toBe(false);
     expect(fs.existsSync(daemonFiles(testWorkspace).lockfile)).toBe(false);
   });
 
   it("does not throw when files do not exist", () => {
-    expect(() => removeDaemonFiles(testWorkspace)).not.toThrow();
+    expect(() => removeDaemonFiles(testWorkspace, nodeFs)).not.toThrow();
   });
 });

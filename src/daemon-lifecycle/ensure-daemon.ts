@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import type { FileSystem } from "../ports/filesystem.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { readBuildId } from "./build-id.js";
 import { callDaemon } from "./call-daemon.js";
 import { CLI_ENTRY } from "./cli-entry.js";
@@ -12,13 +11,11 @@ import { stopDaemon } from "./stop-daemon.js";
 
 let buildVerified = false;
 
-const defaultFs = new NodeFileSystem();
-
 export async function ensureDaemon(
   absWorkspace: string,
-  opts: { verbose?: boolean; fs?: FileSystem } = {},
+  opts: { fs: FileSystem; verbose?: boolean },
 ): Promise<void> {
-  const { verbose = false, fs = defaultFs } = opts;
+  const { fs, verbose = false } = opts;
   const sockPath = daemonFiles(absWorkspace).socket;
 
   if (fs.exists(sockPath) && !isDaemonAlive(absWorkspace, fs)) {

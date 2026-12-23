@@ -11,7 +11,7 @@ import { handleSocketRequest } from "../daemon/socket-request.js";
 import type { WatcherCallbacks } from "../daemon/watcher.js";
 import { startWatcher } from "../daemon/watcher.js";
 import { buildWatcherCallbacks } from "../daemon/watcher-callbacks.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
+import type { FileSystem } from "../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { readBuildId } from "./build-id.js";
 import { buildLogEntry } from "./build-log-entry.js";
@@ -26,9 +26,13 @@ import { removeDaemonFiles } from "./remove-daemon-files.js";
 import { validateWorkspace } from "./validate-workspace.js";
 import { createWorkspaceRootCheck } from "./workspace-root-check.js";
 
-const RUNNING_BUILD_ID = readBuildId();
+interface DaemonOpts {
+  workspace: string;
+  fs: FileSystem;
+  verbose?: boolean;
+}
 
-const defaultFs = new NodeFileSystem();
+const RUNNING_BUILD_ID = readBuildId();
 
 const processHost: DaemonHost = {
   onSignal: (signal, handler) => process.on(signal, handler),
@@ -56,13 +60,14 @@ function daemonWatcherCallbacks(): WatcherCallbacks {
   });
 }
 
-function prepareDaemonWorkspace(opts: { workspace: string; verbose?: boolean }): {
+function prepareDaemonWorkspace(opts: DaemonOpts): {
   absWorkspace: string;
   sockPath: string;
   pidPath: string;
   logger: DaemonLogger | null;
 } {
-  const wsResult = validateWorkspace(opts.workspace, new NodeFileSystem());
+  const { workspace, fs, verbose } = opts;
+  const wsResult = validateWorkspace(workspace, fs);
   if (!wsResult.ok) {
     process.stdout.write(
       `${JSON.stringify({ status: "error", error: "VALIDATION_ERROR", message: wsResult.error })}\n`,
@@ -72,18 +77,17 @@ function prepareDaemonWorkspace(opts: { workspace: string; verbose?: boolean }):
   const absWorkspace = wsResult.workspace;
 
   const { dir, socket: sockPath, lockfile: pidPath } = daemonFiles(absWorkspace);
-  defaultFs.mkdir(dir, { recursive: true, mode: 0o700 });
-  const logger = opts.verbose ? createLogger(absWorkspace) : null;
+  fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  const logger = verbose ? createLogger(absWorkspace) : null;
 
-  removeDaemonFiles(absWorkspace);
+  removeDaemonFiles(absWorkspace, fs);
 
   return { absWorkspace, sockPath, pidPath, logger };
 }
 
-export async function runDaemon(opts: { workspace: string; verbose?: boolean }): Promise<void> {
+export async function runDaemon(opts: DaemonOpts): Promise<void> {
   const { absWorkspace, sockPath, pidPath, logger } = prepareDaemonWorkspace(opts);
 
-  const nodeFs = new NodeFileSystem();
   const idleTimer = startIdleTimer({
     now: Date.now,
     evict: evictAllDiagnosticParses,
@@ -112,7 +116,7 @@ export async function runDaemon(opts: { workspace: string; verbose?: boolean }):
     sockPath,
     pidPath,
     pid: process.pid,
-    fs: nodeFs,
+    fs: opts.fs,
     host: processHost,
     onShutdown: () => {
       idleTimer.stop();

@@ -12,10 +12,13 @@ import {
   runCliCommand,
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
+import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { readBuildId } from "./build-id.js";
 import { isDaemonAlive } from "./is-daemon-alive.js";
 import { daemonFiles } from "./paths.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
+
+const nodeFs = new NodeFileSystem();
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, "../..");
@@ -71,7 +74,7 @@ describe("daemon build identity", () => {
     }
     for (const dir of dirs.splice(0)) {
       killDaemon(dir);
-      removeDaemonFiles(dir);
+      removeDaemonFiles(dir, nodeFs);
     }
   });
 
@@ -99,7 +102,7 @@ describe("daemon build identity", () => {
     expect(exitCode).toBe(0);
 
     expect(daemonPid(dir)).not.toBe(fakePid);
-    expect(isDaemonAlive(dir)).toBe(true);
+    expect(isDaemonAlive(dir, nodeFs)).toBe(true);
   }, 60_000);
 
   test("respawns the daemon after the built CLI is rebuilt", async ({ seedNamedFixture }) => {
@@ -119,7 +122,7 @@ describe("daemon build identity", () => {
       expect(after.exitCode).toBe(0);
 
       expect(daemonPid(dir)).not.toBe(firstPid);
-      expect(isDaemonAlive(dir)).toBe(true);
+      expect(isDaemonAlive(dir, nodeFs)).toBe(true);
     } finally {
       fs.utimesSync(BUILT_CLI_ENTRY, original.atime, original.mtime);
     }

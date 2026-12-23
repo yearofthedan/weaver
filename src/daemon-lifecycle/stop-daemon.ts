@@ -1,14 +1,13 @@
 import type { FileSystem } from "../ports/filesystem.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { isDaemonAlive } from "./is-daemon-alive.js";
 import { readLockfile } from "./read-lockfile.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
 
 export async function stopDaemon(
   workspaceRoot: string,
-  opts: { timeoutMs?: number; fs?: FileSystem } = {},
+  opts: { fs: FileSystem; timeoutMs?: number },
 ): Promise<void> {
-  const { timeoutMs = 5_000, fs = new NodeFileSystem() } = opts;
+  const { fs, timeoutMs = 5_000 } = opts;
   const lock = readLockfile(workspaceRoot, fs);
   if (lock === null) return;
   try {

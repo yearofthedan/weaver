@@ -10,15 +10,22 @@ import {
 } from "../../__testHelpers__/process-helpers.js";
 import { daemonFiles } from "../../daemon-lifecycle/paths.js";
 import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
+import { NodeFileSystem } from "../../ports/node-filesystem.js";
 import { registerOperationSubcommands, writeJsonError } from "./operations.js";
+
+const nodeFs = new NodeFileSystem();
 
 describe("registerOperationSubcommands help rendering", () => {
   function buildProgram(): Command {
     const program = new Command();
     program.exitOverride();
-    registerOperationSubcommands(program, (err) => {
-      throw err;
-    });
+    registerOperationSubcommands(
+      program,
+      (err) => {
+        throw err;
+      },
+      nodeFs,
+    );
     return program;
   }
 
@@ -196,7 +203,7 @@ describe("CLI operation subcommands", () => {
       if (!proc.killed) proc.kill();
     }
     killDaemon(dir);
-    removeDaemonFiles(dir);
+    removeDaemonFiles(dir, nodeFs);
     rmSync(daemonFiles(dir).logfile, { force: true });
   });
 

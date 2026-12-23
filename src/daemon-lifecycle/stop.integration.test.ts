@@ -6,8 +6,11 @@ import {
   runCliCommand,
   spawnAndWaitForReady,
 } from "../__testHelpers__/process-helpers.js";
+import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { daemonFiles } from "./paths.js";
 import { removeDaemonFiles } from "./remove-daemon-files.js";
+
+const nodeFs = new NodeFileSystem();
 
 const WORKSPACE_FIXTURE = FIXTURES.simpleTs.name;
 
@@ -21,7 +24,7 @@ describe("stop command", () => {
     }
     for (const dir of dirs.splice(0)) {
       killDaemon(dir);
-      removeDaemonFiles(dir);
+      removeDaemonFiles(dir, nodeFs);
     }
   });
 
