@@ -1,6 +1,5 @@
 import safeRegex from "safe-regex2";
 import { EngineError } from "../domain/errors.js";
-import { isSensitiveFile } from "../domain/security.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { walkWorkspaceFiles } from "../utils/file-walk.js";
 import type { SearchMatch, SearchTextResult } from "./types.js";
@@ -28,7 +27,7 @@ function readSearchableFile(scope: WorkspaceScope, filePath: string): string | n
     scope.recordSkipped(filePath);
     return null;
   }
-  if (isSensitiveFile(filePath)) return null;
+  if (scope.isSensitive(filePath)) return null;
 
   let content: string;
   try {

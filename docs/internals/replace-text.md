@@ -13,12 +13,12 @@ tool call
   ├─ Pattern mode
   │     validate pattern with safe-regex2 (same ReDoS protection as searchText)
   │     discover files: walkWorkspaceFiles() → glob filter, then excludeGlob filter
-  │     per file: skip if isWithinWorkspace fails or isSensitiveFile; apply regex replace-all
+  │     per file: skip if outside scope.contains or if scope.isSensitive; apply regex replace-all
   │     write changed files
   │
   └─ Surgical mode
         resolve each edit's `file` against the workspace root (absolute paths pass through)
-        validate all edits up front (isWithinWorkspace, isSensitiveFile, oldText match at position)
+        validate all edits up front (scope.contains, scope.isSensitive, oldText match at position)
         if any validation fails: throw immediately — no files are modified
         sort edits within each file descending by position (last-to-first application)
         apply edits in memory for every file, then write the changed files one by one

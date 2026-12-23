@@ -12,6 +12,11 @@ function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
+function gitAddAll(dir: string): void {
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  execSync("git init && git add .", { cwd: dir, env, stdio: "pipe" });
+}
+
 describe("searchText operation", () => {
   fixtureTest("skips binary files (files containing a null byte)", async ({ dir }) => {
     fs.writeFileSync(path.join(dir, "text.ts"), "greetUser\n");
@@ -53,12 +58,10 @@ describe("searchText operation", () => {
   fixtureTest(
     "skips a symlink that resolves outside the workspace and reports it",
     async ({ dir }) => {
-      const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
-      execSync("git init", { cwd: dir, env: gitEnv, stdio: "pipe" });
       fs.writeFileSync(path.join(dir, "secret.ts"), "const SECRET_SENTINEL = 1;\n");
       fs.mkdirSync(path.join(dir, "src"));
       fs.symlinkSync(path.join("..", "secret.ts"), path.join(dir, "src", "link.ts"));
-      execSync("git add .", { cwd: dir, env: gitEnv, stdio: "pipe" });
+      gitAddAll(dir);
 
       const workspace = path.join(dir, "src");
       const result = await searchText("SECRET_SENTINEL", makeScope(workspace));
@@ -67,6 +70,17 @@ describe("searchText operation", () => {
       expect(result.filesSkipped).toEqual([path.join(workspace, "link.ts")]);
     },
   );
+
+  fixtureTest("skips a symlink to a sensitive file inside the workspace", async ({ dir }) => {
+    fs.writeFileSync(path.join(dir, ".env"), "API_KEY=secret\n");
+    fs.writeFileSync(path.join(dir, "plain.txt"), "API_KEY=documented\n");
+    fs.symlinkSync(".env", path.join(dir, "notes.txt"));
+    gitAddAll(dir);
+
+    const result = await searchText("API_KEY", makeScope(dir));
+
+    expect(result.matches.map((m) => m.file)).toEqual([path.join(dir, "plain.txt")]);
+  });
 
   fixtureTest(
     "trailing newline stripping: identical results for files with and without trailing newline",

@@ -1,7 +1,6 @@
 import * as path from "node:path";
 import safeRegex from "safe-regex2";
 import { EngineError } from "../domain/errors.js";
-import { isSensitiveFile } from "../domain/security.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { walkWorkspaceFiles } from "../utils/file-walk.js";
 import type { ReplaceTextResult, TextEdit } from "./types.js";
@@ -57,7 +56,7 @@ function applyPatternReplace(
 
   for (const filePath of files) {
     if (!scope.contains(filePath)) continue;
-    if (isSensitiveFile(filePath)) continue;
+    if (scope.isSensitive(filePath)) continue;
 
     let content: string;
     try {
@@ -91,7 +90,7 @@ function groupEditsByFile(scope: WorkspaceScope, edits: TextEdit[]): Map<string,
     if (!scope.contains(abs)) {
       throw new EngineError(`file is outside the workspace: ${edit.file}`, "WORKSPACE_VIOLATION");
     }
-    if (isSensitiveFile(abs)) {
+    if (scope.isSensitive(abs)) {
       throw new EngineError(
         `file is sensitive and cannot be modified: ${edit.file}`,
         "SENSITIVE_FILE",

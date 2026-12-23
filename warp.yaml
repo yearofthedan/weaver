@@ -9,6 +9,7 @@ project:
   modules:
     domain:
       dir: src/domain
+      exposes: { files: [errors.ts, security.ts, workspace-scope.ts] }
       dependencies: [ports.interface, 'node:path']
       test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
     ports:

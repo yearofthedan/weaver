@@ -142,8 +142,8 @@ The daemon's own writes take the narrower path: `refreshWrittenFile` and `evictD
 
 ## Implementation notes
 
-**`isWithinWorkspace` and `isSensitiveFile` are both in `src/domain/security.ts`.**
-The boundary is enforced at two points: the dispatcher (input path validation, through `WorkspaceScope.contains`) and each operation's output loop (write filtering). `isWithinWorkspace` compares paths as given; `WorkspaceScope.contains` resolves an existing path and the root through the `FileSystem` port before calling it, which is what [security.md](security.md) describes as the control. `isSensitiveFile` is called by `searchText` (silently skips) and `replaceText` surgical mode (throws `SENSITIVE_FILE` before touching any file).
+**Operations check paths through `WorkspaceScope` (`src/domain/workspace-scope.ts`).**
+The boundary is enforced at two points: the dispatcher (input path validation, through `WorkspaceScope.contains`) and each operation's output loop (write filtering). `isWithinWorkspace` compares paths as given; `WorkspaceScope.contains` resolves an existing path and the root through the `FileSystem` port before calling it, which is what [security.md](security.md) describes as the control. `WorkspaceScope.isSensitive` is the check for sensitive files; [security.md](security.md) says what it blocks and how each operation responds.
 
 **ts-morph internals — see [`docs/tech/ts-morph.md`](tech/ts-morph.md).**
 Bundled TypeScript instance, `getProjectForDirectory` vs `getProjectForFile`, and module-level cache gotchas are documented there.
