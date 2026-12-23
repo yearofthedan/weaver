@@ -113,15 +113,19 @@ project:
       dependencies:
         [domain, operations, ports, ts-engine, utils, npm:chokidar, npm:zod,
          'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
+    daemon-lifecycle:
+      description: Starting, finding, stopping and shutting down a workspace's daemon process, and its log
+      dir: src/daemon-lifecycle
+      dependencies: [daemon, ports, utils, 'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
     adapters:
       dir: src/adapters
       public: true
-      dependencies: [daemon, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
+      dependencies: [daemon, daemon-lifecycle, ports, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared] }
     modules:
-      shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, npm:zod] }
+      shared: { dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports, utils.helpers, ts-engine, daemon, daemon-lifecycle, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
