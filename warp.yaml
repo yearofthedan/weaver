@@ -77,7 +77,7 @@ project:
         relocate:
           description: Moves a file or directory on disk and repoints its imports
           dir: relocate
-          dependencies: [domain, operations, utils, project, imports, 'node:path']
+          dependencies: [domain, operations, ports.interface, utils, project, imports, 'node:path']
           entry: relocate.ts
           test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
         move-file:
@@ -93,12 +93,12 @@ project:
         delete-file:
           dir: delete-file
           archetype: capability
-          dependencies: [base, operations, imports]
+          dependencies: [base, operations, ports.interface, imports]
           test: { dependencies: [ports.node-filesystem] }
         move-symbol:
           dir: move-symbol
           archetype: capability
-          dependencies: [base, utils, imports, 'npm:ts-morph', 'node:path']
+          dependencies: [base, ports.interface, utils, imports, 'npm:ts-morph', 'node:path']
           test: { dependencies: [ports.node-filesystem] }
         rename:
           dir: rename
@@ -112,7 +112,7 @@ project:
         extract-function:
           dir: extract-function
           archetype: capability
-          dependencies: [base, operations, utils, 'npm:ts-morph', 'node:path']
+          dependencies: [base, operations, ports.interface, utils, 'npm:ts-morph', 'node:path']
         type-errors:
           dir: type-errors
           archetype: capability
