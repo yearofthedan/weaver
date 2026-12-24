@@ -22,7 +22,7 @@ export async function getTypeErrorsForFiles(
   const allDiagnostics: TypeDiagnostic[] = [];
 
   for (const file of tsFiles) {
-    const result = await engine.getTypeErrors(file, scope);
+    const result = await engine.getTypeErrors(file);
     totalCount += result.errorCount;
     for (const d of result.diagnostics) {
       if (allDiagnostics.length < MAX_DIAGNOSTICS) {

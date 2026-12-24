@@ -27,13 +27,11 @@ describe("tsMoveDirectory", () => {
       const scope = makeDaemonScope(dir, engine);
       const oldFile = path.join(dir, "src", "utils", "a.ts");
 
-      tsGetTypeErrors(engine, path.join(dir, "src", "app.ts"), scope, null);
+      tsGetTypeErrors(engine, path.join(dir, "src", "app.ts"));
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/helpers`, scope);
 
-      expect(() => tsGetTypeErrors(engine, oldFile, scope, null)).toThrow(
-        /Could not find source file/,
-      );
+      expect(() => tsGetTypeErrors(engine, oldFile)).toThrow(/Could not find source file/);
     });
   });
 

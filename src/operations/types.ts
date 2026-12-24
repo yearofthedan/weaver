@@ -121,8 +121,6 @@ export interface GetTypeErrorsResult {
   diagnostics: TypeDiagnostic[];
   errorCount: number;
   truncated: boolean;
-  checked?: { files: number; tsconfig: string | null };
-  unchecked?: { files: number; reason: string; otherConfigs: string[] };
 }
 
 export interface PostWriteDiagnostics {

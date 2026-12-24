@@ -2,8 +2,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { WorkspaceScope } from "../domain/workspace-scope.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { TsMorphEngine } from "../ts-engine/engine.js";
 import {
   evictAllDiagnosticParses,
@@ -52,14 +50,13 @@ describe("invalidation of the loaded engine", () => {
     });
     const file = path.join(dir, "src/a.ts");
     const engine = await getProjectEngine(dir);
-    const scope = new WorkspaceScope(dir, new NodeFileSystem());
 
-    expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     invalidateFile(file);
 
-    expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(1);
+    expect((await engine.getTypeErrors(file)).errorCount).toBe(1);
   });
 
   test("evictAllDiagnosticParses makes the next check read from disk", async ({
@@ -71,14 +68,13 @@ describe("invalidation of the loaded engine", () => {
     });
     const file = path.join(dir, "src/a.ts");
     const engine = await getProjectEngine(dir);
-    const scope = new WorkspaceScope(dir, new NodeFileSystem());
 
-    expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     evictAllDiagnosticParses();
 
-    expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(1);
+    expect((await engine.getTypeErrors(file)).errorCount).toBe(1);
   });
 
   test("refreshWrittenFile keeps the diagnostic program the post-write check built", async ({
@@ -90,13 +86,12 @@ describe("invalidation of the loaded engine", () => {
     });
     const file = path.join(dir, "src/a.ts");
     const engine = await getProjectEngine(dir);
-    const scope = new WorkspaceScope(dir, new NodeFileSystem());
-    expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     refreshWrittenFile(file);
 
-    expect((await engine.getTypeErrors(file, scope)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
   });
 });
 

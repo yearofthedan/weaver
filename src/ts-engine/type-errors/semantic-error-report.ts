@@ -4,11 +4,11 @@ import { MAX_DIAGNOSTICS } from "../../operations/types.js";
 
 export function semanticErrorReport(
   ls: Pick<ts.LanguageService, "getSemanticDiagnostics">,
-  fileNames: readonly string[],
+  fileName: string,
 ): GetTypeErrorsResult {
-  const errors = fileNames.flatMap((fileName) =>
-    ls.getSemanticDiagnostics(fileName).filter((d) => d.category === ts.DiagnosticCategory.Error),
-  );
+  const errors = ls
+    .getSemanticDiagnostics(fileName)
+    .filter((d) => d.category === ts.DiagnosticCategory.Error);
   return {
     diagnostics: errors.slice(0, MAX_DIAGNOSTICS).map(toDiagnostic),
     errorCount: errors.length,

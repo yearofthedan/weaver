@@ -8,13 +8,8 @@ import { walkFiles } from "../../utils/file-walk.js";
 import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from "../../utils/ts-project.js";
 import { type DiagnosticService, DiagnosticServiceCache } from "./diagnostic-service.js";
 
-interface ProjectEntry {
-  project: Project;
-  seed: Set<string>;
-}
-
 export class ProjectHost {
-  private projectEntries = new Map<string, ProjectEntry>();
+  private projectEntries = new Map<string, Project>();
   private diagnosticServices = new DiagnosticServiceCache();
   private workspaceRoot: string;
 
@@ -22,15 +17,14 @@ export class ProjectHost {
     this.workspaceRoot = workspaceRoot;
   }
 
-  private addWorkspaceFiles(project: Project): Set<string> {
-    const seed = new Set(project.getSourceFiles().map((sf) => sf.getFilePath() as string));
-    if (!this.workspaceRoot) return seed;
+  private addWorkspaceFiles(project: Project): void {
+    const tracked = new Set(project.getSourceFiles().map((sf) => sf.getFilePath() as string));
+    if (!this.workspaceRoot) return;
     for (const file of walkFiles(this.workspaceRoot, [...TS_EXTENSIONS])) {
-      if (!seed.has(file)) {
+      if (!tracked.has(file)) {
         project.addSourceFileAtPath(file);
       }
     }
-    return seed;
   }
 
   private ensureProject(filePath: string): {
@@ -43,22 +37,21 @@ export class ProjectHost {
     return { project, languageService: project.getLanguageService().compilerObject, sourceFile };
   }
 
-  private loadProjectEntry(tsConfigPath: string | null): ProjectEntry {
+  private loadProject(tsConfigPath: string | null): Project {
     const cacheKey = tsConfigCacheKey(tsConfigPath);
-    let entry = this.projectEntries.get(cacheKey);
-    if (!entry) {
-      const project = tsConfigPath
+    let project = this.projectEntries.get(cacheKey);
+    if (!project) {
+      project = tsConfigPath
         ? new Project({ tsConfigFilePath: tsConfigPath, skipAddingFilesFromTsConfig: false })
         : new Project({ useInMemoryFileSystem: false });
-      const seed = this.addWorkspaceFiles(project);
-      entry = { project, seed };
-      this.projectEntries.set(cacheKey, entry);
+      this.addWorkspaceFiles(project);
+      this.projectEntries.set(cacheKey, project);
     }
-    return entry;
+    return project;
   }
 
   private getProject(filePath: string): Project {
-    return this.loadProjectEntry(findTsConfigForFile(filePath)).project;
+    return this.loadProject(findTsConfigForFile(filePath));
   }
 
   getProjectForFile(filePath: string): Project {
@@ -66,7 +59,7 @@ export class ProjectHost {
   }
 
   getProjectForDirectory(dirPath: string): Project {
-    return this.loadProjectEntry(findTsConfig(dirPath)).project;
+    return this.loadProject(findTsConfig(dirPath));
   }
 
   invalidateProject(filePath: string): void {
@@ -76,7 +69,7 @@ export class ProjectHost {
   }
 
   getCachedProjectForFile(filePath: string): import("ts-morph").Project | undefined {
-    return this.projectEntries.get(tsConfigCacheKey(findTsConfigForFile(filePath)))?.project;
+    return this.projectEntries.get(tsConfigCacheKey(findTsConfigForFile(filePath)));
   }
 
   getLanguageServiceForFile(filePath: string): ts.LanguageService {
@@ -85,27 +78,18 @@ export class ProjectHost {
 
   private loadDiagnosticServiceEntry(tsConfigPath: string | null): DiagnosticService {
     return this.diagnosticServices.get(tsConfigPath, () => {
-      const projectEntry = this.loadProjectEntry(tsConfigPath);
+      const project = this.loadProject(tsConfigPath);
       return {
-        compilerOptions: projectEntry.project.getCompilerOptions(),
-        rootNames: projectEntry.project.getSourceFiles().map((sf) => sf.getFilePath() as string),
+        compilerOptions: project.getCompilerOptions(),
+        rootNames: project.getSourceFiles().map((sf) => sf.getFilePath() as string),
       };
     });
-  }
-
-  getDiagnosticServiceForConfig(tsConfigPath: string | null): DiagnosticService {
-    return this.loadDiagnosticServiceEntry(tsConfigPath);
   }
 
   getDiagnosticServiceForFile(filePath: string): DiagnosticService {
     const service = this.loadDiagnosticServiceEntry(findTsConfigForFile(filePath));
     service.addScriptFile(filePath);
     return service;
-  }
-
-  getSeedFilePathsForConfig(tsConfigPath: string | null): string[] | null {
-    if (tsConfigPath === null) return null;
-    return [...this.loadProjectEntry(tsConfigPath).seed];
   }
 
   getFunction(

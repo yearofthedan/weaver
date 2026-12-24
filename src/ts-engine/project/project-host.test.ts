@@ -4,7 +4,6 @@ import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import { EngineError } from "../../domain/errors.js";
-import { findTsConfig } from "../../utils/ts-project.js";
 import { ProjectHost } from "./project-host.js";
 
 const GREET_USER_DECLARATION_IN_UTILS = [1, 17] as const;
@@ -272,44 +271,20 @@ describe("ProjectHost", () => {
     });
   });
 
-  describe("getSeedFilePathsForConfig", () => {
-    test("returns the tsconfig program's own files, excluding walk-only files", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const p = new ProjectHost(dir);
-      const seed = p.getSeedFilePathsForConfig(findTsConfig(dir));
-      expect(seed).not.toBeNull();
-      const utils = path.join(dir, "src/utils.ts");
-      expect(seed?.some((fp) => fp === utils || fp.endsWith("/src/utils.ts"))).toBe(true);
-      expect(seed?.some((fp) => fp.endsWith("/tests/utils.test.ts"))).toBe(false);
-    });
+  test("invalidateProject drops the cached project, so the next load sees a file added since", async ({
+    seedNamedFixture,
+  }) => {
+    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
+    const p = new ProjectHost(dir);
+    const utils = path.join(dir, "src/utils.ts");
+    const extraFile = path.join(dir, "src/extra.ts");
 
-    it("returns null when the directory has no tsconfig", () => {
-      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ts-noconfig-seed-"));
-      try {
-        const p = new ProjectHost(tmpDir);
-        expect(p.getSeedFilePathsForConfig(findTsConfig(tmpDir))).toBeNull();
-      } finally {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
-      }
-    });
+    expect(p.getProjectForFile(utils).getSourceFile(extraFile)).toBeUndefined();
 
-    test("reflects current disk state after invalidateProject, not a stale cached seed", async ({
-      seedNamedFixture,
-    }) => {
-      const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
-      const p = new ProjectHost(dir);
-      const before = p.getSeedFilePathsForConfig(findTsConfig(dir));
-      expect(before?.some((fp) => fp.endsWith("/src/extra.ts"))).toBe(false);
+    fs.writeFileSync(extraFile, "export const extra = 1;\n");
+    p.invalidateProject(utils);
 
-      const extraFile = path.join(dir, "src/extra.ts");
-      fs.writeFileSync(extraFile, "export const extra = 1;\n");
-      p.invalidateProject(path.join(dir, "src/utils.ts"));
-
-      const after = p.getSeedFilePathsForConfig(findTsConfig(dir));
-      expect(after?.some((fp) => fp === extraFile || fp.endsWith("/src/extra.ts"))).toBe(true);
-    });
+    expect(p.getProjectForFile(utils).getSourceFile(extraFile)).toBeDefined();
   });
 
   describe("getFunction", () => {

@@ -192,7 +192,7 @@ describe("getTypeErrorsForFiles", () => {
     const engine = new TsMorphEngine(dir);
     const helper = `${dir}/src/helper.js`;
     const consumer = `${dir}/src/consumer.ts`;
-    await engine.getTypeErrors(consumer, makeScope(dir));
+    await engine.getTypeErrors(consumer);
 
     fs.writeFileSync(helper, 'export const value = "now a string";\n');
 

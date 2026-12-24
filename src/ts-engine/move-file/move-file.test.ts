@@ -55,13 +55,11 @@ describe("tsMoveFile - ProjectHost integration", () => {
       const engine = new ProjectHost();
       const scope = makeDaemonScope(dir, engine);
 
-      tsGetTypeErrors(engine, path.join(dir, "src", "main.ts"), scope, null);
+      tsGetTypeErrors(engine, path.join(dir, "src", "main.ts"));
 
       await tsMoveFile(engine, oldPath, newPath, scope);
 
-      expect(() => tsGetTypeErrors(engine, oldPath, scope, null)).toThrow(
-        /Could not find source file/,
-      );
+      expect(() => tsGetTypeErrors(engine, oldPath)).toThrow(/Could not find source file/);
     });
   });
 

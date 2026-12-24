@@ -68,12 +68,8 @@ export class TsMorphEngine implements Engine {
     await tsMoveFile(this.host, oldPath, newPath, scope);
   }
 
-  async getTypeErrors(
-    file: string | undefined,
-    scope: WorkspaceScope,
-    tsConfigPath?: string,
-  ): Promise<GetTypeErrorsResult> {
-    return tsGetTypeErrors(this.host, file, scope, tsConfigPath ?? null);
+  async getTypeErrors(file: string): Promise<GetTypeErrorsResult> {
+    return tsGetTypeErrors(this.host, file);
   }
 
   async moveSymbol(

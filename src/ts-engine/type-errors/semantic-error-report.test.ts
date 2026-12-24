@@ -26,7 +26,7 @@ describe("semanticErrorReport", () => {
       diagnostic(ts.DiagnosticCategory.Message, 90001),
     ]);
 
-    const result = semanticErrorReport(ls, ["/any/file.ts"]);
+    const result = semanticErrorReport(ls, "/any/file.ts");
 
     expect(result.diagnostics.map((d) => d.code)).toEqual([2307]);
     expect(result.errorCount).toBe(1);
@@ -49,22 +49,9 @@ describe("semanticErrorReport", () => {
       { ...diagnostic(ts.DiagnosticCategory.Error, 2322), messageText: chain },
     ]);
 
-    const result = semanticErrorReport(ls, ["/any/file.ts"]);
+    const result = semanticErrorReport(ls, "/any/file.ts");
 
     expect(result.diagnostics[0].message).toBe("Type 'string' is not assignable to type 'number'.");
-  });
-
-  it("collects the errors of every file it is given", () => {
-    const ls = {
-      getSemanticDiagnostics: (fileName: string) =>
-        fileName === "/a.ts"
-          ? [diagnostic(ts.DiagnosticCategory.Error, 1)]
-          : [diagnostic(ts.DiagnosticCategory.Error, 2)],
-    } as unknown as ts.LanguageService;
-
-    const result = semanticErrorReport(ls, ["/a.ts", "/b.ts"]);
-
-    expect(result.diagnostics.map((d) => d.code)).toEqual([1, 2]);
   });
 
   describe("cap", () => {
@@ -73,7 +60,7 @@ describe("semanticErrorReport", () => {
         diagnostic(ts.DiagnosticCategory.Error, i),
       );
 
-      const result = semanticErrorReport(serviceReturning(errors), ["/any/file.ts"]);
+      const result = semanticErrorReport(serviceReturning(errors), "/any/file.ts");
 
       expect(result.diagnostics).toHaveLength(100);
       expect(result.errorCount).toBe(101);
@@ -85,7 +72,7 @@ describe("semanticErrorReport", () => {
         diagnostic(ts.DiagnosticCategory.Error, i),
       );
 
-      const result = semanticErrorReport(serviceReturning(errors), ["/any/file.ts"]);
+      const result = semanticErrorReport(serviceReturning(errors), "/any/file.ts");
 
       expect(result.diagnostics).toHaveLength(100);
       expect(result.errorCount).toBe(100);
@@ -95,7 +82,7 @@ describe("semanticErrorReport", () => {
 
   describe("position", () => {
     function onlyDiagnostic(d: ts.Diagnostic) {
-      return semanticErrorReport(serviceReturning([d]), ["/any/file.ts"]).diagnostics[0];
+      return semanticErrorReport(serviceReturning([d]), "/any/file.ts").diagnostics[0];
     }
 
     it("maps a real source position to 1-based line and column", () => {
