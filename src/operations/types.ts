@@ -120,7 +120,6 @@ export const MAX_DIAGNOSTICS = 100;
 export interface GetTypeErrorsResult {
   diagnostics: TypeDiagnostic[];
   errorCount: number;
-  truncated: boolean;
 }
 
 export interface PostWriteDiagnostics {

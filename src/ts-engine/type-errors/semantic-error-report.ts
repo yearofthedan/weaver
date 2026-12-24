@@ -12,7 +12,6 @@ export function semanticErrorReport(
   return {
     diagnostics: errors.slice(0, MAX_DIAGNOSTICS).map(toDiagnostic),
     errorCount: errors.length,
-    truncated: errors.length > MAX_DIAGNOSTICS,
   };
 }
 

@@ -55,7 +55,7 @@ describe("semanticErrorReport", () => {
   });
 
   describe("cap", () => {
-    it("reports the true total and flags truncation once past the cap", () => {
+    it("caps the list at 100 and reports the true total above it", () => {
       const errors = Array.from({ length: 101 }, (_, i) =>
         diagnostic(ts.DiagnosticCategory.Error, i),
       );
@@ -64,10 +64,9 @@ describe("semanticErrorReport", () => {
 
       expect(result.diagnostics).toHaveLength(100);
       expect(result.errorCount).toBe(101);
-      expect(result.truncated).toBe(true);
     });
 
-    it("does not flag truncation at exactly the cap", () => {
+    it("keeps every error when the count is exactly the cap", () => {
       const errors = Array.from({ length: 100 }, (_, i) =>
         diagnostic(ts.DiagnosticCategory.Error, i),
       );
@@ -76,7 +75,6 @@ describe("semanticErrorReport", () => {
 
       expect(result.diagnostics).toHaveLength(100);
       expect(result.errorCount).toBe(100);
-      expect(result.truncated).toBe(false);
     });
   });
 

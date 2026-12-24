@@ -32,7 +32,6 @@ export function makeMockCompiler(overrides: Partial<Engine> = {}): Engine {
     getTypeErrors: vi.fn().mockResolvedValue({
       diagnostics: [],
       errorCount: 0,
-      truncated: false,
     }),
     refreshFile: vi.fn(),
     ...overrides,
