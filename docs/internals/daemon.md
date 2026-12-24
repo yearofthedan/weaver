@@ -83,10 +83,8 @@ Implemented in `src/daemon-freshness/watcher.ts` using chokidar.
 - Debounces file events (200ms) to avoid thrash during save bursts.
 - Skips events for writes the daemon made itself. Those writes are observed twice: the retained diagnostic parse is evicted as the write lands, and the engine is brought to the written text at the end of the dispatch that wrote. Neither is gated on the post-write type check, so a write that suppresses it still reaches the ts-morph project and the diagnostic program.
 - The self-write ledger tracks at most 1,000 paths. The largest single operation measured on a real app wrote about 22 files, so a directory move ten times that size still fits and eviction engages only on a pathological run.
-- Calls `invalidateFile(path)` on content changes, unless a request has already picked the change up.
-- Calls `invalidateAll()` on add events, and on remove events a request has not already picked up.
 
-The watcher keeps provider state fresh when files are edited outside weaver (editor saves, generators, branch switches). Each request also compares the known files with the disk before it runs, so it does not wait for the debounce. Full behavior, that check and its limits are documented in [watcher.md](watcher.md).
+The watcher keeps provider state fresh when files are edited outside weaver (editor saves, generators, branch switches). Each request also checks the known files against the disk before it runs. [watcher.md](watcher.md) covers that check, what each event invalidates, and the limits.
 
 ## Memory
 

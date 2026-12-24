@@ -128,7 +128,8 @@ project:
         Serving requests on the socket: the operation specs, the dispatcher that alone shapes errors and the request
         queue
       dir: src/daemon
-      dependencies: [domain, daemon-freshness, operations, utils, npm:zod, 'node:net', 'node:path']
+      dependencies: [domain, daemon-freshness, operations, ports.interface, utils, npm:zod, 'node:net', 'node:path']
+      test: { modules: { tests: { dependencies: [ports.node-filesystem, ts-engine] } } }
     daemon-freshness:
       description: >-
         The engine singleton and keeping it in step with the disk: the file watcher, the record of the daemon's own

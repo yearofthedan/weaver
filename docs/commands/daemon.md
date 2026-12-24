@@ -52,7 +52,7 @@ weaver stop --workspace .
 - The engine is loaded lazily on the first request.
 - The daemon processes one request at a time (promise-chain mutex). Concurrent socket connections queue.
 - Before each request, the daemon compares the source files it knows with the disk and refreshes the ones that changed.
-- The filesystem watcher debounces file events at 200 ms, so a file added outside weaver is picked up shortly after it appears.
+- A file added outside weaver is picked up by the filesystem watcher, about 200 ms after it appears.
 - The verbose log is capped at 10 MB: past that, the older half is dropped. Its permissions are `0o600`.
 
 → Internals: [docs/internals/daemon.md](../internals/daemon.md), [docs/internals/watcher.md](../internals/watcher.md)
