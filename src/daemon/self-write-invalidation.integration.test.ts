@@ -2,11 +2,11 @@ import * as nodeFs from "node:fs";
 import * as path from "node:path";
 import { afterEach, describe, expect, vi } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
+import { daemonSelfWrites } from "../daemon-freshness/daemon-self-writes.js";
+import type { WatcherHandle } from "../daemon-freshness/watcher.js";
+import { startWatcher } from "../daemon-freshness/watcher.js";
+import { buildWatcherCallbacks } from "../daemon-freshness/watcher-callbacks.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
-import { getSharedFileSystem, shouldSuppressSelfWrite } from "./self-write-state.js";
-import type { WatcherHandle } from "./watcher.js";
-import { startWatcher } from "./watcher.js";
-import { buildWatcherCallbacks } from "./watcher-callbacks.js";
 
 const DEBOUNCE_MARGIN_MS = 500;
 
@@ -26,7 +26,7 @@ function watchWithSpies(dir: string) {
     dir,
     TS_EXTENSIONS,
     buildWatcherCallbacks({
-      shouldSuppress: shouldSuppressSelfWrite,
+      shouldSuppress: daemonSelfWrites.shouldSuppress,
       invalidateFile,
       invalidateAll,
     }),
@@ -54,7 +54,7 @@ describe("daemon self-write invalidation", () => {
       handles.push(handle);
       await handle.ready;
 
-      getSharedFileSystem().writeFile(file, "written by the daemon\n");
+      daemonSelfWrites.fileSystem.writeFile(file, "written by the daemon\n");
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateFile).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe("daemon self-write invalidation", () => {
       handles.push(handle);
       await handle.ready;
 
-      getSharedFileSystem().writeFile(file, "created by the daemon\n");
+      daemonSelfWrites.fileSystem.writeFile(file, "created by the daemon\n");
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateAll).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe("daemon self-write invalidation", () => {
       handles.push(handle);
       await handle.ready;
 
-      getSharedFileSystem().unlink(file);
+      daemonSelfWrites.fileSystem.unlink(file);
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateAll).not.toHaveBeenCalled();
@@ -145,7 +145,7 @@ describe("daemon self-write invalidation", () => {
     handles.push(handle);
     await handle.ready;
 
-    getSharedFileSystem().writeFile(file, "written by the daemon\n");
+    daemonSelfWrites.fileSystem.writeFile(file, "written by the daemon\n");
     await wait(20);
     nodeFs.writeFileSync(file, "then overwritten by an editor\n");
     await wait(DEBOUNCE_MARGIN_MS);

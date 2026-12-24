@@ -22,6 +22,11 @@ function digestOf(fs: FileSystem, path: string): string | undefined {
   }
 }
 
+function diskMatches(fs: FileSystem, path: string, entry: LedgerEntry): boolean {
+  if (entry.kind === "removal") return !fs.exists(path);
+  return digestOf(fs, path) === entry.digest;
+}
+
 export function createSelfWriteLedger(fs: FileSystem): SelfWriteLedger {
   const entries = new Map<string, LedgerEntry>();
   function record(path: string, entry: LedgerEntry): void {
@@ -45,15 +50,7 @@ export function createSelfWriteLedger(fs: FileSystem): SelfWriteLedger {
 
     shouldSuppress(path: string): boolean {
       const entry = entries.get(path);
-      if (!entry) return false;
-
-      if (entry.kind === "removal") {
-        if (fs.exists(path)) return false;
-        entries.delete(path);
-        return true;
-      }
-
-      if (digestOf(fs, path) !== entry.digest) return false;
+      if (!entry || !diskMatches(fs, path, entry)) return false;
       entries.delete(path);
       return true;
     },

@@ -1,3 +1,6 @@
+import { daemonSelfWrites } from "../daemon-freshness/daemon-self-writes.js";
+import { engineProvider } from "../daemon-freshness/engine-provider.js";
+import { syncWithDisk } from "../daemon-freshness/sync-with-disk.js";
 import { EngineError, type ErrorCode } from "../domain/errors.js";
 import { validateFilePath } from "../domain/security.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
@@ -15,12 +18,10 @@ import { setExport } from "../operations/setExport.js";
 import { assertFileExists, assertSupportedSourceFile } from "../utils/assert-file.js";
 import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
-import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
 import { OPERATION_SPECS, type OperationSpec } from "./operation-specs.js";
 import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
-import { drainPendingMutations, getSharedFileSystem } from "./self-write-state.js";
 
-const defaultFs = getSharedFileSystem();
+const defaultFs = daemonSelfWrites.fileSystem;
 
 interface OperationDescriptor extends OperationSpec {
   invoke(
@@ -279,6 +280,7 @@ export async function dispatchRequest(
 ): Promise<DispatchResponse> {
   try {
     resetDiscoveryCaches();
+    syncWithDisk(daemonSelfWrites.diskStamps, engineProvider);
 
     const descriptor = OPERATIONS[req.method];
     if (!descriptor) {
@@ -299,7 +301,7 @@ export async function dispatchRequest(
     if (pathError) return pathError;
 
     const result = (await descriptor.invoke(
-      () => getProjectEngine(workspace),
+      () => engineProvider.getProjectEngine(workspace),
       parsed.data,
       workspace,
     )) as Record<string, unknown>;
@@ -309,7 +311,7 @@ export async function dispatchRequest(
       Array.isArray(result.filesModified) &&
       (result.filesModified as string[]).length > 0
     ) {
-      const engine = await getProjectEngine(workspace);
+      const engine = await engineProvider.getProjectEngine(workspace);
       const diagnostics = await getTypeErrorsForFiles(
         engine,
         result.filesModified as string[],
@@ -334,9 +336,9 @@ export async function dispatchRequest(
 }
 
 function refreshWrittenFiles(): void {
-  for (const filePath of drainPendingMutations()) {
+  for (const filePath of daemonSelfWrites.drainPending()) {
     try {
-      refreshWrittenFile(filePath);
+      engineProvider.refreshWrittenFile(filePath);
     } catch {}
   }
 }

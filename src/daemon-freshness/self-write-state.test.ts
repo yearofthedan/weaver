@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
-import { createSelfWriteState, getSharedFileSystem } from "./self-write-state.js";
+import { createSelfWriteState } from "./self-write-state.js";
 
 describe("createSelfWriteState", () => {
   it("suppresses exactly the next event for a path written through its filesystem", () => {
@@ -47,11 +47,5 @@ describe("createSelfWriteState", () => {
 
     expect(state.drainPending()).toEqual(["/w/written-twice.ts", "/w/removed.ts"]);
     expect(state.drainPending()).toEqual([]);
-  });
-});
-
-describe("the daemon's shared filesystem", () => {
-  it("is one instance, so every dispatched operation records into the same ledger", () => {
-    expect(getSharedFileSystem()).toBe(getSharedFileSystem());
   });
 });

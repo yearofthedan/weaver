@@ -4,7 +4,11 @@ import type { DirEntry, FileSystem } from "../ports/filesystem.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import { compileGlob } from "./globs.js";
 
-export const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".nuxt", ".output", ".vite"]);
+const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".nuxt", ".output", ".vite"]);
+
+export function isInSkippedDir(filePath: string): boolean {
+  return filePath.split(path.sep).some((segment) => SKIP_DIRS.has(segment));
+}
 
 const defaultFs = new NodeFileSystem();
 

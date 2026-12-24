@@ -125,16 +125,22 @@ project:
       test: { modules: { tests: { dependencies: [domain, ports.node-filesystem, operations] } } }
     daemon:
       description: >-
-        Serving requests on the socket: the operation specs, the dispatcher that alone shapes errors, the request queue,
-        the engine singleton and the file watcher
+        Serving requests on the socket: the operation specs, the dispatcher that alone shapes errors and the request
+        queue
       dir: src/daemon
+      dependencies: [domain, daemon-freshness, operations, utils, npm:zod, 'node:net', 'node:path']
+    daemon-freshness:
+      description: >-
+        The engine singleton and keeping it in step with the disk: the file watcher, the record of the daemon's own
+        writes, and the file stamps checked at the start of each request
+      dir: src/daemon-freshness
       dependencies:
-        [domain, ports.node-filesystem, operations, ports.interface, ts-engine, utils, npm:chokidar, npm:zod,
-         'node:crypto', 'node:net', 'node:path']
+        [operations, ports.interface, ports.node-filesystem, ts-engine, utils, npm:chokidar, 'node:crypto',
+         'node:path']
     daemon-lifecycle:
       description: Starting, finding, stopping and shutting down a workspace's daemon process, and its log
       dir: src/daemon-lifecycle
-      dependencies: [daemon, ports.interface, utils, 'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
+      dependencies: [daemon, daemon-freshness, ports.interface, utils, 'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
       test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
     adapters:
       description: The CLI, with one subcommand per operation and the skills install command
@@ -145,7 +151,7 @@ project:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared, ports.helpers] }
     modules:
-      shared: { description: 'Test helpers, fixture projects and the scenario runner', dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, daemon, daemon-lifecycle, npm:zod] }
+      shared: { description: 'Test helpers, fixture projects and the scenario runner', dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, daemon, daemon-freshness, daemon-lifecycle, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure]
