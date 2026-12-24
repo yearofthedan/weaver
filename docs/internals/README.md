@@ -20,7 +20,7 @@ User-facing reference is in [docs/commands/](../commands/). This directory docum
 | `find-references` | [find-references.md](./find-references.md) |
 | `find-importers` | [find-importers.md](./find-importers.md) |
 | `get-definition` | [get-definition.md](./get-definition.md) |
-| the type check after a write | [get-type-errors.md](./get-type-errors.md) |
+| the type check after a write | [post-write-type-check.md](./post-write-type-check.md) |
 | `search-text` | [search-text.md](./search-text.md) |
 | `replace-text` | [replace-text.md](./replace-text.md) |
 

@@ -8,7 +8,7 @@ a write operation returns, having recorded the files it modified
   ▼ dispatchRequest (src/daemon/dispatcher.ts)
   │   getTypeErrorsForFiles(engine, result.filesModified, scope)
   │   unless the request passed checkTypeErrors: false
-  ▼ engine.getTypeErrors(file, scope), once per modified file
+  ▼ engine.getTypeErrors(file), once per modified file
   │     getDiagnosticServiceForFile(file) → the config's diagnostic service,
   │       adding the file to its script set when the tsconfig excludes it
   │     getSemanticDiagnostics(file)
@@ -79,18 +79,6 @@ by `getDiagnosticServiceForFile` before the query, the same move `ensureProject`
 ts-morph side. A path the host cannot read stays absent from the program, and querying it throws
 `Could not find source file`, which the dispatcher surfaces as `INTERNAL_ERROR`.
 
-**A project-wide check reports the closure.**
-`typeCheckedFiles`' closure over the compiled program is the whole scope: `checked` is that set,
-`describeCheckedScope` counts it, and the diagnostic loop is handed the same set, so a file counted
-as checked is a file that was diagnosed. The walked set — `program.getSourceFiles()` — is what
-`unchecked` derives from, so a file outside the closure but inside the walked set still reads as
-unchecked.
-
-The closure is not filtered by `isOwnWorkspaceFile`, so a file under `node_modules/` that an
-included file imports is diagnosed — what `tsc` does for a non-declaration file in its program.
-Only the `checked.files` *count* excludes dependencies, so such a file is reported without being
-counted.
-
 The drain runs at the end of the dispatch because `refreshFromFileSystemSync` replaces a node
 tree the in-flight operation still holds references into (see the constraint below). A file the
 operation deleted reaches it too: `refreshFromFileSystemSync` returns `Deleted` and forgets the
@@ -114,17 +102,4 @@ Because the eviction lives in the daemon's decorated filesystem, an engine drive
 `createSelfWriteState`, as the `moveFile`/`moveDirectory` cases do.
 
 **The workspace file set is deliberately wider than the compiled program.**
-`TsMorphEngine.addWorkspaceFiles` adds every `.ts`/`.tsx`/`.js`/`.jsx` file under the workspace to the ts-morph project regardless of `allowJs`, so a `.js` file that is never type-checked still gets navigation and import rewriting — that is what lets a `moveFile` repoint a `.js` importer. Editors draw the same distinction: a `.js` file in a TS project with `allowJs` off gets language features but no diagnostics.
-
-**Project-wide mode must therefore filter to program members before asking for diagnostics.**
-`getSemanticDiagnostics` throws (`Could not find source file`) for any path the program does not contain, so `tsGetTypeErrorsForProject` skips anything `program.getSourceFile(filePath)` does not resolve. Filter on program membership, never on the file extension: a project with `allowJs: true` has its `.js` files *in* the program and their errors must still be reported.
-
-**Diagnostics do not follow the workspace walk — but the answer is not the tsconfig's file list either.**
-`typeCheckedFiles` (`src/ts-engine/type-errors/type-check-scope.ts`) closes the tsconfig's roots over the program's own module resolution and reports only what that reaches. Both halves matter. Following the walk means judging test files and scripts under compiler options meant for other files: measured on this repo, 251 reported errors against 2, with `pnpm check` green — 99% of them artefacts, and the 100-diagnostic cap entirely consumed by them. But filtering to `parseJsonConfigFileContent`'s raw `fileNames` under-reports instead: a file outside `include` that an included file imports is part of the program and `tsc` does report it. The closure is what makes both true at once.
-
-**The shared rule must compute the closure rather than select from a prepared set.**
-An earlier shape took two prepared file sets and picked one, which left each caller to get the closure right alone — and it did not: a set seeded from the tsconfig's raw `fileNames` is not closed, so the imported-but-excluded files the rule exists to keep were silently dropped. If a change makes the shared module take a set instead of computing one, this defect comes back.
-
-**The closure walks `SourceFile.imports` and `Program.getResolvedModule`, neither of which is in TypeScript's public `.d.ts`.**
-Both exist at runtime and are what the compiler itself uses. The public alternative — `ts.preProcessFile` plus `ts.resolveModuleName` — reimplements module resolution and can disagree with what the program actually did, which would be a subtler wrong answer than depending on an internal. The failure mode to watch is silent: if an upgrade made `getResolvedModule` return `undefined` rather than throw, the closure would quietly shrink and project-wide would go back to under-reporting, with nothing in `pnpm check` to catch it: the closure tests drive ts-morph's bundled compiler, and the one project-wide test that uses the installed one runs on a fixture with no imports.
-
+`ProjectHost.addWorkspaceFiles` adds every `.ts`/`.tsx`/`.js`/`.jsx` file under the workspace to the ts-morph project regardless of `allowJs`, so a `.js` file that is never type-checked still gets navigation and import rewriting — that is what lets a `moveFile` repoint a `.js` importer. Editors draw the same distinction: a `.js` file in a TS project with `allowJs` off gets language features but no diagnostics.
