@@ -27,6 +27,8 @@ function watchWithSpies(dir: string) {
     TS_EXTENSIONS,
     buildWatcherCallbacks({
       shouldSuppress: daemonSelfWrites.shouldSuppress,
+      takeChange: daemonSelfWrites.diskStamps.takeChange,
+      recordStamp: daemonSelfWrites.diskStamps.record,
       invalidateFile,
       invalidateAll,
     }),
