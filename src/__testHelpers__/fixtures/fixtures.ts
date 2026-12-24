@@ -16,7 +16,6 @@ export const FIXTURES = {
     name: "ts-errors",
     desc: "Mixed error types: basic TS2345, chained diagnostics, 102+ TS2322 in many-errors",
   },
-  ts100Errors: { name: "ts-100-errors", desc: "Single file with exactly 100 TS2322 errors" },
   deleteFileTs: {
     name: "delete-file-ts",
     desc: "Barrel re-export + type-only import + out-of-project importer of target.ts",

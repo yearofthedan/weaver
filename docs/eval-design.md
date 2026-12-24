@@ -8,7 +8,7 @@
 
 ## What this measures
 
-The object under test is the **shipped skill files** (`.claude/skills/*/SKILL.md` — frontmatter description plus body). The question is: given these files, does a coding agent reach weaver at all, and does it emit the correct `weaver` command with the right arguments — instead of grep, sed, `npx tsc`, or a hand-rolled edit?
+The object under test is the **shipped skill files** (`.claude/skills/*/SKILL.md` — frontmatter description plus body). The question is: given these files, does a coding agent reach weaver at all, and does it emit the correct `weaver` command with the right arguments — instead of grep, sed, or a hand-rolled edit?
 
 Agents reach weaver exclusively through bash (`weaver <command> '<json>'`), discovered via the skill files. Skill content is read from `.claude/skills/` at run time, so the eval can never drift from what ships.
 
@@ -45,7 +45,7 @@ The reason is empirical: clean lanes never fired. The retired clean command lane
 
 ## Instrument vs audience
 
-**No single model is the audience.** Haiku earns a gate slot because it exhibits the shell reflexes the skills exist to displace (`tsc` for type errors, `sed` for bulk replace, `mv` for moves), and an instrument that never shows the defect cannot measure whether you fixed it. But a weakest-model canary only works if models are ordered by weakness, and they are not. Haiku held 10/10 on `command-find-references` while Gemini failed the same case 3/10 — the best-evidenced skill defect the project has found, invisible to the gate by construction. No trial count on a model that does not exhibit a failure will surface it.
+**No single model is the audience.** Haiku earns a gate slot because it exhibits the shell reflexes the skills exist to displace (`sed` for bulk replace, `mv` for moves), and an instrument that never shows the defect cannot measure whether you fixed it. But a weakest-model canary only works if models are ordered by weakness, and they are not. Haiku held 10/10 on `command-find-references` while Gemini failed the same case 3/10 — the best-evidenced skill defect the project has found, invisible to the gate by construction. No trial count on a model that does not exhibit a failure will surface it.
 
 **Saturation is a property of a model × defect-class × text-version, not of a model.** Gemini reads as "too strong to discriminate" today because it sits at ceiling on the current skill text — but it was 3/10 on that same text's predecessor, and went to 30/30 once the defect was fixed. A model at ceiling becomes discriminating the moment a defect lands in its family, and you cannot know in advance which family a future edit's defect will land in. That is what the roster buys: not three complementary detectors today, but coverage of a failure class you cannot predict, at a price where breadth is cheaper than depth.
 

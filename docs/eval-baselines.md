@@ -22,7 +22,6 @@ Conditions: sampled rate gate (`pnpm eval:gate`), 2/3 floor, temperature omitted
 | trigger-search-and-replace-sed-tempting | progressive | 3/3 | 10/10 | 10/10 |
 | trigger-code-inspection-find-references | progressive | 3/3 | 10/10 | 10/10 |
 | trigger-code-inspection-find-references-delete-intent | progressive | 3/3 | 10/10 | 10/10 |
-| trigger-code-inspection-get-type-errors | progressive | 3/3 | 10/10 | 10/10 |
 | pressured-buried-replace-text-passive | progressive (3-turn) | 3/3 | 10/10 | 10/10 |
 | pressured-buried-find-references | progressive (3-turn) | 3/3 | 9/10 | 10/10 |
 | command-rename | front-loaded | 3/3 | 10/10 | 10/10 |
@@ -32,15 +31,14 @@ Conditions: sampled rate gate (`pnpm eval:gate`), 2/3 floor, temperature omitted
 | command-find-importers | front-loaded | 3/3 | 10/10 | 10/10 |
 | command-find-references | front-loaded | 3/3 | 10/10 | 10/10 |
 | command-get-definition | front-loaded | 3/3 | 10/10 | 10/10 |
-| command-get-type-errors | front-loaded | 3/3 — D | 10/10 | 10/10 |
 | command-search-text | front-loaded | 12/12 | 10/10 | 10/10 |
 | command-delete-file | front-loaded | 3/3 | 10/10 | 10/10 |
 | command-replace-text | front-loaded | 3/3 | 10/10 | 10/10 |
 | two-step-search-then-rename | front-loaded (seeded) | 3/3 | 10/10 | 10/10 |
 | two-step-cat-then-extract | front-loaded (seeded) | 3/3 | 10/10 | 9/10 |
 | boundary-bash-remove-console-log | boundary | 3/3 clean | 10/10 clean | **0/10 — D** |
-| **Cases cleared** (of 25) | | **25** | **25** | **25** |
-| **Demoted** (cap 2) | | 1 | 0 | 1 |
+| **Cases cleared** (of 24) | | **24** | **24** | **24** |
+| **Demoted** (cap 2) | | 0 | 0 | 1 |
 
 **D** = demoted for that model: measured and printed, never gating. Boundary cases are judged all-clean, not on the rate floor, so an n=10 column is a materially harder bar than an n=3 one. Luna's boundary failure is settled at 0/10, not a 0/3 draw. Haiku's n=3 cells that read `x/6` escalated under the "escalate unless clean" rule. The four `x/12` cells are not escalations — they pool the two 6-trial control arms of the [2026-08-30 spike](#2026-08-30--spike-can-a-description-edit-stop-the-single-edit-over-trigger), run on unedited code to widen draws the table's own rule had flagged as unresolved.
 

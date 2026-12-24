@@ -95,16 +95,7 @@ describe("registerOperationSubcommands help rendering", () => {
     expect(help).toContain("Absolute destination path");
   });
 
-  it("get-type-errors subcommand help marks its optional file param", () => {
-    const program = buildProgram();
-    const help = captureHelp(findCmd(program, "get-type-errors"));
-    expect(help).toContain("file");
-    expect(help).toContain(
-      "(optional) Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file",
-    );
-  });
-
-  it("all 13 subcommands are registered", () => {
+  it("all 12 subcommands are registered", () => {
     const program = buildProgram();
     const names = program.commands.map((c) => c.name());
     expect(names).toContain("rename");
@@ -115,12 +106,11 @@ describe("registerOperationSubcommands help rendering", () => {
     expect(names).toContain("find-importers");
     expect(names).toContain("find-references");
     expect(names).toContain("get-definition");
-    expect(names).toContain("get-type-errors");
     expect(names).toContain("search-text");
     expect(names).toContain("delete-file");
     expect(names).toContain("replace-text");
     expect(names).toContain("set-export");
-    expect(names.length).toBe(13);
+    expect(names.length).toBe(12);
   });
 
   it("replace-text help includes edits field with surgical mode description", () => {

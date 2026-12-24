@@ -1,7 +1,5 @@
 # Internals: get-type-errors
 
-User-facing reference: [docs/commands/get-type-errors.md](../commands/get-type-errors.md).
-
 ## How it works
 
 ```

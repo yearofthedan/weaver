@@ -72,7 +72,7 @@ The engine manages a per-tsconfig cache internally, so in a monorepo each packag
 
 `src/daemon/dispatcher.ts` uses an `OPERATIONS` descriptor table (operation dispatch only — compiler resolution lives in `src/daemon/engine-provider.ts`). Each entry owns:
 
-- `pathParams` — the params that hold file paths, each declared once as a `[name, role]` pair. The name is a top-level key (`file`) or one per element of an array (`edits[].file`); the role is `source`, `destination`, `opaque` or `tsconfig`. Every declared path is checked against the workspace boundary, then validated by role: a `source` path must exist, a `tsconfig` path must exist and be a file, a `source` or `destination` path must carry a supported source extension, and an `opaque` path (a directory, and `edits[].file`) is boundary-checked only.
+- `pathParams` — the params that hold file paths, each declared once as a `[name, role]` pair. The name is a top-level key (`file`) or one per element of an array (`edits[].file`); the role is `source`, `destination` or `opaque`. Every declared path is checked against the workspace boundary, then validated by role: a `source` path must exist, a `source` or `destination` path must carry a supported source extension, and an `opaque` path (a directory, and `edits[].file`) is boundary-checked only.
 - `schema` — Zod schema for input validation at the socket boundary
 - `invoke(getEngine, params, workspace)` — calls the operation function with the project engine accessor
 
@@ -83,7 +83,7 @@ CLI subcommand
   → dispatcher.ts: OPERATIONS[method] (OPERATION_SPECS entry + invoke)
       1. validate params (schema.safeParse)
       2. check every declared path against the workspace boundary
-      3. validate each path by its declared role (existence, supported extension, tsconfig file)
+      3. validate each path by its declared role (existence, supported extension)
       4. descriptor.invoke(() => getProjectEngine(workspace), params, workspace)
       5. return { status: "success" | "warn", ...result }
 ```
@@ -97,7 +97,7 @@ Adding a new operation requires one entry in `OPERATION_SPECS` (`src/daemon/oper
 Each operation has a page in [`docs/internals/`](internals/) describing its behaviour. They fall into three groups:
 
 - **Mutating** (`rename`, `moveFile`, `moveDirectory`, `moveSymbol`, `deleteFile`, `setExport`, `extractFunction`): delegate to the matching `Engine` action and take a `WorkspaceScope`.
-- **Read-only** (`findReferences`, `findImporters`, `getDefinition`, `getTypeErrors`): do not write. `findReferences` and `getDefinition` take no workspace — the boundary is enforced on the query file, not on the locations returned.
+- **Read-only** (`findReferences`, `findImporters`, `getDefinition`): do not write. `findReferences` and `getDefinition` take no workspace — the boundary is enforced on the query file, not on the locations returned.
 - **Filesystem-only** (`searchText`, `replaceText`): answer from the filesystem alone and never consult the engine. `searchText` walks from the workspace root and filters sensitive files; `replaceText` declares `edits[].file`, which the CLI resolves against `--workspace` before sending and the dispatcher boundary-checks before the operation runs.
 
 ---

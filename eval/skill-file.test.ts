@@ -31,7 +31,7 @@ const SHIPPED_SKILLS = [
     name: "weaver-code-inspection",
     path: ".claude/skills/weaver-code-inspection/SKILL.md",
     packageEntry: ".claude/skills/weaver-code-inspection",
-    operations: ["find-references", "get-definition", "get-type-errors"],
+    operations: ["find-references", "get-definition"],
     errorCodes: ["DAEMON_STARTING", "SYMBOL_NOT_FOUND", "FILE_NOT_FOUND"],
   },
 ];

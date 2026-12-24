@@ -10,7 +10,6 @@ const DeleteFileArgsSchema = OPERATION_SPECS.deleteFile.schema;
 const FindImportersArgsSchema = OPERATION_SPECS.findImporters.schema;
 const FindReferencesArgsSchema = OPERATION_SPECS.findReferences.schema;
 const GetDefinitionArgsSchema = OPERATION_SPECS.getDefinition.schema;
-const GetTypeErrorsArgsSchema = OPERATION_SPECS.getTypeErrors.schema;
 const SearchTextArgsSchema = OPERATION_SPECS.searchText.schema;
 const ReplaceTextArgsSchema = OPERATION_SPECS.replaceText.schema;
 const TextEditSchema = ReplaceTextArgsSchema.shape.edits.unwrap().element;
@@ -161,20 +160,6 @@ describe("schema parameter descriptions", () => {
   describe("GetDefinitionArgsSchema", () => {
     it("file field carries its description", () => {
       expect(GetDefinitionArgsSchema.shape.file.description).toBe("Absolute path to the file");
-    });
-  });
-
-  describe("GetTypeErrorsArgsSchema", () => {
-    it("file optional field carries its description", () => {
-      expect(GetTypeErrorsArgsSchema.shape.file.description).toContain(
-        "Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file",
-      );
-    });
-
-    it("tsconfig optional field carries its description", () => {
-      expect(GetTypeErrorsArgsSchema.shape.tsconfig.description).toContain(
-        "Absolute path, or a path relative to the workspace root, of the tsconfig.json",
-      );
     });
   });
 
@@ -399,33 +384,6 @@ describe("schema validation", () => {
         excludeGlob: "docs/**",
       });
       expect(result.success).toBe(false);
-    });
-  });
-
-  describe("GetTypeErrorsArgsSchema (file/tsconfig mutual exclusion)", () => {
-    it("accepts neither file nor tsconfig", () => {
-      expect(GetTypeErrorsArgsSchema.safeParse({}).success).toBe(true);
-    });
-
-    it("accepts file alone", () => {
-      expect(GetTypeErrorsArgsSchema.safeParse({ file: "/a.ts" }).success).toBe(true);
-    });
-
-    it("accepts tsconfig alone", () => {
-      expect(GetTypeErrorsArgsSchema.safeParse({ tsconfig: "tsconfig.json" }).success).toBe(true);
-    });
-
-    it("rejects file and tsconfig together, naming both in the issue", () => {
-      const result = GetTypeErrorsArgsSchema.safeParse({
-        file: "/a.ts",
-        tsconfig: "tsconfig.json",
-      });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0].message).toBe(
-          "Provide either 'file' or 'tsconfig', not both",
-        );
-      }
     });
   });
 });

@@ -32,6 +32,28 @@ describe("semanticErrorReport", () => {
     expect(result.errorCount).toBe(1);
   });
 
+  it("keeps only the top message of a chained diagnostic", () => {
+    const chain: ts.DiagnosticMessageChain = {
+      messageText: "Type 'string' is not assignable to type 'number'.",
+      category: ts.DiagnosticCategory.Error,
+      code: 2322,
+      next: [
+        {
+          messageText: "The expected type comes from the return type of 'f'.",
+          category: ts.DiagnosticCategory.Message,
+          code: 2322,
+        },
+      ],
+    };
+    const ls = serviceReturning([
+      { ...diagnostic(ts.DiagnosticCategory.Error, 2322), messageText: chain },
+    ]);
+
+    const result = semanticErrorReport(ls, ["/any/file.ts"]);
+
+    expect(result.diagnostics[0].message).toBe("Type 'string' is not assignable to type 'number'.");
+  });
+
   it("collects the errors of every file it is given", () => {
     const ls = {
       getSemanticDiagnostics: (fileName: string) =>

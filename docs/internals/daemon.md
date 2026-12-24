@@ -69,7 +69,7 @@ A request whose handling throws is reported and logged, and does not stop the re
 
 ## Path params
 
-Each operation declares its path params in `OPERATION_SPECS` (`src/daemon/operation-specs.ts`), which the dispatcher and the CLI both read. A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination`, `opaque` or `tsconfig`.
+Each operation declares its path params in `OPERATION_SPECS` (`src/daemon/operation-specs.ts`), which the dispatcher and the CLI both read. A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination` or `opaque`.
 
 The daemon validates every path a declaration names against the workspace boundary. Resolution happens before the request exists: `resolveRelativePaths` runs in the CLI before it sends, and again in the scenario runner. A client speaking the socket protocol directly sends absolute paths — a relative value reaches the boundary check unresolved, where it is compared against the daemon's own working directory rather than the request's workspace.
 
@@ -148,7 +148,7 @@ Opt-in per-request logging for debugging daemon issues. Disabled by default — 
 
 ```bash
 weaver daemon --workspace /path --verbose
-weaver get-type-errors --workspace /path --verbose '{}'
+weaver search-text --workspace /path --verbose '{"pattern": "TODO"}'
 ```
 
 Every operation takes the flag. It passes through `ensureDaemon(workspace, { fs, verbose })` to the `weaver daemon` command that `spawnDaemon` runs, so it only affects a daemon that this call spawns. A daemon that is already running keeps the setting it started with: run `weaver stop` first to change it. A respawn after a rebuild takes the setting from the call that triggers it.

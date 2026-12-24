@@ -63,7 +63,7 @@ With type errors after the write:
 }
 ```
 
-Read-only commands (`find-references`, `find-importers`, `get-definition`, `get-type-errors`, `search-text`) carry their result under a command-specific field — see the relevant [command page](../commands/) for the exact shape.
+Read-only commands (`find-references`, `find-importers`, `get-definition`, `search-text`) carry their result under a command-specific field — see the relevant [command page](../commands/) for the exact shape.
 
 Read-only results are never filtered to the workspace boundary. Hiding cross-package references would be worse than showing them.
 

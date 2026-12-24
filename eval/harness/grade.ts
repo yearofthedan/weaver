@@ -15,7 +15,6 @@ export const SUBCOMMAND_MUTABILITY: Record<string, SubcommandMutability> = {
   "find-references": "read-only",
   "find-importers": "read-only",
   "get-definition": "read-only",
-  "get-type-errors": "read-only",
   "search-text": "read-only",
 };
 

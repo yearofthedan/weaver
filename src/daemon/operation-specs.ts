@@ -154,28 +154,6 @@ const ReplaceTextBaseSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-const GetTypeErrorsBaseSchema = z.object({
-  file: z
-    .string()
-    .min(1, "file path must not be empty")
-    .optional()
-    .describe(
-      "Absolute path to a single .ts, .tsx, .mts, .cts, .js, or .jsx file to check (omit to check the whole project)",
-    ),
-  tsconfig: z
-    .string()
-    .min(1, "tsconfig path must not be empty")
-    .optional()
-    .describe(
-      "Absolute path, or a path relative to the workspace root, of the tsconfig.json to answer for (omit to use the tsconfig discovered from the workspace root). Mutually exclusive with file.",
-    ),
-});
-
-const GetTypeErrorsArgsSchema = GetTypeErrorsBaseSchema.refine(
-  (d) => !(d.file !== undefined && d.tsconfig !== undefined),
-  { message: "Provide either 'file' or 'tsconfig', not both" },
-);
-
 const DeleteFileArgsSchema = z.object({
   file: z
     .string()
@@ -277,7 +255,7 @@ const MoveDirectoryArgsSchema = z.object({
     .describe("When false, skip the post-write type check; defaults to on"),
 });
 
-type PathParamRole = "source" | "destination" | "opaque" | "tsconfig";
+type PathParamRole = "source" | "destination" | "opaque";
 
 export interface OperationSpec {
   cliName: string;
@@ -335,14 +313,6 @@ export const OPERATION_SPECS = {
     cliName: "get-definition",
     schema: GetDefinitionArgsSchema,
     pathParams: [["file", "source"]],
-  },
-  getTypeErrors: {
-    cliName: "get-type-errors",
-    schema: GetTypeErrorsArgsSchema,
-    pathParams: [
-      ["file", "source"],
-      ["tsconfig", "tsconfig"],
-    ],
   },
   searchText: { cliName: "search-text", schema: SearchTextArgsSchema, pathParams: [] },
   deleteFile: {

@@ -33,7 +33,6 @@ All operation commands accept JSON over CLI argument or stdin and return JSON on
 | [`find-references`](./find-references.md) | Every reference to a symbol. |
 | [`find-importers`](./find-importers.md) | Every file that imports a given file. |
 | [`get-definition`](./get-definition.md) | Definition location(s) for a symbol. |
-| [`get-type-errors`](./get-type-errors.md) | Project-wide or per-file TypeScript errors. |
 
 ## Search and replace
 

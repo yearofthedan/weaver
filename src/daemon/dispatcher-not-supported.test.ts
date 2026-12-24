@@ -40,7 +40,6 @@ const EXTRA_PARAMS: Record<string, Record<string, unknown>> = {
   findImporters: {},
   findReferences: { line: 1, col: 17 },
   getDefinition: { line: 1, col: 17 },
-  getTypeErrors: {},
   deleteFile: {},
 };
 
@@ -48,9 +47,7 @@ const DESTINATION_PARAMS = new Set(["newPath", "destFile"]);
 
 function analysableParams(method: string): string[] {
   const specs: Readonly<Record<string, OperationSpec>> = OPERATION_SPECS;
-  return specs[method].pathParams
-    .map(([key]) => key)
-    .filter((p) => p !== "tsconfig" && p !== "edits[].file");
+  return specs[method].pathParams.map(([key]) => key).filter((p) => p !== "edits[].file");
 }
 
 function paramsWithVue(method: string, vueParam: string, dir: string): Record<string, unknown> {
@@ -223,36 +220,6 @@ describe(".vue files are invisible where the include set reaches them", () => {
 
     expect(JSON.stringify(result)).not.toContain(".vue");
   });
-
-  test("getTypeErrors answers the same diagnostics as the project without SFCs", async ({
-    seedInlineFixture,
-  }) => {
-    const withSfc = await seedInlineFixture(files(true));
-    const withoutSfc = await seedInlineFixture(files(false));
-
-    const withSfcResult = await dispatchRequest({ method: "getTypeErrors", params: {} }, withSfc);
-    const withoutSfcResult = await dispatchRequest(
-      { method: "getTypeErrors", params: {} },
-      withoutSfc,
-    );
-
-    const brokenDiagnostic = {
-      file: expect.stringContaining("broken.ts"),
-      line: 1,
-      col: 14,
-      code: 2322,
-    };
-    expect(withSfcResult).toMatchObject({
-      status: "success",
-      errorCount: 1,
-      diagnostics: [brokenDiagnostic],
-    });
-    expect(withoutSfcResult).toMatchObject({
-      status: "success",
-      errorCount: 1,
-      diagnostics: [brokenDiagnostic],
-    });
-  });
 });
 
 describe("text operations and non-file params are unaffected", () => {
@@ -314,22 +281,5 @@ describe("text operations and non-file params are unaffected", () => {
       filesMoved: expect.arrayContaining([path.join(dir, "src/ui/Button.vue")]),
     });
     expect(fs.existsSync(path.join(dir, "src/ui/Button.vue"))).toBe(true);
-  });
-
-  test("getTypeErrors answers for a named tsconfig in a workspace holding SFCs", async ({
-    seedInlineFixture,
-  }) => {
-    const dir = await seedInlineFixture({
-      "tsconfig.json": TSCONFIG_MATCHING_SFC,
-      [UTILS_TS]: UTILS_CONTENT,
-      [APP_VUE]: APP_VUE_CONTENT,
-    });
-
-    const result = await dispatchRequest(
-      { method: "getTypeErrors", params: { tsconfig: path.join(dir, "tsconfig.json") } },
-      dir,
-    );
-
-    expect(result).toMatchObject({ status: "success" });
   });
 });

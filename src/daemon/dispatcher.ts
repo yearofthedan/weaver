@@ -6,18 +6,13 @@ import { extractFunction } from "../operations/extractFunction.js";
 import { findImporters } from "../operations/findImporters.js";
 import { findReferences } from "../operations/findReferences.js";
 import { getDefinition } from "../operations/getDefinition.js";
-import { getTypeErrors } from "../operations/getTypeErrors.js";
 import { moveDirectory } from "../operations/moveDirectory.js";
 import { moveFile } from "../operations/moveFile.js";
 import { rename } from "../operations/rename.js";
 import { replaceText } from "../operations/replaceText.js";
 import { searchText } from "../operations/searchText.js";
 import { setExport } from "../operations/setExport.js";
-import {
-  assertFileExists,
-  assertSupportedSourceFile,
-  assertTsConfigFile,
-} from "../utils/assert-file.js";
+import { assertFileExists, assertSupportedSourceFile } from "../utils/assert-file.js";
 import { declaredPathValues } from "../utils/resolve-path-params.js";
 import { resetDiscoveryCaches } from "../utils/ts-project.js";
 import { getProjectEngine, refreshWrittenFile } from "./engine-provider.js";
@@ -154,16 +149,6 @@ const OPERATIONS: Readonly<Record<string, OperationDescriptor>> = {
     },
   },
 
-  getTypeErrors: {
-    ...OPERATION_SPECS.getTypeErrors,
-    async invoke(getEngine, params, workspace) {
-      const { file, tsconfig } = params as { file?: string; tsconfig?: string };
-      const engine = await getEngine();
-      const scope = new WorkspaceScope(workspace, defaultFs);
-      return getTypeErrors(engine, file, scope, tsconfig);
-    },
-  },
-
   searchText: {
     ...OPERATION_SPECS.searchText,
     async invoke(_getEngine, params, workspace) {
@@ -279,10 +264,6 @@ function validatePathParams(
   for (const [declaration, role] of descriptor.pathParams) {
     if (role === "opaque") continue;
     for (const value of declaredPathValues(params, declaration)) {
-      if (role === "tsconfig") {
-        assertTsConfigFile(value, scope.fs);
-        continue;
-      }
       if (role === "source") assertFileExists(value, scope.fs);
       assertSupportedSourceFile(value);
     }

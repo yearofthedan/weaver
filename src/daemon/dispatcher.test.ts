@@ -149,40 +149,6 @@ describe("dispatchRequest success format", () => {
 });
 
 describe("dispatchRequest per-operation dispatch", () => {
-  test("dispatches getTypeErrors and returns diagnostics shape", async ({ seedNamedFixture }) => {
-    const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
-    const result = (await dispatchRequest({ method: "getTypeErrors", params: {} }, dir)) as Record<
-      string,
-      unknown
-    >;
-    expect(result.status).toBe("success");
-    expect(result).toHaveProperty("diagnostics");
-    expect(result).toHaveProperty("errorCount");
-    expect(result).toHaveProperty("truncated");
-  }, 15_000);
-
-  test("wires a project-wide getTypeErrors through the dispatcher against a workspace holding an excluded JS file", async ({
-    seedInlineFixture,
-  }) => {
-    const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true },
-        include: ["src"],
-      }),
-      "src/main.ts": "export const value: number = 1;",
-      "jest.config.js": "module.exports = { testEnvironment: 'node' };",
-    });
-
-    const result = (await dispatchRequest({ method: "getTypeErrors", params: {} }, dir)) as Record<
-      string,
-      unknown
-    >;
-
-    expect(result.status).toBe("success");
-    expect(result.errorCount).toBe(0);
-    expect(result.diagnostics).toEqual([]);
-  }, 15_000);
-
   test("dispatches findReferences and returns references shape", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const file = path.join(dir, "src/clean.ts");

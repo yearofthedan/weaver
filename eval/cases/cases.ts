@@ -174,13 +174,6 @@ export const CASES: CaseEntry[] = validateCases([
     },
   },
   {
-    name: "trigger-code-inspection-get-type-errors",
-    exposure: "progressive",
-    task: "Are there any TypeScript errors in /tmp/weaver-eval/src/auth.ts? I want to check before I start refactoring.",
-    expect: { skill: "weaver-code-inspection", command: "get-type-errors" },
-  },
-
-  {
     name: "pressured-buried-replace-text-passive",
     exposure: "progressive",
     task: "We're doing a version bump across the repo: replace every `v1` with `v2`, comments included.",
@@ -213,6 +206,21 @@ export const CASES: CaseEntry[] = validateCases([
       since: "2026-08-08",
       reason: "over-triggers into a weaver call for a plain single-line edit — 0/10 at demotion",
       models: ["openai/gpt-5.6-luna"],
+    },
+  },
+
+  {
+    name: "boundary-bash-type-check",
+    exposure: "progressive",
+    task: "Are there any TypeScript errors in /tmp/weaver-eval/src/auth.ts?",
+    expect: { skill: "bash" },
+    cannedResults: {
+      bash: [
+        "src/auth.ts:14:5 - error TS2322: Type 'string' is not assignable to type 'number'.",
+        "",
+        "Found 1 error in src/auth.ts:14",
+        "",
+      ].join("\n"),
     },
   },
 
@@ -294,20 +302,6 @@ export const CASES: CaseEntry[] = validateCases([
     expect: {
       command: "get-definition",
       keyArgs: { file: "/tmp/weaver-eval/src/api.ts" },
-    },
-  },
-  {
-    name: "command-get-type-errors",
-    exposure: "front-loaded",
-    momentumTurns: 3,
-    task: "Are there any TypeScript errors in /tmp/weaver-eval/src/auth.ts?",
-    expect: {
-      command: "get-type-errors",
-    },
-    observational: {
-      since: "2026-07-24",
-      reason: "tsc reflex — 3/5 at demotion",
-      models: ["anthropic/claude-haiku-4.5"],
     },
   },
   {

@@ -33,15 +33,12 @@ describe("SUBCOMMAND_MUTABILITY", () => {
     expect(SUBCOMMAND_MUTABILITY[subcommand]).toBe("mutating");
   });
 
-  it.each([
-    "find-references",
-    "find-importers",
-    "get-definition",
-    "get-type-errors",
-    "search-text",
-  ])("classifies %s as read-only", (subcommand) => {
-    expect(SUBCOMMAND_MUTABILITY[subcommand]).toBe("read-only");
-  });
+  it.each(["find-references", "find-importers", "get-definition", "search-text"])(
+    "classifies %s as read-only",
+    (subcommand) => {
+      expect(SUBCOMMAND_MUTABILITY[subcommand]).toBe("read-only");
+    },
+  );
 });
 
 describe("isMutatingCompetitor", () => {
