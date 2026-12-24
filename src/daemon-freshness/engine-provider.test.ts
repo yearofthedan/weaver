@@ -3,14 +3,16 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { TsMorphEngine } from "../ts-engine/engine.js";
-import {
+import { engineProvider } from "./engine-provider.js";
+
+const {
   evictAllDiagnosticParses,
   evictDiagnosticParse,
   getProjectEngine,
   invalidateAll,
   invalidateFile,
   refreshWrittenFile,
-} from "./engine-provider.js";
+} = engineProvider;
 
 const TSCONFIG = JSON.stringify({
   compilerOptions: {

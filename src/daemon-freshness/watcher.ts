@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import { watch } from "chokidar";
-import { SKIP_DIRS } from "../utils/file-walk.js";
+import { isInSkippedDir } from "../utils/file-walk.js";
 
 export interface WatcherCallbacks {
   onFileChanged: (filePath: string) => void;
@@ -11,11 +11,6 @@ export interface WatcherCallbacks {
 export interface WatcherHandle {
   ready: Promise<void>;
   stop: () => Promise<void>;
-}
-
-function shouldIgnore(filePath: string): boolean {
-  const segments = filePath.split(path.sep);
-  return segments.some((seg) => SKIP_DIRS.has(seg));
 }
 
 const DEBOUNCE_MS = 200;
@@ -42,7 +37,7 @@ export function startWatcher(
   }
 
   const watcher = watch(workspaceRoot, {
-    ignored: (filePath: string) => shouldIgnore(filePath),
+    ignored: (filePath: string) => isInSkippedDir(filePath),
     ignoreInitial: true,
     persistent: false,
   });

@@ -3,7 +3,7 @@ import type { TsMorphEngine } from "../ts-engine/engine.js";
 
 let projectEngineSingleton: TsMorphEngine | undefined;
 
-export async function getProjectEngine(workspaceRoot: string): Promise<Engine> {
+async function getProjectEngine(workspaceRoot: string): Promise<Engine> {
   if (!projectEngineSingleton) {
     const { TsMorphEngine } = await import("../ts-engine/engine.js");
     projectEngineSingleton = new TsMorphEngine(workspaceRoot);
@@ -11,22 +11,31 @@ export async function getProjectEngine(workspaceRoot: string): Promise<Engine> {
   return projectEngineSingleton;
 }
 
-export function invalidateFile(filePath: string): void {
+function invalidateFile(filePath: string): void {
   projectEngineSingleton?.refreshFile(filePath);
 }
 
-export function refreshWrittenFile(filePath: string): void {
+function refreshWrittenFile(filePath: string): void {
   projectEngineSingleton?.refreshWrittenFile(filePath);
 }
 
-export function evictDiagnosticParse(filePath: string): void {
+function evictDiagnosticParse(filePath: string): void {
   projectEngineSingleton?.evictDiagnosticParse(filePath);
 }
 
-export function evictAllDiagnosticParses(): void {
+function evictAllDiagnosticParses(): void {
   projectEngineSingleton?.evictAllDiagnosticParses();
 }
 
-export function invalidateAll(): void {
+function invalidateAll(): void {
   projectEngineSingleton = undefined;
 }
+
+export const engineProvider = {
+  getProjectEngine,
+  invalidateFile,
+  refreshWrittenFile,
+  evictDiagnosticParse,
+  evictAllDiagnosticParses,
+  invalidateAll,
+};

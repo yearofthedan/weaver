@@ -1,16 +1,12 @@
 import type * as net from "node:net";
-import {
-  evictAllDiagnosticParses,
-  invalidateAll,
-  invalidateFile,
-} from "../daemon/engine-provider.js";
 import { createRequestQueue } from "../daemon/request-queue.js";
 import { createRequestServer } from "../daemon/request-server.js";
-import { shouldSuppressSelfWrite } from "../daemon/self-write-state.js";
 import { handleSocketRequest } from "../daemon/socket-request.js";
-import type { WatcherCallbacks } from "../daemon/watcher.js";
-import { startWatcher } from "../daemon/watcher.js";
-import { buildWatcherCallbacks } from "../daemon/watcher-callbacks.js";
+import { daemonSelfWrites } from "../daemon-freshness/daemon-self-writes.js";
+import { engineProvider } from "../daemon-freshness/engine-provider.js";
+import type { WatcherCallbacks } from "../daemon-freshness/watcher.js";
+import { startWatcher } from "../daemon-freshness/watcher.js";
+import { buildWatcherCallbacks } from "../daemon-freshness/watcher-callbacks.js";
 import type { FileSystem } from "../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { readBuildId } from "./build-id.js";
@@ -54,9 +50,9 @@ function logSocketError(logger: DaemonLogger | null, err: Error): void {
 
 function daemonWatcherCallbacks(): WatcherCallbacks {
   return buildWatcherCallbacks({
-    shouldSuppress: shouldSuppressSelfWrite,
-    invalidateFile,
-    invalidateAll,
+    shouldSuppress: daemonSelfWrites.shouldSuppress,
+    invalidateFile: engineProvider.invalidateFile,
+    invalidateAll: engineProvider.invalidateAll,
   });
 }
 
@@ -90,7 +86,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
 
   const idleTimer = startIdleTimer({
     now: Date.now,
-    evict: evictAllDiagnosticParses,
+    evict: engineProvider.evictAllDiagnosticParses,
   });
   const queue = createRequestQueue(
     (socket: net.Socket, line: string) =>

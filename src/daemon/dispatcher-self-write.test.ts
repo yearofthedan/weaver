@@ -2,9 +2,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { afterEach, describe, expect, vi } from "vitest";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
+import { daemonSelfWrites } from "../daemon-freshness/daemon-self-writes.js";
 import { TsMorphEngine } from "../ts-engine/engine.js";
 import { dispatchRequest } from "./dispatcher.js";
-import { shouldSuppressSelfWrite } from "./self-write-state.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -27,7 +27,7 @@ describe("a write dispatched through the daemon", () => {
     );
     expect(result.status).not.toBe("error");
 
-    expect(shouldSuppressSelfWrite(file)).toBe(true);
+    expect(daemonSelfWrites.shouldSuppress(file)).toBe(true);
   });
 
   test("leaves a file it did not touch unsuppressed", async ({ seedInlineFixture }) => {
@@ -50,7 +50,7 @@ describe("a write dispatched through the daemon", () => {
       dir,
     );
 
-    expect(shouldSuppressSelfWrite(path.join(dir, "src/untouched.ts"))).toBe(false);
+    expect(daemonSelfWrites.shouldSuppress(path.join(dir, "src/untouched.ts"))).toBe(false);
   });
 
   test("is seen by a later check of a file that imports the written one, even when the write skipped its own check", async ({

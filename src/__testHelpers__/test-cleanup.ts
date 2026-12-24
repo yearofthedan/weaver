@@ -1,5 +1,5 @@
 import { afterEach } from "vitest";
-import { invalidateAll } from "../daemon/engine-provider.js";
+import { engineProvider } from "../daemon-freshness/engine-provider.js";
 
 for (const key of [
   "GIT_DIR",
@@ -16,5 +16,5 @@ for (const key of [
 }
 
 afterEach(() => {
-  invalidateAll();
+  engineProvider.invalidateAll();
 });
