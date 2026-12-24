@@ -53,6 +53,6 @@ weaver get-definition '{"file": "/repo/src/main.ts", "line": 12, "col": 8}'
 
 - Definitions in `.d.ts` files point to the type declaration, not the JavaScript runtime value.
 - Symbols resolving to a built-in or `node_modules` type return paths inside `node_modules` — this is correct and not filtered.
-- Reflects edits made outside weaver at once. A file added outside weaver is visible after the file watcher reports it (~200ms).
+- A file added outside weaver is visible about 200 ms later, once the file watcher reports it. Edits to existing files are visible at once, with [a few exceptions](../internals/watcher.md#check-at-request-start).
 
 → Internals: [docs/internals/get-definition.md](../internals/get-definition.md)
