@@ -18,6 +18,7 @@ The daemon solves both: load once, stay alive.
 ```
 weaver daemon --workspace /path/to/project
   ├── resolve and validate workspace path
+  ├── record the stamp of every workspace source file   ← before a request can load the engine
   ├── register SIGTERM/SIGINT shutdown handlers   ← before anything discoverable
   ├── write lockfile with PID
   ├── open Unix socket at ~/.cache/weaver/<workspace-hash>.sock
@@ -37,7 +38,7 @@ The inode check has a limit: a filesystem may give a new directory the number a 
 
 `shutdown` removes the socket, lockfile and log only when the lockfile holds this daemon's own pid. Two cold spawns at once leave two daemons for one workspace, with the second's files in place of the first's, and the first must not delete them when it exits. It also skips `server.close()` in that case, because closing a Unix socket server unlinks its path whoever bound it last. The paths are the ones captured at startup: `daemonFiles` hashes the workspace's realpath, which cannot be resolved once the root is gone.
 
-The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/daemon/engine-provider.ts`).
+The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/daemon-freshness/engine-provider.ts`).
 
 ## Daemon discovery
 
@@ -75,17 +76,17 @@ The daemon validates every path a declaration names against the workspace bounda
 
 ## Filesystem watcher
 
-Implemented in `src/daemon/watcher.ts` using chokidar.
+Implemented in `src/daemon-freshness/watcher.ts` using chokidar.
 
 - Watches the workspace root.
 - Filters to `TS_EXTENSIONS` — `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
 - Debounces file events (200ms) to avoid thrash during save bursts.
 - Skips events for writes the daemon made itself. Those writes are observed twice: the retained diagnostic parse is evicted as the write lands, and the engine is brought to the written text at the end of the dispatch that wrote. Neither is gated on the post-write type check, so a write that suppresses it still reaches the ts-morph project and the diagnostic program.
 - The self-write ledger tracks at most 1,000 paths. The largest single operation measured on a real app wrote about 22 files, so a directory move ten times that size still fits and eviction engages only on a pathological run.
-- Calls `invalidateFile(path)` on content changes.
-- Calls `invalidateAll()` on add/remove events.
+- Calls `invalidateFile(path)` on content changes, unless a request has already picked the change up.
+- Calls `invalidateAll()` on add events, and on remove events a request has not already picked up.
 
-The watcher keeps provider state fresh when files are edited outside weaver (editor saves, generators, branch switches). Full behavior and invalidation strategy are documented in [watcher.md](watcher.md).
+The watcher keeps provider state fresh when files are edited outside weaver (editor saves, generators, branch switches). Each request also compares the known files with the disk before it runs, so it does not wait for the debounce. Full behavior, that check and its limits are documented in [watcher.md](watcher.md).
 
 ## Memory
 

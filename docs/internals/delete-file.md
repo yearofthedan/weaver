@@ -24,7 +24,6 @@ tool call
   │   │     an importer outside the workspace is recorded in filesSkipped, not written
   │   ├─ unlinkSync(file) — physical deletion (after all importer edits written)
   │   └─ TsMorphEngine.invalidateProject(file) — drop cached project
-  │         (watcher's unlink event also fires invalidateAll independently ~200ms later)
   ▼ dispatcher appends type errors for filesModified (unless checkTypeErrors: false)
   ▼ result { status, deletedFile, filesModified, filesSkipped, importRefsRemoved, typeErrors }
 ```
