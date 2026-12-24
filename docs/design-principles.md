@@ -70,6 +70,13 @@ Prefer a deterministic staleness bug to an intermittent one. A freshness check o
 (mtime, size) looks stricter and costs little, but it converts a missed eviction into something
 that reproduces occasionally, which is harder to find and harder to trust once fixed.
 
+The exception is a writer outside the process. Nothing weaver owns sees an editor's save or a
+`git checkout` as it happens, and the watcher's event arrives about 200 ms later, so a request in
+that gap answers from the old text, and `rename` and `move-file` write corrupt files from it. There
+a check against the disk before each request is the only chokepoint every such writer passes, and
+the daemon has one ([watcher.md](internals/watcher.md#check-at-request-start)). Writers inside the
+process still evict where they write.
+
 A write that records *where something lives* — a virtual-name mapping, a resolution verdict, a
 "this file is not there" answer — is the same surface in both directions: a stale positive keeps a
 deleted file answering, and a stale negative keeps a created one unreachable. Price the invalidation
