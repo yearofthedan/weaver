@@ -1,5 +1,5 @@
 import * as nodePath from "node:path";
-import type { DirEntry, FileSystem } from "../ports/filesystem.js";
+import type { DirEntry, FileStat, FileSystem } from "../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
 import { walkRecursive } from "../utils/file-walk.js";
 import type { SelfWriteLedger } from "./self-write-ledger.js";
@@ -56,7 +56,7 @@ export class RecordingFileSystem implements FileSystem {
     return this.inner.resolve(...segments);
   }
 
-  stat(path: string): { isDirectory(): boolean } {
+  stat(path: string): FileStat {
     return this.inner.stat(path);
   }
 

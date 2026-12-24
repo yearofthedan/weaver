@@ -1,18 +1,28 @@
 import * as nodePath from "node:path";
-import type { DirEntry, FileSystem } from "../filesystem.js";
+import type { DirEntry, FileStat, FileSystem } from "../filesystem.js";
+
+interface StoredFile {
+  content: string;
+  mtimeMs: number;
+  ino: number;
+}
 
 export class InMemoryFileSystem implements FileSystem {
-  private readonly store = new Map<string, string>();
+  private readonly store = new Map<string, StoredFile>();
+  private writes = 0;
 
   readFile(path: string): string {
-    if (!this.store.has(path)) {
+    const file = this.store.get(path);
+    if (!file) {
       throw new Error(`ENOENT: no such file or directory: '${path}'`);
     }
-    return this.store.get(path) as string;
+    return file.content;
   }
 
   writeFile(path: string, content: string): void {
-    this.store.set(path, content);
+    this.writes++;
+    const ino = this.store.get(path)?.ino ?? this.writes;
+    this.store.set(path, { content, mtimeMs: this.writes, ino });
   }
 
   exists(path: string): boolean {
@@ -26,14 +36,14 @@ export class InMemoryFileSystem implements FileSystem {
 
   mkdir(path: string, _options?: { recursive?: boolean; mode?: number }): void {
     const marker = path.endsWith("/") ? path : `${path}/`;
-    this.store.set(marker, "");
+    this.writeFile(marker, "");
   }
 
   rename(oldPath: string, newPath: string): void {
-    if (this.store.has(oldPath)) {
-      const content = this.store.get(oldPath) as string;
+    const file = this.store.get(oldPath);
+    if (file) {
       this.store.delete(oldPath);
-      this.store.set(newPath, content);
+      this.store.set(newPath, file);
       return;
     }
     if (this.isDirectory(oldPath)) {
@@ -47,10 +57,10 @@ export class InMemoryFileSystem implements FileSystem {
     const oldPrefix = oldPath.endsWith("/") ? oldPath : `${oldPath}/`;
     const newPrefix = newPath.endsWith("/") ? newPath : `${newPath}/`;
 
-    for (const key of [...this.store.keys()]) {
+    for (const [key, file] of [...this.store]) {
       if (!key.startsWith(oldPrefix)) continue;
       const moved = newPrefix + key.slice(oldPrefix.length);
-      this.store.set(moved, this.store.get(key) as string);
+      this.store.set(moved, file);
       this.store.delete(key);
     }
   }
@@ -70,12 +80,13 @@ export class InMemoryFileSystem implements FileSystem {
     return nodePath.resolve(...segments);
   }
 
-  stat(path: string): { isDirectory(): boolean } {
+  stat(path: string): FileStat {
     if (!this.exists(path)) {
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`);
     }
     const isDir = this.isDirectory(path);
-    return { isDirectory: () => isDir };
+    const { content, mtimeMs, ino } = this.store.get(path) ?? { content: "", mtimeMs: 0, ino: 0 };
+    return { isDirectory: () => isDir, size: Buffer.byteLength(content), mtimeMs, ino };
   }
 
   readdir(path: string): DirEntry[] {

@@ -4,6 +4,13 @@ export interface DirEntry {
   isFile(): boolean;
 }
 
+export interface FileStat {
+  isDirectory(): boolean;
+  size: number;
+  mtimeMs: number;
+  ino: number;
+}
+
 export interface FileSystem {
   readFile(path: string): string;
   writeFile(path: string, content: string): void;
@@ -13,6 +20,6 @@ export interface FileSystem {
   unlink(path: string): void;
   realpath(path: string): string;
   resolve(...segments: string[]): string;
-  stat(path: string): { isDirectory(): boolean };
+  stat(path: string): FileStat;
   readdir(path: string): DirEntry[];
 }

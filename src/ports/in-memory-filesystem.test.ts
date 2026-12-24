@@ -35,6 +35,23 @@ describe("InMemoryFileSystem", () => {
       expect(vfs.stat("/project/dist/").isDirectory()).toBe(true);
     });
 
+    it("moves mtimeMs forward on every write, even one that keeps the size", () => {
+      const vfs = new InMemoryFileSystem();
+      vfs.writeFile("/project/a.ts", "one");
+      const { mtimeMs } = vfs.stat("/project/a.ts");
+      vfs.writeFile("/project/a.ts", "two");
+      expect(vfs.stat("/project/a.ts").mtimeMs).toBeGreaterThan(mtimeMs);
+    });
+
+    it("gives a path a new ino when it is written again after an unlink", () => {
+      const vfs = new InMemoryFileSystem();
+      vfs.writeFile("/project/a.ts", "one");
+      const { ino } = vfs.stat("/project/a.ts");
+      vfs.unlink("/project/a.ts");
+      vfs.writeFile("/project/a.ts", "one");
+      expect(vfs.stat("/project/a.ts").ino).not.toBe(ino);
+    });
+
     it("no longer stats a path removed by rename", () => {
       const vfs = new InMemoryFileSystem();
       vfs.writeFile("/project/stale-src.txt", "content");
