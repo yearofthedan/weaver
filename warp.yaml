@@ -22,7 +22,7 @@ project:
           description: The FileSystem port, shared on purpose by every module that touches disk
           files: '*.ts'
           dependencies: ['node:path']
-          ruleset: { rules: { export-consumers: off } }
+          ruleset: { rules: { overshared-export: off } }
         node-filesystem:
           description: The FileSystem port on the real disk, meant to be created where the app starts and passed in
           files: node-filesystem.ts
@@ -57,8 +57,8 @@ project:
       ruleset:
         rules:
           # domain, ports and utils are the shared kernel every capability builds on.
-          export-spread: { ignore: [domain, ports, utils] }
-          module-dependencies: { ignore: [domain, utils] }
+          scattered-use: { ignore: [domain, ports, utils] }
+          too-many-dependencies: { ignore: [domain, utils] }
       modules:
         engine:
           description: TsMorphEngine, which wires each capability to one ProjectHost
@@ -69,7 +69,7 @@ project:
           description: The cached ts-morph projects and diagnostic programs, and the language-service queries that read them
           dir: project
           dependencies: [domain, ports.node-filesystem, operations, ports.interface, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
-          ruleset: { rules: { export-consumers: off } }
+          ruleset: { rules: { overshared-export: off } }
         imports:
           description: Parsing, rewriting and removing import declarations when a file or symbol moves
           dir: imports
@@ -149,5 +149,5 @@ project:
       shared: { description: 'Test helpers, fixture projects and the scenario runner', dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, daemon, daemon-lifecycle, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
-    extends: [warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code]
+    extends: [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure]
     rules: { local/single-value-export: on }
