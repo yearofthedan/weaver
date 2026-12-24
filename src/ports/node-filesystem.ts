@@ -1,6 +1,6 @@
 import * as nodeFs from "node:fs";
 import * as nodePath from "node:path";
-import type { DirEntry, FileSystem } from "./filesystem.js";
+import type { DirEntry, FileStat, FileSystem } from "./filesystem.js";
 
 export class NodeFileSystem implements FileSystem {
   readFile(path: string): string {
@@ -35,7 +35,7 @@ export class NodeFileSystem implements FileSystem {
     return nodePath.resolve(...segments);
   }
 
-  stat(path: string): { isDirectory(): boolean } {
+  stat(path: string): FileStat {
     return nodeFs.statSync(path);
   }
 

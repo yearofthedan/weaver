@@ -137,6 +137,39 @@ export function conformanceSuite(
         expect(vfs.stat(p).isDirectory()).toBe(false);
       });
 
+      it("reports a file's size in bytes, not characters", () => {
+        const p = `${root}/accented.txt`;
+        vfs.writeFile(p, "né");
+        expect(vfs.stat(p).size).toBe(3);
+      });
+
+      it("gives the destination of a rename the moved file's identity, even over a file of the same size", () => {
+        const target = `${root}/target.txt`;
+        const replacement = `${root}/target.txt.tmp`;
+        vfs.writeFile(target, "one");
+        vfs.writeFile(replacement, "two");
+        const targetBefore = vfs.stat(target);
+        const replacementBefore = vfs.stat(replacement);
+
+        vfs.rename(replacement, target);
+
+        const { ino, mtimeMs, size } = vfs.stat(target);
+        expect(ino).not.toBe(targetBefore.ino);
+        expect({ ino, mtimeMs, size }).toEqual({
+          ino: replacementBefore.ino,
+          mtimeMs: replacementBefore.mtimeMs,
+          size: 3,
+        });
+      });
+
+      it("keeps a file's ino when it is overwritten in place", () => {
+        const p = `${root}/in-place.txt`;
+        vfs.writeFile(p, "first");
+        const { ino } = vfs.stat(p);
+        vfs.writeFile(p, "second");
+        expect(vfs.stat(p).ino).toBe(ino);
+      });
+
       it("throws when statting a path that does not exist", () => {
         expect(() => vfs.stat(`${root}/stat-missing.txt`)).toThrow();
       });
