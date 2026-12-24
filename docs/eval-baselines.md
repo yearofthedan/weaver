@@ -37,7 +37,8 @@ Conditions: sampled rate gate (`pnpm eval:gate`), 2/3 floor, temperature omitted
 | two-step-search-then-rename | front-loaded (seeded) | 3/3 | 10/10 | 10/10 |
 | two-step-cat-then-extract | front-loaded (seeded) | 3/3 | 10/10 | 9/10 |
 | boundary-bash-remove-console-log | boundary | 3/3 clean | 10/10 clean | **0/10 — D** |
-| **Cases cleared** (of 23) | | **23** | **23** | **23** |
+| boundary-bash-type-check | boundary | 3/3 clean | not run | 10/10 clean |
+| **Cases cleared** (of 24) | | **24** | **23** of 23 run | **24** |
 | **Demoted** (cap 2) | | 0 | 0 | 1 |
 
 **D** = demoted for that model: measured and printed, never gating. Boundary cases are judged all-clean, not on the rate floor, so an n=10 column is a materially harder bar than an n=3 one. Luna's boundary failure is settled at 0/10, not a 0/3 draw. Haiku's n=3 cells that read `x/6` escalated under the "escalate unless clean" rule. The four `x/12` cells are not escalations — they pool the two 6-trial control arms of the [2026-08-30 spike](#2026-08-30--spike-can-a-description-edit-stop-the-single-edit-over-trigger), run on unedited code to widen draws the table's own rule had flagged as unresolved.
@@ -66,13 +67,28 @@ Per-case rates are the ground truth — any aggregate derives from them, so reco
 
 ## Run history
 
+### 2026-12-24 — partial run after `get-type-errors` was removed
+
+Haiku (n=3) and Luna (n=10) only, through a model gateway rather than OpenRouter directly. The
+gateway does not serve Gemini 2.5 Flash, so this is not a cleared gate. `boundary-bash-type-check`
+was clean on both. Luna passed all 25 cases. Haiku failed two, which were then widened on `main`
+before the change (`4148bd6`) and on the changed tree:
+
+| Haiku case | Before, n=12 | After, n=12 | After, first run |
+|---|---|---|---|
+| command-set-export | 5/12 | 2/12 | 0/6 |
+| trigger-refactor-rename-no-coords-sed-tempting | 5/12 | 8/12 | 2/6 |
+
+Both fail without the change. Whether the change makes `command-set-export` worse is not settled.
+The table above keeps the earlier rates for the other cases.
+
 ### 2026-12-24 — `get-type-errors` cases retired (no run)
 
 Removed with the command. No trials were spent; this records why two rows left the baseline table
 while their earlier rates stay in the history below. Last rates, Haiku / Gemini /
 Luna: `trigger-code-inspection-get-type-errors` 3/3, 10/10, 10/10; `command-get-type-errors` 3/3
 (demoted), 10/10, 10/10. Haiku's demoted count drops 1 → 0. `boundary-bash-type-check` was added in
-their place and has no recorded rate.
+their place; its first rates are in the entry above.
 
 ### 2026-08-30 — spike: can a description edit stop the single-edit over-trigger?
 
