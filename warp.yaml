@@ -116,8 +116,7 @@ project:
         type-errors:
           dir: type-errors
           archetype: capability
-          dependencies: [base, ports.node-filesystem, operations, ports.interface, utils, 'npm:typescript', 'node:path']
-          test: { dependencies: ['npm:ts-morph'] }
+          dependencies: [base, operations, 'npm:typescript']
       archetypes:
         capability:
           description: One Engine capability, entered through {name}.ts
