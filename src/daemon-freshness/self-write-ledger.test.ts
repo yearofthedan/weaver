@@ -131,6 +131,19 @@ describe("self-write ledger", () => {
       expect(ledger.shouldSuppress(pathFor(entryCount - 1))).toBe(true);
     });
 
+    it("keeps every entry while it holds exactly the cap", () => {
+      const fs = new InMemoryFileSystem();
+      const ledger = createSelfWriteLedger(fs);
+      const pathFor = (i: number) => `/workspace/bulk-${i}.ts`;
+
+      for (let i = 0; i < LEDGER_CAP; i++) {
+        fs.writeFile(pathFor(i), `content-${i}`);
+        ledger.recordWrite(pathFor(i));
+      }
+
+      expect(ledger.shouldSuppress(pathFor(0))).toBe(true);
+    });
+
     it("treats a re-recorded path as the newest, so eviction does not reclaim it", () => {
       const fs = new InMemoryFileSystem();
       const ledger = createSelfWriteLedger(fs);

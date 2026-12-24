@@ -137,6 +137,13 @@ A scoped run scores this file low (~50%) for two structural reasons, neither of 
 
 Fixed gaps are removed. Remaining survivors by category:
 
+**`daemon-freshness` (scoped run 2026-12-24: `disk-stamps.ts` 96.30%, `self-write-ledger.ts` 94.44%):**
+
+| Area | Survivor | Why accepted |
+|------|----------|-------------|
+| `disk-stamps.ts`, `self-write-ledger.ts` | `catch { return undefined; }` emptied to `{}` in `stampOf` and `digestOf` | Equivalent: a function that falls off the end of an empty `catch` also returns `undefined`. |
+| `self-write-ledger.ts` | `if (oldest !== undefined)` → `if (true)` in the cap eviction | Equivalent: the branch only runs once the map holds more than the cap, so its first key is never `undefined`. The check exists for the type of `keys().next().value`. |
+
 **`ensure-daemon.ts` (scoped run, 73.02%):**
 
 | Area | Survivor | Why accepted |
