@@ -1,41 +1,36 @@
 import type { Engine } from "../operations/engine.js";
 import type { TsMorphEngine } from "../ts-engine/engine.js";
 
-let projectEngineSingleton: TsMorphEngine | undefined;
+class EngineProvider {
+  private engine: TsMorphEngine | undefined;
 
-async function getProjectEngine(workspaceRoot: string): Promise<Engine> {
-  if (!projectEngineSingleton) {
-    const { TsMorphEngine } = await import("../ts-engine/engine.js");
-    projectEngineSingleton = new TsMorphEngine(workspaceRoot);
-  }
-  return projectEngineSingleton;
+  getProjectEngine = async (workspaceRoot: string): Promise<Engine> => {
+    if (!this.engine) {
+      const { TsMorphEngine } = await import("../ts-engine/engine.js");
+      this.engine = new TsMorphEngine(workspaceRoot);
+    }
+    return this.engine;
+  };
+
+  invalidateFile = (filePath: string): void => {
+    this.engine?.refreshFile(filePath);
+  };
+
+  refreshWrittenFile = (filePath: string): void => {
+    this.engine?.refreshWrittenFile(filePath);
+  };
+
+  evictDiagnosticParse = (filePath: string): void => {
+    this.engine?.evictDiagnosticParse(filePath);
+  };
+
+  evictAllDiagnosticParses = (): void => {
+    this.engine?.evictAllDiagnosticParses();
+  };
+
+  invalidateAll = (): void => {
+    this.engine = undefined;
+  };
 }
 
-function invalidateFile(filePath: string): void {
-  projectEngineSingleton?.refreshFile(filePath);
-}
-
-function refreshWrittenFile(filePath: string): void {
-  projectEngineSingleton?.refreshWrittenFile(filePath);
-}
-
-function evictDiagnosticParse(filePath: string): void {
-  projectEngineSingleton?.evictDiagnosticParse(filePath);
-}
-
-function evictAllDiagnosticParses(): void {
-  projectEngineSingleton?.evictAllDiagnosticParses();
-}
-
-function invalidateAll(): void {
-  projectEngineSingleton = undefined;
-}
-
-export const engineProvider = {
-  getProjectEngine,
-  invalidateFile,
-  refreshWrittenFile,
-  evictDiagnosticParse,
-  evictAllDiagnosticParses,
-  invalidateAll,
-};
+export const engineProvider = new EngineProvider();
