@@ -408,7 +408,10 @@ describe("dispatchRequest error responses", () => {
     const workspace = "/tmp/test-workspace";
     const file = `${workspace}/does-not-exist.ts`;
 
-    const result = await dispatchRequest({ method: "getTypeErrors", params: { file } }, workspace);
+    const result = await dispatchRequest(
+      { method: "findReferences", params: { file, line: 1, col: 17 } },
+      workspace,
+    );
 
     expect(result).toEqual({
       status: "error",
@@ -547,5 +550,35 @@ describe("idle activity signal", () => {
 
     expect(result.status).toBe("error");
     expect(activity).toHaveBeenCalledOnce();
+  });
+});
+
+describe("dispatchRequest tsconfig discovery", () => {
+  test("a tsconfig added after the first request governs the next request's diagnostics", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "src/greet.ts": "export function greet(name) {\n  return 'hi ' + name;\n}\n",
+    });
+
+    const before = await dispatchRequest(
+      { method: "replaceText", params: { pattern: "'hi '", replacement: "'hello '" } },
+      dir,
+    );
+    expect(before).toMatchObject({
+      status: "warn",
+      typeErrors: expect.arrayContaining([expect.objectContaining({ code: 7006 })]),
+    });
+
+    fs.writeFileSync(
+      path.join(dir, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { strict: false }, include: ["src/**/*.ts"] }),
+    );
+
+    const after = await dispatchRequest(
+      { method: "replaceText", params: { pattern: "'hello '", replacement: "'hey '" } },
+      dir,
+    );
+    expect(after).toMatchObject({ status: "success", typeErrorCount: 0 });
   });
 });

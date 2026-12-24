@@ -97,7 +97,7 @@ describe("compiler-backed commands reject a .vue path", () => {
 });
 
 describe("the rule does not depend on the tsconfig's include set", () => {
-  test("a getTypeErrors file check rejects a .vue path the include set reaches", async ({
+  test("findReferences rejects a .vue path the include set reaches", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
@@ -108,7 +108,7 @@ describe("the rule does not depend on the tsconfig's include set", () => {
     const vuePath = path.join(dir, APP_VUE);
 
     const result = await dispatchRequest(
-      { method: "getTypeErrors", params: { file: vuePath } },
+      { method: "findReferences", params: { file: vuePath, line: 1, col: 17 } },
       dir,
     );
 
@@ -126,7 +126,7 @@ describe("the rule does not depend on the tsconfig's include set", () => {
     const missing = path.join(dir, "src/Missing.vue");
 
     const result = await dispatchRequest(
-      { method: "getTypeErrors", params: { file: missing } },
+      { method: "findReferences", params: { file: missing, line: 1, col: 17 } },
       dir,
     );
 

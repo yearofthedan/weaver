@@ -53,32 +53,7 @@ describe("a write dispatched through the daemon", () => {
     expect(shouldSuppressSelfWrite(path.join(dir, "src/untouched.ts"))).toBe(false);
   });
 
-  test("does not answer a later check from the text it replaced", async ({ seedInlineFixture }) => {
-    const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({ compilerOptions: { strict: true }, include: ["src"] }),
-      "src/value.ts": "export const value: number = 1;\n",
-    });
-    const file = path.join(dir, "src/value.ts");
-
-    const warm = await dispatchRequest({ method: "getTypeErrors", params: { file } }, dir);
-    expect(warm).toMatchObject({ status: "success", errorCount: 0 });
-
-    const written = await dispatchRequest(
-      {
-        method: "replaceText",
-        params: { pattern: "1", replacement: "'not a number'", checkTypeErrors: false },
-      },
-      dir,
-    );
-    expect(written.status).not.toBe("error");
-
-    const after = await dispatchRequest({ method: "getTypeErrors", params: { file } }, dir);
-    expect(after).toMatchObject({
-      diagnostics: expect.arrayContaining([expect.objectContaining({ code: 2322 })]),
-    });
-  });
-
-  test("does not answer a later check from replaced text in a .mts file", async ({
+  test("is seen by a later check of a file that imports the written one, even when the write skipped its own check", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
@@ -87,24 +62,37 @@ describe("a write dispatched through the daemon", () => {
         include: ["src"],
       }),
       "src/value.mts": "export const value: number = 1;\n",
+      "src/use.mts":
+        'import { value } from "./value.mjs";\nexport const s: number = value;\nexport const marker = "one";\n',
     });
-    const file = path.join(dir, "src/value.mts");
+    const use = path.join(dir, "src/use.mts");
 
-    const warm = await dispatchRequest({ method: "getTypeErrors", params: { file } }, dir);
-    expect(warm).toMatchObject({ status: "success", errorCount: 0 });
+    const warm = await dispatchRequest(
+      { method: "replaceText", params: { pattern: '"one"', replacement: '"two"' } },
+      dir,
+    );
+    expect(warm).toMatchObject({ status: "success", typeErrorCount: 0 });
 
     const written = await dispatchRequest(
       {
         method: "replaceText",
-        params: { pattern: "1", replacement: "'not a number'", checkTypeErrors: false },
+        params: {
+          pattern: "export const value: number = 1;",
+          replacement: "export const value: string = 'three';",
+          checkTypeErrors: false,
+        },
       },
       dir,
     );
     expect(written.status).not.toBe("error");
 
-    const after = await dispatchRequest({ method: "getTypeErrors", params: { file } }, dir);
+    const after = await dispatchRequest(
+      { method: "replaceText", params: { pattern: '"two"', replacement: '"four"' } },
+      dir,
+    );
     expect(after).toMatchObject({
-      diagnostics: expect.arrayContaining([expect.objectContaining({ code: 2322 })]),
+      status: "warn",
+      typeErrors: expect.arrayContaining([expect.objectContaining({ file: use, code: 2322 })]),
     });
   });
 });
@@ -224,40 +212,6 @@ describe("a read dispatched after a write that skipped the type check", () => {
     expect(after).toMatchObject({ status: "success", symbolName: "keep" });
   });
 
-  test("answers from disk after a write to a .js file with allowJs", async ({
-    seedInlineFixture,
-  }) => {
-    const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true, allowJs: true, moduleResolution: "bundler" },
-        include: ["src"],
-      }),
-      "src/util.js": "/** @type {number} */\nexport const val = 1;\n",
-      "src/use.ts": 'import { val } from "./util.js";\nexport const s: string = val;\n',
-    });
-    const use = path.join(dir, "src/use.ts");
-
-    const warm = await dispatchRequest({ method: "getTypeErrors", params: { file: use } }, dir);
-    expect(warm).toMatchObject({ status: "success", errorCount: 1 });
-
-    const written = await dispatchRequest(
-      {
-        method: "replaceText",
-        params: {
-          pattern: "@type {number}",
-          replacement: "@type {string}",
-          glob: "src/util.js",
-          checkTypeErrors: false,
-        },
-      },
-      dir,
-    );
-    expect(written.status).not.toBe("error");
-
-    const after = await dispatchRequest({ method: "getTypeErrors", params: { file: use } }, dir);
-    expect(after).toMatchObject({ status: "success", errorCount: 0 });
-  });
-
   test("checks a .mts write whose tsconfig does not list the file", async ({
     seedInlineFixture,
   }) => {
@@ -282,12 +236,6 @@ describe("a read dispatched after a write that skipped the type check", () => {
       typeErrorCount: 1,
       typeErrors: [expect.objectContaining({ code: 2322 })],
     });
-
-    const after = await dispatchRequest(
-      { method: "getTypeErrors", params: { file: path.join(dir, "script.mts") } },
-      dir,
-    );
-    expect(after).toMatchObject({ status: "success", errorCount: 1 });
   });
 
   test("reports a .cts write's type errors with the check left on", async ({

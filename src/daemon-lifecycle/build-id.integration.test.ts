@@ -98,7 +98,10 @@ describe("daemon build identity", () => {
     procs.push(fakeDaemon);
     const fakePid = daemonPid(dir);
 
-    const { exitCode } = await runCliCommand(["get-type-errors", "--workspace", dir, "{}"], 30_000);
+    const { exitCode } = await runCliCommand(
+      ["find-references", "--workspace", dir, '{"file":"src/utils.ts","line":1,"col":17}'],
+      30_000,
+    );
     expect(exitCode).toBe(0);
 
     expect(daemonPid(dir)).not.toBe(fakePid);
@@ -109,7 +112,12 @@ describe("daemon build identity", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     dirs.push(dir);
 
-    const before = await runBuiltCliCommand(["get-type-errors", "--workspace", dir, "{}"]);
+    const before = await runBuiltCliCommand([
+      "find-references",
+      "--workspace",
+      dir,
+      '{"file":"src/utils.ts","line":1,"col":17}',
+    ]);
     expect(before.exitCode).toBe(0);
     const firstPid = daemonPid(dir);
 
@@ -118,7 +126,12 @@ describe("daemon build identity", () => {
       const rebuiltAt = new Date(original.mtimeMs + 5_000);
       fs.utimesSync(BUILT_CLI_ENTRY, rebuiltAt, rebuiltAt);
 
-      const after = await runBuiltCliCommand(["get-type-errors", "--workspace", dir, "{}"]);
+      const after = await runBuiltCliCommand([
+        "find-references",
+        "--workspace",
+        dir,
+        '{"file":"src/utils.ts","line":1,"col":17}',
+      ]);
       expect(after.exitCode).toBe(0);
 
       expect(daemonPid(dir)).not.toBe(firstPid);
@@ -132,11 +145,21 @@ describe("daemon build identity", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     dirs.push(dir);
 
-    const first = await runBuiltCliCommand(["get-type-errors", "--workspace", dir, "{}"]);
+    const first = await runBuiltCliCommand([
+      "find-references",
+      "--workspace",
+      dir,
+      '{"file":"src/utils.ts","line":1,"col":17}',
+    ]);
     expect(first.exitCode).toBe(0);
     const firstPid = daemonPid(dir);
 
-    const second = await runBuiltCliCommand(["get-type-errors", "--workspace", dir, "{}"]);
+    const second = await runBuiltCliCommand([
+      "find-references",
+      "--workspace",
+      dir,
+      '{"file":"src/utils.ts","line":1,"col":17}',
+    ]);
     expect(second.exitCode).toBe(0);
 
     expect(daemonPid(dir)).toBe(firstPid);

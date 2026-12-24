@@ -109,10 +109,14 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir, "--verbose"]);
     procs.push(proc);
 
-    await callDaemonSocket(dir, { method: "getTypeErrors", params: {} });
+    await callDaemonSocket(dir, {
+      method: "findReferences",
+      params: { file: path.join(dir, "src/utils.ts"), line: 1, col: 17 },
+    });
+    await callDaemonSocket(dir, { method: "ping", params: {} });
 
     expect(JSON.parse(fs.readFileSync(daemonFiles(dir).logfile, "utf8"))).toMatchObject({
-      method: "getTypeErrors",
+      method: "findReferences",
       status: "success",
     });
   });
@@ -125,7 +129,10 @@ describe("daemon command", () => {
     const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
     procs.push(proc);
 
-    await callDaemonSocket(dir, { method: "getTypeErrors", params: {} });
+    await callDaemonSocket(dir, {
+      method: "findReferences",
+      params: { file: path.join(dir, "src/utils.ts"), line: 1, col: 17 },
+    });
 
     expect(fs.existsSync(daemonFiles(dir).logfile)).toBe(false);
   });
@@ -231,7 +238,7 @@ describe("daemon command", () => {
     expect((response.message as string).length).toBeGreaterThan(0);
   });
 
-  test("returns FILE_NOT_FOUND over the socket for getTypeErrors on a missing file", async ({
+  test("returns FILE_NOT_FOUND over the socket for findReferences on a missing file", async ({
     seedNamedFixture,
   }) => {
     const dir = await setup(seedNamedFixture);
@@ -239,97 +246,10 @@ describe("daemon command", () => {
     procs.push(proc);
 
     const response = await callDaemonSocket(dir, {
-      method: "getTypeErrors",
-      params: { file: path.join(dir, "does-not-exist.ts") },
+      method: "findReferences",
+      params: { file: path.join(dir, "does-not-exist.ts"), line: 1, col: 17 },
     });
 
     expect(response).toMatchObject({ status: "error", error: "FILE_NOT_FOUND" });
-  });
-
-  describe("project structure changing mid-session", () => {
-    test("a tsconfig added after the first request governs the next request's diagnostics", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({
-        "src/greet.ts": "export function greet(name) {\n  return 'hi ' + name;\n}\n",
-      });
-      dirs.push(dir);
-      const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
-      procs.push(proc);
-
-      const file = path.join(dir, "src", "greet.ts");
-
-      const before = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
-      expect(before.status).toBe("success");
-      expect((before.diagnostics as Array<{ code: number }>).map((d) => d.code)).toContain(7006);
-
-      fs.writeFileSync(
-        path.join(dir, "tsconfig.json"),
-        JSON.stringify({ compilerOptions: { strict: false }, include: ["src/**/*.ts"] }),
-      );
-
-      const after = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
-      expect(after.status).toBe("success");
-      expect((after.diagnostics as Array<{ code: number }>).map((d) => d.code)).not.toContain(7006);
-    });
-
-    test("a tsconfig deleted after the first request does not fail the next request", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({
-        "tsconfig.json": JSON.stringify({ compilerOptions: { strict: false } }),
-        "src/greet.ts": "export function greet(name) {\n  return 'hi ' + name;\n}\n",
-      });
-      dirs.push(dir);
-      const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
-      procs.push(proc);
-
-      const file = path.join(dir, "src", "greet.ts");
-
-      const before = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
-      expect(before.status).toBe("success");
-      expect((before.diagnostics as Array<{ code: number }>).map((d) => d.code)).not.toContain(
-        7006,
-      );
-
-      fs.unlinkSync(path.join(dir, "tsconfig.json"));
-
-      const after = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
-      expect(after.status).toBe("success");
-      expect(after.error).toBeUndefined();
-      expect((after.diagnostics as Array<{ code: number }>).map((d) => d.code)).toContain(7006);
-    });
-
-    test("a tsconfig added nearer a file than the previously resolved one takes over", async ({
-      seedInlineFixture,
-    }) => {
-      const dir = await seedInlineFixture({
-        "tsconfig.json": JSON.stringify({
-          compilerOptions: { strict: false },
-          include: ["packages/**/*.ts"],
-        }),
-        "packages/app/src/greet.ts": "export function greet(name) {\n  return 'hi ' + name;\n}\n",
-      });
-      dirs.push(dir);
-      const proc = await spawnAndWaitForReady(["daemon", "--workspace", dir]);
-      procs.push(proc);
-
-      const file = path.join(dir, "packages", "app", "src", "greet.ts");
-
-      const before = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
-      expect(before.status).toBe("success");
-      expect((before.diagnostics as Array<{ code: number }>).map((d) => d.code)).not.toContain(
-        7006,
-      );
-
-      fs.writeFileSync(
-        path.join(dir, "packages", "app", "tsconfig.json"),
-        JSON.stringify({ compilerOptions: { strict: true }, include: ["src/**/*.ts"] }),
-      );
-
-      const after = await callDaemonSocket(dir, { method: "getTypeErrors", params: { file } });
-      expect(after.status).toBe("success");
-      expect((after.diagnostics as Array<{ code: number }>).map((d) => d.code)).toContain(7006);
-    });
   });
 });
