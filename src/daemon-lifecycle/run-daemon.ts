@@ -51,6 +51,8 @@ function logSocketError(logger: DaemonLogger | null, err: Error): void {
 function daemonWatcherCallbacks(): WatcherCallbacks {
   return buildWatcherCallbacks({
     shouldSuppress: daemonSelfWrites.shouldSuppress,
+    takeChange: daemonSelfWrites.diskStamps.takeChange,
+    recordStamp: daemonSelfWrites.diskStamps.record,
     invalidateFile: engineProvider.invalidateFile,
     invalidateAll: engineProvider.invalidateAll,
   });
