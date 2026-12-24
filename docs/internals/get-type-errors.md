@@ -1,33 +1,21 @@
-# Internals: get-type-errors
+# Internals: the type check after a write
 
 ## How it works
 
 ```
-tool call
+a write operation returns, having recorded the files it modified
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
-  │   getProjectEngine(workspace) → TsMorphEngine
-  │   if file provided: validates existence + workspace boundary
-  ▼ getTypeErrors() (src/operations/getTypeErrors.ts)
-  │   delegates to engine.getTypeErrors(file, scope, tsconfig)
-  │
-  ├─ single-file
+  ▼ dispatchRequest (src/daemon/dispatcher.ts)
+  │   getTypeErrorsForFiles(engine, result.filesModified, scope)
+  │   unless the request passed checkTypeErrors: false
+  ▼ engine.getTypeErrors(file, scope), once per modified file
   │     getDiagnosticServiceForFile(file) → the config's diagnostic service,
   │       adding the file to its script set when the tsconfig excludes it
   │     getSemanticDiagnostics(file)
-  │
-  └─ project-wide
-        tsConfigPath = the named tsconfig, or findTsConfig(workspace)
-        program = the diagnostic service's program
-        seed = the project's pre-walk file set (null when there is no tsconfig)
-        checked = typeCheckedFiles(seed, walked, program) → the import closure,
-                  or the walked set when there is no tsconfig
-        getSemanticDiagnostics per member the program contains
-        describeCheckedScope(checked, walked, …) → checked / unchecked
 
   filter: DiagnosticCategory.Error only; take first 100; set truncated if more exist
   for each diagnostic: top-level message only (chain[0]); convert to 1-based line/col
-  ▼ result { status, diagnostics[], errorCount, truncated, checked?, unchecked? }
+  ▼ result { status, diagnostics[], errorCount, truncated }
 ```
 
 ## Technical decisions
@@ -42,9 +30,6 @@ A project with hundreds of type errors is usually in a broken state where indivi
 For simple mismatches, the top-level message is a short, self-contained sentence. For deeply nested generic mismatches, the chain can be 4–5 levels; returning the full chain would produce hundreds of characters of concatenated context. The top node is always the most specific description of *what* is wrong.
 
 ## Implementation notes
-
-**`getTypeErrors` routes through `Engine`, not `TsMorphEngine` directly.**
-The dispatcher calls `getProjectEngine(workspace)`, which builds the daemon's `TsMorphEngine`; the operation takes the `Engine` port and delegates `getTypeErrors(file, scope, tsConfigPath)`. It is a thin wrapper that validates inputs.
 
 **`getTypeErrorsForFiles` refreshes every file before querying any of them.**
 Post-write diagnostics would otherwise see content cached from before the write. The refreshes are hoisted out of the query loop deliberately: `Engine.refreshFile` is a per-file contract, and an engine may satisfy it by dropping a whole cached project, so interleaving refresh and query rebuilds that project once per modified file.
@@ -141,7 +126,5 @@ Because the eviction lives in the daemon's decorated filesystem, an engine drive
 An earlier shape took two prepared file sets and picked one, which left each caller to get the closure right alone — and it did not: a set seeded from the tsconfig's raw `fileNames` is not closed, so the imported-but-excluded files the rule exists to keep were silently dropped. If a change makes the shared module take a set instead of computing one, this defect comes back.
 
 **The closure walks `SourceFile.imports` and `Program.getResolvedModule`, neither of which is in TypeScript's public `.d.ts`.**
-Both exist at runtime and are what the compiler itself uses. The public alternative — `ts.preProcessFile` plus `ts.resolveModuleName` — reimplements module resolution and can disagree with what the program actually did, which would be a subtler wrong answer than depending on an internal. The failure mode to watch is silent: if an upgrade made `getResolvedModule` return `undefined` rather than throw, the closure would quietly shrink and project-wide would go back to under-reporting. The scenarios covering an excluded-but-imported file are what turn that into a red run instead.
+Both exist at runtime and are what the compiler itself uses. The public alternative — `ts.preProcessFile` plus `ts.resolveModuleName` — reimplements module resolution and can disagree with what the program actually did, which would be a subtler wrong answer than depending on an internal. The failure mode to watch is silent: if an upgrade made `getResolvedModule` return `undefined` rather than throw, the closure would quietly shrink and project-wide would go back to under-reporting, with nothing in `pnpm check` to catch it — the closure tests drive ts-morph's bundled compiler, not the installed one.
 
-**A `tsconfig` argument names the config a project-wide check runs under.**
-`getTypeErrors` declares both `file` and `tsconfig` as path params; the `tsconfig` role is validated by `assertTsConfigFile` — exists and is not a directory — before the operation runs. Without one, `findTsConfig(workspace)` discovers the config from the workspace root.

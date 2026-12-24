@@ -114,7 +114,7 @@ All write operations return:
 
 - **`filesModified`** — exhaustive list of every file changed. See "Trust the response" above.
 - **`filesSkipped`** — files outside the workspace that need manual attention.
-- **`typeErrors`** / **`typeErrorCount`** / **`typeErrorsTruncated`** — type errors in files modified by the operation. `status: "warn"` means `typeErrors` is non-empty. Each entry has `file`, `line`, `col`, and `message`. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error.
+- **`typeErrors`** / **`typeErrorCount`** / **`typeErrorsTruncated`** — type errors in files modified by the operation. `status: "warn"` means `typeErrors` is non-empty. Each entry has `file`, `line`, `col`, and `message`. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers.
 
 Pass `"checkTypeErrors": false` when batching changes to check errors once at the end.
 

@@ -52,5 +52,5 @@ Weaver is agent infrastructure.
 
 Each potential operation is evaluated against one bar "what are the boring, repeatable, error prone jobs that get in the way of agent creativity?". Language server backed operations are the natural fit here, but Weaver's potential extends to any repeatable deterministic task. 
 
-One thing weaver deliberately does not offer is a type check on its own. A type error is worth having where it is attached to the change that caused it — that is the check every write returns, and it is why that check stays. A check with no such tie is the compiler's job: `tsc --noEmit -p <tsconfig>` answers from the compiler with no daemon state to go stale. The measurement behind removing `get-type-errors` is in [the spike](specs/20261223-get-type-errors-vs-tsc-spike.md).
+Weaver checks types as part of a write and returns the errors in the files it changed. Checking types on their own is the compiler's job: `tsc --noEmit -p <tsconfig>` ([measurements](specs/20261223-get-type-errors-vs-tsc-spike.md)).
 

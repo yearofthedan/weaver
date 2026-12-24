@@ -20,9 +20,9 @@ Use [Stryker](https://stryker-mutator.io/) with vitest (`pnpm test:mutate`) to v
 
 **Scoping a run to a single file:** use the `--mutate` flag:
 ```bash
-stryker run --mutate 'src/operations/getTypeErrors.ts'          # one file
+stryker run --mutate 'src/operations/rename.ts'                 # one file
 stryker run --mutate 'src/foo.ts,src/bar.ts'                    # multiple — comma-separated in ONE flag
-stryker run --mutate 'src/operations/getTypeErrors.ts:68-70'    # line range — fastest feedback
+stryker run --mutate 'src/operations/rename.ts:68-70'           # line range — fastest feedback
 ```
 This overrides the `mutate` array from the config. Useful when checking mutation score for touched files without running the full suite. There is **no `--include` flag** — passing it fails with `too many arguments for 'run'`. **Repeated `--mutate` flags do not accumulate** — the last one wins (observed on Stryker 10.0.0), so the comma form above is the only way to select several files in one run. Brace expansion (`scenario-{a,b}.ts`) is not expanded either — it matches nothing and the run instruments zero files.
 
