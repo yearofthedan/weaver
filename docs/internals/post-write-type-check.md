@@ -16,9 +16,11 @@ a write operation returns, having recorded the files it modified
   │       adding the file to its script set when the tsconfig excludes it
   │     getSemanticDiagnostics(file)
 
-  filter: DiagnosticCategory.Error only; take first 100; set truncated if more exist
+  filter: DiagnosticCategory.Error only; take the first 100; errorCount is the true total
   for each diagnostic: top-level message only (chain[0]); convert to 1-based line/col
-  ▼ result { status, diagnostics[], errorCount, truncated }
+  ▼ engine result { diagnostics[], errorCount }, once per modified file
+  ▼ getTypeErrorsForFiles sums the counts, concatenates the diagnostics up to 100, and sets
+      typeErrorsTruncated when the total is above that
 ```
 
 ## Technical decisions
