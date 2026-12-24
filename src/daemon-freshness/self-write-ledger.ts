@@ -7,8 +7,6 @@ export interface SelfWriteLedger {
   shouldSuppress(path: string): boolean;
 }
 
-type LedgerEntry = { kind: "write"; digest: string } | { kind: "removal" };
-
 const MAX_ENTRIES = 1000;
 
 const DIRECTORY_DIGEST = "directory";
@@ -22,16 +20,11 @@ function digestOf(fs: FileSystem, path: string): string | undefined {
   }
 }
 
-function diskMatches(fs: FileSystem, path: string, entry: LedgerEntry): boolean {
-  if (entry.kind === "removal") return !fs.exists(path);
-  return digestOf(fs, path) === entry.digest;
-}
-
 export function createSelfWriteLedger(fs: FileSystem): SelfWriteLedger {
-  const entries = new Map<string, LedgerEntry>();
-  function record(path: string, entry: LedgerEntry): void {
+  const entries = new Map<string, string | undefined>();
+  function record(path: string, digest: string | undefined): void {
     entries.delete(path);
-    entries.set(path, entry);
+    entries.set(path, digest);
     if (entries.size > MAX_ENTRIES) {
       const oldest = entries.keys().next().value;
       if (oldest !== undefined) entries.delete(oldest);
@@ -41,16 +34,15 @@ export function createSelfWriteLedger(fs: FileSystem): SelfWriteLedger {
   return {
     recordWrite(path: string): void {
       const digest = digestOf(fs, path);
-      if (digest !== undefined) record(path, { kind: "write", digest });
+      if (digest !== undefined) record(path, digest);
     },
 
     recordRemoval(path: string): void {
-      record(path, { kind: "removal" });
+      record(path, undefined);
     },
 
     shouldSuppress(path: string): boolean {
-      const entry = entries.get(path);
-      if (!entry || !diskMatches(fs, path, entry)) return false;
+      if (!entries.has(path) || digestOf(fs, path) !== entries.get(path)) return false;
       entries.delete(path);
       return true;
     },
