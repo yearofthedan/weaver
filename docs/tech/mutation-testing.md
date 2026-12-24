@@ -179,14 +179,6 @@ Fixed gaps are removed. Remaining survivors by category:
 |------|----------|-------------|
 | `operation-specs.ts` | Mode-XOR `.refine()`'s `{ message: "..." }` → `{}` (line 220, pre-existing) | No test asserts the mode-XOR failure's exact message text, only `success: false`. Same class as every other declarative-field survivor in this file (`.min(1)` → `.max(1)`, `.regex()` character-class narrowing) — the rest of the file is intentionally excluded from mutation scope for this reason. The glob-with-edits `.refine()` added alongside it *is* message-tested (`.error.issues[0].message` asserted per field), which is why its own `{ message: ... }` mutant is killed. |
 
-**`ts-engine/type-errors/type-errors.ts` (scoped run, 84.62% — `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches this file):**
-
-| Area | Survivor | Why accepted |
-|------|----------|-------------|
-| `semantic-error-report.ts` | `toDiagnostic`'s `sourceFile?.fileName ?? ""` → `sourceFile.fileName`, and `sourceFile !== undefined && d.start !== undefined` forced to `true` / `&&` flipped to `\|\|` (lines 15, 18) | Every diagnostic reaching `toDiagnostic` comes from `getSemanticDiagnostics(filePath)`, which attaches the file it was asked about and a start position. The guards are defensive against a diagnostic shape this call path does not produce — project-level config diagnostics (which genuinely have no `file`) arrive through `getConfigFileParsingDiagnostics`, which nothing here calls. |
-| `semantic-error-report.ts` | The `d.category === ts.DiagnosticCategory.Error` filters — `.filter(...)` → `all`, and the predicate forced to `true` (lines 29, 50) | `getSemanticDiagnostics` returns only Error-category diagnostics. Probed 2026-08-29 with the two most likely non-Error candidates, unreachable code (7027) and a `@deprecated` call (6387): both came back through `getSuggestionDiagnostics` — a separate API this module never calls — while `getSemanticDiagnostics` returned `[]`. The filter enforces the documented "errors only" contract against a channel that cannot currently deliver a violation, so no constructible input kills these. |
-
-
 **`dispatcher.ts` (not in the full run's `mutate` array — `src/daemon/**` is not in `stryker.config.mjs`'s `mutate` list; scoped run score 82.35%):**
 
 | Area | Survivor | Why accepted |
@@ -201,7 +193,7 @@ Fixed gaps are removed. Remaining survivors by category:
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
-| `project-host.ts` | `addWorkspaceFiles`' `if (!this.workspaceRoot) return` and `if (!tracked.has(file))`, and `new Project({ useInMemoryFileSystem: false })` → `{}` | Engine-caching and idempotence guards: `addSourceFileAtPath` is a no-op for a file the project already holds, the options object matches ts-morph's defaults, and `walkFiles` over an absent root yields nothing, so the project comes back either way. |
+| `project-host.ts` | `addWorkspaceFiles`' `if (!this.workspaceRoot) return` and `new Project({ useInMemoryFileSystem: false })` → `{}` | `walkFiles` over an absent root yields nothing, and the options object matches ts-morph's defaults, so the project holds the same files either way. |
 | `project-host.ts` | The null-and-empty guards on the LS returns — `getRenameLocations` (L308), `getReferencesAtPosition` (L337), `getFileReferences` (L348), including each `length === 0` clause | The TS LS never returns null or an empty array for an in-range position. |
 | `project-host.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}` (L314), `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` (L322–323), and `localizedErrorMessage ?? "Symbol cannot be renamed"` → `&&` (L317) | No test renames an import specifier, and the fallback message differs only for a non-renameable symbol the LS reports without a message. |
 | `project-host.ts` | `getEditsForFileRename`'s `if (!project.getSourceFile(oldPath))` → `true` (L387) and its `textChanges.length > 0` filter dropped or loosened (L394–395) | `addSourceFileAtPath` is idempotent, and the LS never returns file-rename edits with zero text changes. |

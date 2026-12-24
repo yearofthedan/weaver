@@ -34,7 +34,7 @@ tool call
 The dispatcher's post-write type check only covers `filesModified`, and this operation writes exactly one file. An un-export that breaks ten importers would therefore report a clean type check — the breakage is invisible to the caller and to the response. The guard is what makes the operation safe to hand an agent; without it the remove direction would have to be dropped.
 
 **The language service covers the whole project graph.**
-`TsMorphEngine.addWorkspaceFiles` sweeps the whole workspace root, so the graph is wider than the tsconfig `include` set — a test file outside `include` is already visible without a second scan.
+`ProjectHost.addWorkspaceFiles` sweeps the whole workspace root, so the graph is wider than the tsconfig `include` set — a test file outside `include` is already visible without a second scan.
 
 **Why the on-demand source-file load matters.**
 `addWorkspaceFiles` walks via `walkFiles`, which delegates to `git ls-files` inside a repository. A gitignored source file is therefore absent from the project graph, and `getSourceFile` returns undefined for it — the `addSourceFileAtPath` fallback is what makes the operation work on such a file at all. This is not a defensive branch; it is the only path for gitignored sources.

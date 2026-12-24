@@ -1,5 +1,8 @@
 # Internals: the type check after a write
 
+**Audience:** contributors changing the type check after a write, or the caches behind it.
+**Purpose:** how the check gets its answer, and what keeps that answer current after a write.
+
 ## How it works
 
 ```
@@ -102,4 +105,4 @@ Because the eviction lives in the daemon's decorated filesystem, an engine drive
 `createSelfWriteState`, as the `moveFile`/`moveDirectory` cases do.
 
 **The workspace file set is deliberately wider than the compiled program.**
-`ProjectHost.addWorkspaceFiles` adds every `.ts`/`.tsx`/`.js`/`.jsx` file under the workspace to the ts-morph project regardless of `allowJs`, so a `.js` file that is never type-checked still gets navigation and import rewriting — that is what lets a `moveFile` repoint a `.js` importer. Editors draw the same distinction: a `.js` file in a TS project with `allowJs` off gets language features but no diagnostics.
+`ProjectHost.addWorkspaceFiles` adds every file under the workspace whose extension is in `TS_EXTENSIONS` to the ts-morph project regardless of `allowJs`, so a `.js` file that is never type-checked still gets navigation and import rewriting — that is what lets a `moveFile` repoint a `.js` importer. Editors draw the same distinction: a `.js` file in a TS project with `allowJs` off gets language features but no diagnostics.
