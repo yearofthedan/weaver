@@ -29,7 +29,7 @@ User-facing reference is in [docs/commands/](../commands/). This directory docum
 | Doc | Purpose |
 | :--- | :--- |
 | [daemon.md](./daemon.md) | Lifecycle, discovery, auto-spawn, request serialisation, verbose logging. |
-| [watcher.md](./watcher.md) | Filesystem watcher, debouncing, invalidation strategy. |
+| [watcher.md](./watcher.md) | Filesystem watcher, the disk check at request start, invalidation strategy. |
 | [../architecture.md](../architecture.md) | Provider/operation/dispatcher design. |
 
 ## Conventions

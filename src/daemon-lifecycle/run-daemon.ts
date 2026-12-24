@@ -9,6 +9,7 @@ import { startWatcher } from "../daemon-freshness/watcher.js";
 import { buildWatcherCallbacks } from "../daemon-freshness/watcher-callbacks.js";
 import type { FileSystem } from "../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../utils/extensions.js";
+import { walkFiles } from "../utils/file-walk.js";
 import { readBuildId } from "./build-id.js";
 import { buildLogEntry } from "./build-log-entry.js";
 import { startExitWatch } from "./exit-watch.js";
@@ -58,6 +59,12 @@ function daemonWatcherCallbacks(): WatcherCallbacks {
   });
 }
 
+function recordWorkspaceStamps(workspace: string): void {
+  for (const file of walkFiles(workspace, [...TS_EXTENSIONS])) {
+    daemonSelfWrites.diskStamps.record(file);
+  }
+}
+
 function prepareDaemonWorkspace(opts: DaemonOpts): {
   absWorkspace: string;
   sockPath: string;
@@ -85,6 +92,7 @@ function prepareDaemonWorkspace(opts: DaemonOpts): {
 
 export async function runDaemon(opts: DaemonOpts): Promise<void> {
   const { absWorkspace, sockPath, pidPath, logger } = prepareDaemonWorkspace(opts);
+  recordWorkspaceStamps(absWorkspace);
 
   const idleTimer = startIdleTimer({
     now: Date.now,

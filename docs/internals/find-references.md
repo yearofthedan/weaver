@@ -17,7 +17,7 @@ tool call
   ▼ result { status, references[] }
 ```
 
-Results reflect the in-memory project graph. The daemon watcher keeps it fresh, but there can be a short debounce window (~200ms) before out-of-band file changes are visible.
+Results reflect the in-memory project graph. The daemon brings that graph up to date with the disk before each request, so an edit made outside weaver is visible at once. A file added outside weaver is visible once the watcher reports it (~200ms); [watcher.md](./watcher.md#check-at-request-start) lists the other limits.
 
 ## Technical decisions
 

@@ -6,7 +6,7 @@
 
 ## Overview
 
-Requests flow inward through five layers: **transport** (the CLI and the daemon socket, `src/adapters/`, `src/daemon/`, with `src/daemon-lifecycle/` starting, finding and stopping the daemon process) → the **dispatcher** (`src/daemon/dispatcher.ts`) → **operations** (`src/operations/`, one orchestrator per operation, plus the `Engine` port) → the **engine** (`src/ts-engine/`, the TypeScript compiler behind `Engine`) and the **domain** (`src/domain/`, boundary and tracking logic) → **ports** (`src/ports/`, I/O abstractions). `src/utils/` holds helpers every layer shares.
+Requests flow inward through five layers: **transport** (the CLI and the daemon socket, `src/adapters/`, `src/daemon/`, with `src/daemon-lifecycle/` starting, finding and stopping the daemon process and `src/daemon-freshness/` keeping its engine in step with the disk) → the **dispatcher** (`src/daemon/dispatcher.ts`) → **operations** (`src/operations/`, one orchestrator per operation, plus the `Engine` port) → the **engine** (`src/ts-engine/`, the TypeScript compiler behind `Engine`) and the **domain** (`src/domain/`, boundary and tracking logic) → **ports** (`src/ports/`, I/O abstractions). `src/utils/` holds helpers every layer shares.
 
 [`warp.yaml`](../warp.yaml) is the module map: each module, what it may import and what it exposes, with a description where the name is not enough. `pnpm exec warp model` prints it. This page covers what that file does not: why the layers are shaped this way, and how a request moves through them.
 
@@ -62,7 +62,7 @@ sequenceDiagram
 
 ## Project engine
 
-`src/daemon/engine-provider.ts` owns the daemon's project engine. `getProjectEngine(workspaceRoot)` builds the single `TsMorphEngine` lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `evictDiagnosticParse`, `evictAllDiagnosticParses` and `invalidateAll`.
+`src/daemon-freshness/engine-provider.ts` owns the daemon's project engine. `getProjectEngine(workspaceRoot)` builds the single `TsMorphEngine` lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `evictDiagnosticParse`, `evictAllDiagnosticParses` and `invalidateAll`.
 
 The engine manages a per-tsconfig cache internally, so in a monorepo each package resolves to its own tsconfig.
 
@@ -70,7 +70,7 @@ The engine manages a per-tsconfig cache internally, so in a monorepo each packag
 
 ## Operation dispatch
 
-`src/daemon/dispatcher.ts` uses an `OPERATIONS` descriptor table (operation dispatch only — compiler resolution lives in `src/daemon/engine-provider.ts`). Each entry owns:
+`src/daemon/dispatcher.ts` uses an `OPERATIONS` descriptor table (operation dispatch only — compiler resolution lives in `src/daemon-freshness/engine-provider.ts`). Each entry owns:
 
 - `pathParams` — the params that hold file paths, each declared once as a `[name, role]` pair. The name is a top-level key (`file`) or one per element of an array (`edits[].file`); the role is `source`, `destination` or `opaque`. Every declared path is checked against the workspace boundary, then validated by role: a `source` path must exist, a `source` or `destination` path must carry a supported source extension, and an `opaque` path (a directory, and `edits[].file`) is boundary-checked only.
 - `schema` — Zod schema for input validation at the socket boundary
@@ -81,11 +81,12 @@ CLI subcommand
   → src/adapters/cli/operations.ts: OPERATION_SPECS entry → resolve relative paths → callDaemon(method, params)
   → socket-request.ts: socket → dispatchRequest(method, params, workspace)
   → dispatcher.ts: OPERATIONS[method] (OPERATION_SPECS entry + invoke)
-      1. validate params (schema.safeParse)
-      2. check every declared path against the workspace boundary
-      3. validate each path by its declared role (existence, supported extension)
-      4. descriptor.invoke(() => getProjectEngine(workspace), params, workspace)
-      5. return { status: "success" | "warn", ...result }
+      1. refresh the known files that changed on disk (syncWithDisk)
+      2. validate params (schema.safeParse)
+      3. check every declared path against the workspace boundary
+      4. validate each path by its declared role (existence, supported extension)
+      5. descriptor.invoke(() => getProjectEngine(workspace), params, workspace)
+      6. return { status: "success" | "warn", ...result }
 ```
 
 Adding a new operation requires one entry in `OPERATION_SPECS` (`src/daemon/operation-specs.ts`) — CLI name, schema, and each path param with its role — and one `invoke` in `OPERATIONS` (dispatcher.ts). The type checker rejects an `OPERATIONS` table that misses an operation.
@@ -126,7 +127,7 @@ The dispatcher constructs a `WorkspaceScope` from the workspace string and a `No
 
 ## Compiler invalidation
 
-The daemon calls into `src/daemon/engine-provider.ts`, which forwards to the project engine:
+The daemon calls into `src/daemon-freshness/engine-provider.ts`, which forwards to the project engine. Two callers report outside edits: the file watcher, and the check `dispatchRequest` makes against the disk before each request ([watcher.md](internals/watcher.md)).
 
 - `invalidateFile(path)` — on file change; cheaper than a full rebuild. Refreshes the engine's state for that one path.
 - `invalidateAll()` — on file add/remove; drops the engine singleton so the next dispatch builds a fresh one.

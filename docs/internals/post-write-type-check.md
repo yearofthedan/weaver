@@ -54,9 +54,10 @@ signals, not two:
 
 - `TsMorphEngine.invalidateProject` drops the whole entry — parses included.
 - `TsMorphEngine.refreshFile` drops one parse and the service, keeping the rest. The watcher's
-  `change` path uses it for external edits.
+  `change` path and the check at request start use it for external edits
+  ([watcher.md](./watcher.md#check-at-request-start)).
 - `TsMorphEngine.evictDiagnosticParse`, called for **every source file the daemon writes**, via
-  the `onMutated` observer on `RecordingFileSystem` (`src/daemon/self-write-state.ts`). This is
+  the `onMutated` observer on `RecordingFileSystem` (`src/daemon-freshness/daemon-self-writes.ts`). This is
   the one that is easy to lose: most operations emit no invalidation of their own. `rename`
   emits none, and the importer rewrites behind every move go through `scope.writeFile` and emit
   none, so before this existed a move left every rewritten importer serving pre-move text — a

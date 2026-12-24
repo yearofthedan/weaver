@@ -1,15 +1,19 @@
 # Internals: Filesystem Watcher
 
+**Audience:** contributors changing the watcher, the check at request start, or how the daemon treats its own writes.
 **Purpose:** How the daemon detects out-of-band file changes and keeps its engine state fresh.
 **Related:** [daemon.md](./daemon.md), [../architecture.md](../architecture.md)
 
 ## Problem
 
-The daemon loads its TypeScript project graph once at startup. If files change outside of the daemon's own operations — the user edits in their editor, runs a code generator, switches git branches — the engine's in-memory state goes stale silently. The next tool call may use wrong symbol positions, miss new files, or still see deleted ones.
+The daemon loads its TypeScript project graph once at startup. If files change outside of the daemon's own operations — the user edits in their editor, runs a code generator, switches git branches — the engine's in-memory state goes stale silently. A tool call answered from it would use wrong symbol positions, miss new files, or still see deleted ones. `rename` and `move-file` splice those positions into text read fresh from disk, so for them a stale position is a corrupt write.
 
 ## Solution
 
-`src/daemon/watcher.ts` uses **chokidar** (Node.js file-watching library) to watch the workspace root. File events are debounced, then routed to one of two invalidation paths depending on the event type.
+Two paths bring the engine up to date, and both end in the same two invalidation calls:
+
+- **The check at request start** compares the files the daemon knows about with the disk before each request runs, so an edit made just before the request is seen. See [Check at request start](#check-at-request-start).
+- **The watcher**, `src/daemon-freshness/watcher.ts`, uses **chokidar** (Node.js file-watching library) to watch the workspace root. File events are debounced, then routed by event type. It is the only path that sees a file nothing has recorded yet, such as a new one.
 
 ## Event flow
 
@@ -26,6 +30,9 @@ Out-of-band file change (editor, git, codegen…)
          ▼ ledger: was this the daemon's own write?  (see Daemon own-writes)
          │         yes ──► drop, invalidate nothing
          │
+         ▼ "change" / "unlink": does the disk differ from the recorded stamp?
+         │         no ──► drop, a request already picked the change up
+         │
          ├─ "change" ──► invalidateFile(path)
          │                   │
          │                   └─ TsMorphEngine → refreshFile(path)
@@ -38,6 +45,9 @@ Out-of-band file change (editor, git, codegen…)
 Next tool call arriving at the daemon socket
          │
          ▼ dispatchRequest()
+    syncWithDisk()  →  invalidateFile / invalidateAll for each known file
+         │              whose stamp differs from the disk
+         ▼
     getProjectEngine(workspace)
          │
          ├─ engine is undefined  →  build a fresh TsMorphEngine
@@ -59,6 +69,31 @@ Next tool call arriving at the daemon socket
 
 Lazy rebuild: the engine is not rebuilt immediately on invalidation. The cost is paid on the next incoming tool call. This keeps watcher latency near zero — the same model most LSP servers use.
 
+## Check at request start
+
+`dispatchRequest` calls `syncWithDisk` (`src/daemon-freshness/sync-with-disk.ts`) before it looks at the request. The daemon holds a stamp per file, made of its mtime, size and inode (`src/daemon-freshness/disk-stamps.ts`), and the check compares each one with a fresh `stat`:
+
+| Recorded | On disk now | Action |
+|----------|-------------|--------|
+| present | present, same stamp | none |
+| present | present, different stamp | `invalidateFile(path)` |
+| present | missing | `invalidateAll()` |
+| missing | present | `invalidateAll()` |
+
+Stamps are recorded at three points. `runDaemon` records every workspace source file before the socket opens. The daemon's own writes record as they land, so the next request does not mistake them for outside edits. The watcher records each file it hears about.
+
+The watcher checks the stamp too, so an edit that a request has already picked up does not cost a second refresh when its event arrives. An `add` event always drops the engine.
+
+Every request pays one `stat` per known file, so the cost grows with the number of source files in the workspace. For this repository's 312 files it takes 0.4–1.3 ms (measured 2026-12-24).
+
+What the check does not see:
+
+- **A file added outside weaver**, until the watcher's `add` event arrives. It has no stamp to compare.
+- **A gitignored source file that a tsconfig includes**, until weaver writes it or the watcher reports it. The files recorded at startup come from `walkFiles`, which leaves gitignored files out.
+- **A file the watcher ignores**, by extension or because it is under `SKIP_DIRS`, such as a declaration file in `node_modules`. The watcher never reports it either.
+- **An edit that leaves all three parts of the stamp the same**: an in-place edit to the same size, within one filesystem timestamp tick of the recorded stamp.
+- **A second project that holds the same file.** `invalidateFile` refreshes the project of the file's own nearest tsconfig, on the watcher's path as well.
+
 ## Extension selection
 
 The watcher watches `TS_EXTENSIONS` — `.ts` `.tsx` `.mts` `.cts` `.js` `.jsx`.
@@ -69,9 +104,9 @@ Extension constants are shared with the file-walk module, which also owns `SKIP_
 
 The daemon's own operations write files to disk, and those writes come back as watcher events ~200ms later — indistinguishable, at the filesystem, from someone editing in an editor. By then the daemon has already brought the engine to the text it wrote, whatever `checkTypeErrors` says, so acting on those events would discard correct state; the signals that do it are in [post-write-type-check.md](post-write-type-check.md), under "Implementation notes". A write with the check suppressed is covered by the end-of-dispatch drain, which re-reads each written path into the cached project. With the check on, `getTypeErrorsForFiles` refreshes the project engine itself.
 
-The daemon recognises its own writes and skips invalidating for them. Every dispatcher operation writes through one shared `RecordingFileSystem` (`src/daemon/self-write-state.ts`), which reports each mutation to a `SelfWriteLedger`; `buildWatcherCallbacks` consults that ledger before calling `invalidateFile` or `invalidateAll`.
+The daemon recognises its own writes and skips invalidating for them. Every dispatcher operation writes through one shared `RecordingFileSystem` (`src/daemon-freshness/daemon-self-writes.ts`), which reports each mutation to a `SelfWriteLedger`; `buildWatcherCallbacks` consults that ledger before calling `invalidateFile` or `invalidateAll`.
 
-**Recognition is by content, not by a time window.** The ledger records a SHA-1 of each path's content immediately after the daemon writes it (a directory records a fixed marker), and suppresses an event only while the file's current content still hashes to that value. A window would have to exceed the ~1.2s these events take to arrive, and a genuine external edit landing inside it would be dropped, leaving a stale compiler serving wrong answers. Comparing content holds at any timestamp granularity: an edit that lands on top of the daemon's write, even within the same clock tick, changes the hash and is never swallowed. A matched entry is consumed, so a *second* event for the same untouched path invalidates normally.
+**Recognition is by content, not by a time window.** The ledger records a SHA-1 of each path's content immediately after the daemon writes it (a directory records a fixed marker), and suppresses an event only while the file's current content still hashes to that value. A window would have to exceed the ~1.2s these events take to arrive, and a genuine external edit landing inside it would be dropped, leaving a stale compiler serving wrong answers. Comparing content holds at any timestamp granularity: an edit that lands on top of the daemon's write, even within the same clock tick, changes the hash and is never swallowed. A matched entry is consumed. A second `change` or `unlink` event for the same untouched path is then dropped by the stamp check, and a second `add` drops the engine.
 
 **A directory rename is ledgered per file.** The watcher never reports a directory — it reports one `unlink` per child at the old path and one `add` per child at the new one — so `RecordingFileSystem` expands a directory rename into its constituent files. Recording only the two directory paths suppresses nothing on the operation with the largest event burst.
 
