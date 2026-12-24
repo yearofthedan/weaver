@@ -18,12 +18,9 @@ export class ProjectHost {
   }
 
   private addWorkspaceFiles(project: Project): void {
-    const tracked = new Set(project.getSourceFiles().map((sf) => sf.getFilePath() as string));
     if (!this.workspaceRoot) return;
     for (const file of walkFiles(this.workspaceRoot, [...TS_EXTENSIONS])) {
-      if (!tracked.has(file)) {
-        project.addSourceFileAtPath(file);
-      }
+      project.addSourceFileAtPath(file);
     }
   }
 
@@ -76,18 +73,15 @@ export class ProjectHost {
     return this.ensureProject(filePath).languageService;
   }
 
-  private loadDiagnosticServiceEntry(tsConfigPath: string | null): DiagnosticService {
-    return this.diagnosticServices.get(tsConfigPath, () => {
+  getDiagnosticServiceForFile(filePath: string): DiagnosticService {
+    const tsConfigPath = findTsConfigForFile(filePath);
+    const service = this.diagnosticServices.get(tsConfigPath, () => {
       const project = this.loadProject(tsConfigPath);
       return {
         compilerOptions: project.getCompilerOptions(),
         rootNames: project.getSourceFiles().map((sf) => sf.getFilePath() as string),
       };
     });
-  }
-
-  getDiagnosticServiceForFile(filePath: string): DiagnosticService {
-    const service = this.loadDiagnosticServiceEntry(findTsConfigForFile(filePath));
     service.addScriptFile(filePath);
     return service;
   }
