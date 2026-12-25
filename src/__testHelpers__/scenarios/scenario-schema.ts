@@ -14,7 +14,13 @@ const response = z.record(z.string(), z.unknown());
 export function expandResponseSugar(written: Record<string, unknown>): Record<string, unknown> {
   if (written.typeErrors !== "none") return written;
   const { typeErrors: _sugar, ...rest } = written;
-  return { ...rest, typeErrors: [], typeErrorCount: 0, typeErrorsTruncated: false };
+  return {
+    ...rest,
+    typeErrors: [],
+    typeErrorCount: 0,
+    typeErrorsTruncated: false,
+    filesNotTypeChecked: [],
+  };
 }
 
 const step = z

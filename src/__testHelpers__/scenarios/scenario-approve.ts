@@ -9,13 +9,16 @@ function collapseSugar(response: Record<string, unknown>): Record<string, unknow
     !Array.isArray(response.typeErrors) ||
     response.typeErrors.length > 0 ||
     response.typeErrorCount !== 0 ||
-    response.typeErrorsTruncated !== false
+    response.typeErrorsTruncated !== false ||
+    !Array.isArray(response.filesNotTypeChecked) ||
+    response.filesNotTypeChecked.length > 0
   ) {
     return response;
   }
   const collapsed: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(response)) {
-    if (key === "typeErrorCount" || key === "typeErrorsTruncated") continue;
+    if (key === "typeErrorCount" || key === "typeErrorsTruncated" || key === "filesNotTypeChecked")
+      continue;
     collapsed[key] = key === "typeErrors" ? "none" : value;
   }
   return collapsed;

@@ -84,12 +84,13 @@ describe("scenarioFile", () => {
 });
 
 describe("expandResponseSugar", () => {
-  it("expands `typeErrors: none` into the three fields a clean check returns", () => {
+  it("expands `typeErrors: none` into the four fields a clean check returns", () => {
     expect(expandResponseSugar({ status: "success", typeErrors: "none" })).toEqual({
       status: "success",
       typeErrors: [],
       typeErrorCount: 0,
       typeErrorsTruncated: false,
+      filesNotTypeChecked: [],
     });
   });
 

@@ -94,5 +94,23 @@ describe("response approval", () => {
     expect(after).toContain('"typeErrors": "none"');
     expect(after).not.toContain("typeErrorCount");
     expect(after).not.toContain("typeErrorsTruncated");
+    expect(after).not.toContain("filesNotTypeChecked");
+  });
+
+  test("writes every field when the clean check left a file unchecked", async ({ dir }) => {
+    const file = path.join(dir, "a-case.md");
+    fs.writeFileSync(file, recorded({ response: STATED, files: TREE }));
+    const unchecked: Record<string, unknown> = {
+      status: "warn",
+      filesModified: ["src/a.ts"],
+      typeErrors: [],
+      typeErrorCount: 0,
+      typeErrorsTruncated: false,
+      filesNotTypeChecked: ["src/a.ts"],
+    };
+    const observed = new Map([[NAME, { response: unchecked, tree: TREE }]]);
+
+    expect(writeApprovedResponses(dir, observed)).toEqual([NAME]);
+    expect(fs.readFileSync(file, "utf8")).toBe(recorded({ response: unchecked, files: TREE }));
   });
 });
