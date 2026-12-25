@@ -1,13 +1,20 @@
 import type { Engine } from "../../../operations/engine.js";
-import type { TsMorphEngine } from "../../../ts-engine/engine.js";
+import type { EngineFactory } from "./engine-factory.js";
+import type { ProjectEngine } from "./project-engine.js";
 
 class EngineProvider {
-  private engine: TsMorphEngine | undefined;
+  private engine: ProjectEngine | undefined;
+  private createEngine: EngineFactory | undefined;
+
+  useFactory = (createEngine: EngineFactory): void => {
+    this.createEngine = createEngine;
+    this.engine = undefined;
+  };
 
   getProjectEngine = async (workspaceRoot: string): Promise<Engine> => {
     if (!this.engine) {
-      const { TsMorphEngine } = await import("../../../ts-engine/engine.js");
-      this.engine = new TsMorphEngine(workspaceRoot);
+      if (!this.createEngine) throw new Error("engineProvider has no engine factory");
+      this.engine = await this.createEngine(workspaceRoot);
     }
     return this.engine;
   };

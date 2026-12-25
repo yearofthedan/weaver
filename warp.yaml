@@ -126,17 +126,12 @@ project:
     adapters:
       description: The ways in to weaver from outside, the CLI and the daemon process it talks to
       dir: src/adapters
-      exposes: [daemon]
-      ruleset:
-        rules:
-          # domain and utils are the shared kernel, as under ts-engine.
-          too-many-dependencies: { ignore: [domain, utils] }
+      exposes: [cli, daemon]
       modules:
         cli:
           description: The CLI, with one subcommand per operation and the skills install command
           dir: cli
-          public: true
-          dependencies: [daemon.server, daemon.lifecycle, ports.node-filesystem, ports.interface, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
+          dependencies: [daemon.server, daemon.freshness, daemon.lifecycle, ports.node-filesystem, ports.interface, utils, npm:commander, npm:zod, 'node:fs', 'node:path', 'node:url']
         daemon:
           description: The daemon process that holds the engine for a workspace and serves requests on its socket
           dir: daemon
@@ -155,13 +150,19 @@ project:
                 own writes, and the file stamps checked at the start of each request
               dir: freshness
               dependencies:
-                [operations, ports.interface, ports.node-filesystem, ts-engine, utils, npm:chokidar, 'node:crypto',
+                [operations, ports.interface, ports.node-filesystem, utils, npm:chokidar, 'node:crypto',
                  'node:path']
+              test: { modules: { tests: { dependencies: [ts-engine] } } }
             lifecycle:
               description: Starting, finding, stopping and shutting down a workspace's daemon process, and its log
               dir: lifecycle
               dependencies: [server, freshness, ports.interface, utils, 'node:child_process', 'node:crypto', 'node:fs', 'node:net', 'node:os', 'node:path', 'node:url']
               test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
+    main:
+      description: The command's entry, which builds the TypeScript engine and hands it to the CLI
+      files: src/main.ts
+      public: true
+      dependencies: [adapters.cli, ts-engine]
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
     provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared, ports.helpers] }

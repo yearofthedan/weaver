@@ -6,7 +6,7 @@ import { daemonFiles } from "../adapters/daemon/lifecycle/paths.js";
 import { PROJECT_ROOT } from "./helpers.js";
 
 const TSX_BIN = path.join(PROJECT_ROOT, "node_modules", ".bin", "tsx");
-const CLI_ENTRY = path.join(PROJECT_ROOT, "src", "adapters", "cli", "cli.ts");
+const CLI_ENTRY = path.join(PROJECT_ROOT, "src", "main.ts");
 
 export function spawnAndWaitForReady(
   args: string[],
@@ -94,7 +94,7 @@ export function callDaemonSocket(
   });
 }
 
-export const BUILT_CLI_ENTRY = path.join(PROJECT_ROOT, "dist", "adapters", "cli", "cli.js");
+export const BUILT_CLI_ENTRY = path.join(PROJECT_ROOT, "dist", "main.js");
 
 export function runBuiltCliCommand(
   args: string[],

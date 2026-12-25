@@ -3,6 +3,7 @@ import type { FileSystem } from "../../../ports/filesystem.js";
 import { TS_EXTENSIONS } from "../../../utils/extensions.js";
 import { walkFiles } from "../../../utils/file-walk.js";
 import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";
+import type { EngineFactory } from "../freshness/engine-factory.js";
 import { engineProvider } from "../freshness/engine-provider.js";
 import type { WatcherCallbacks } from "../freshness/watcher.js";
 import { startWatcher } from "../freshness/watcher.js";
@@ -26,6 +27,7 @@ import { createWorkspaceRootCheck } from "./workspace-root-check.js";
 interface DaemonOpts {
   workspace: string;
   fs: FileSystem;
+  createEngine: EngineFactory;
   verbose?: boolean;
 }
 
@@ -91,6 +93,7 @@ function prepareDaemonWorkspace(opts: DaemonOpts): {
 }
 
 export async function runDaemon(opts: DaemonOpts): Promise<void> {
+  engineProvider.useFactory(opts.createEngine);
   const { absWorkspace, sockPath, pidPath, logger } = prepareDaemonWorkspace(opts);
   recordWorkspaceStamps(absWorkspace);
 
