@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import type { DispatchResponse } from "../../daemon/dispatcher.js";
+import type { DispatchResponse } from "../../adapters/daemon/server/dispatcher.js";
 import { expandResponseSugar } from "./scenario-schema.js";
 
 export type Tree = Record<string, string>;

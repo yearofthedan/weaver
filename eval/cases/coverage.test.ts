@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OPERATION_SPECS } from "../../src/daemon/operation-specs.js";
+import { OPERATION_SPECS } from "../../src/adapters/daemon/server/operation-specs.js";
 import { FIXTURES_DIR, operationToSubcommand } from "../harness/fixtures.js";
 import { CASES, isFrontLoadedCase } from "./cases.js";
 

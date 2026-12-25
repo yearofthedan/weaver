@@ -1,5 +1,5 @@
 import { afterEach } from "vitest";
-import { engineProvider } from "../daemon-freshness/engine-provider.js";
+import { engineProvider } from "../adapters/daemon/freshness/engine-provider.js";
 
 for (const key of [
   "GIT_DIR",

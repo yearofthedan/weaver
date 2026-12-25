@@ -7,7 +7,7 @@ User-facing reference: [docs/commands/move-directory.md](../commands/move-direct
 ```
 tool call
   |
-  v dispatcher (src/daemon/dispatcher.ts)
+  v dispatcher (src/adapters/daemon/server/dispatcher.ts)
   |   validates oldPath and newPath against workspace boundary; resolves the project engine
   v moveDirectory() (src/operations/moveDirectory.ts)
   |   1. Validate: oldPath exists and is a directory, newPath is not inside oldPath,

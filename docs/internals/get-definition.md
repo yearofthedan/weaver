@@ -9,7 +9,7 @@ User-facing reference: [docs/commands/get-definition.md](../commands/get-definit
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates file against workspace boundary; resolves the project engine
   ▼ getDefinition() (src/operations/getDefinition.ts)
   │   ├─ TsMorphEngine path

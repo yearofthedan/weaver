@@ -32,17 +32,17 @@ The daemon does not exit when all client sessions disconnect. It runs until one 
 - **30 minutes with no connection or request.** Every socket connection and every request line starts the 30 minutes again, `ping` included, so a daemon that `ensureDaemon` has just pinged is still there for the request that follows, and a client that keeps one connection open is not cut off while it is sending. The exit is skipped while a request is queued or running.
 - **The workspace is gone.** The root no longer exists, or the directory at its path has a different inode from the one at startup: it was moved, or deleted and cloned again, and the watcher is on the old tree. A root that cannot be read for another reason, such as a permission error, does not count as gone.
 
-`startExitWatch` (`src/daemon-lifecycle/exit-watch.ts`) checks the last two every 60 s on an `unref()`'d interval, so either exit can land up to a minute late. 30 minutes because the two mistakes cost different amounts: an exit taken too early costs the next call one cold start of a few seconds, and an exit not taken holds hundreds of megabytes for days. Neither number is configurable. The workspace is polled so that the check does not rest on how chokidar reports a removed root.
+`startExitWatch` (`src/adapters/daemon/lifecycle/exit-watch.ts`) checks the last two every 60 s on an `unref()`'d interval, so either exit can land up to a minute late. 30 minutes because the two mistakes cost different amounts: an exit taken too early costs the next call one cold start of a few seconds, and an exit not taken holds hundreds of megabytes for days. Neither number is configurable. The workspace is polled so that the check does not rest on how chokidar reports a removed root.
 
 The inode check has a limit: a filesystem may give a new directory the number a deleted one had. On ext4, removing a small tree and creating its root again straight away returned the same inode 20 times out of 20 (measured 2026-12-23), and never on tmpfs. A delete and re-clone that both land between two checks can therefore go unnoticed. The daemon then stays until it is stopped, replaced by a new build, or idle for 30 minutes, and since every connection or request starts those 30 minutes again, a workspace in regular use keeps it. The risk is stale answers, if the watcher does not carry over to the new tree. On a flat two-file workspace it did: the surviving daemon answered correctly for the recreated tree and picked up later edits (measured 2026-12-23). Larger trees have not been measured. After `weaver stop`, the next command starts a fresh daemon.
 
 `shutdown` removes the socket, lockfile and log only when the lockfile holds this daemon's own pid. Two cold spawns at once leave two daemons for one workspace, with the second's files in place of the first's, and the first must not delete them when it exits. It also skips `server.close()` in that case, because closing a Unix socket server unlinks its path whoever bound it last. The paths are the ones captured at startup: `daemonFiles` hashes the workspace's realpath, which cannot be resolved once the root is gone.
 
-The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/daemon-freshness/engine-provider.ts`).
+The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/adapters/daemon/freshness/engine-provider.ts`).
 
 ## Daemon discovery
 
-An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/daemon-lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
+An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
 
 If the socket file exists but the process is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned.
 
@@ -70,13 +70,13 @@ A request whose handling throws is reported and logged, and does not stop the re
 
 ## Path params
 
-Each operation declares its path params in `OPERATION_SPECS` (`src/daemon/operation-specs.ts`), which the dispatcher and the CLI both read. A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination` or `opaque`.
+Each operation declares its path params in `OPERATION_SPECS` (`src/adapters/daemon/server/operation-specs.ts`), which the dispatcher and the CLI both read. A declaration is a `[name, role]` pair: the name is a top-level key (`file`) or one key per element of an array (`edits[].file`), and the role is `source`, `destination` or `opaque`.
 
 The daemon validates every path a declaration names against the workspace boundary. Resolution happens before the request exists: `resolveRelativePaths` runs in the CLI before it sends, and again in the scenario runner. A client speaking the socket protocol directly sends absolute paths — a relative value reaches the boundary check unresolved, where it is compared against the daemon's own working directory rather than the request's workspace.
 
 ## Filesystem watcher
 
-Implemented in `src/daemon-freshness/watcher.ts` using chokidar.
+Implemented in `src/adapters/daemon/freshness/watcher.ts` using chokidar.
 
 - Watches the workspace root.
 - Filters to `TS_EXTENSIONS` — `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
@@ -90,7 +90,7 @@ The watcher keeps provider state fresh when files are edited outside weaver (edi
 
 The daemon holds two programs per tsconfig: a ts-morph project for navigation and refactors, and a `ts.Program` in `DiagnosticServiceCache` (`src/ts-engine/project/diagnostic-service.ts`) for the type check after a write, each with a retained `parsed: Map<string, ts.SourceFile>`. Measured on this repo after cold start: 524 MB after a ts-morph-only `find-references`, 876 MB once the diagnostic program is built, 1342 MB with a second tsconfig — the diagnostic half is roughly 350 MB per tsconfig. Those figures were recorded while the whole-project check existed, which built the program and queried every file in it, so for the write's check they are an upper bound.
 
-`startIdleTimer` (`src/daemon-lifecycle/idle-eviction.ts`) drops that diagnostic half after 5 minutes with no dispatch: `engine-provider.ts`'s `evictAllDiagnosticParses` reaches `TsMorphEngine.evictAllDiagnosticParses` → `DiagnosticServiceCache.evictAll`, which clears the cache outright. Only the diagnostic program is dropped; the ts-morph project stays warm, so `find-references`, `rename` and `get-definition` do not reload. The next check pays one rebuild: measured 2026-09-12 on this repo, a single-file check costs ~550 ms, against 5–9 ms warm.
+`startIdleTimer` (`src/adapters/daemon/lifecycle/idle-eviction.ts`) drops that diagnostic half after 5 minutes with no dispatch: `engine-provider.ts`'s `evictAllDiagnosticParses` reaches `TsMorphEngine.evictAllDiagnosticParses` → `DiagnosticServiceCache.evictAll`, which clears the cache outright. Only the diagnostic program is dropped; the ts-morph project stays warm, so `find-references`, `rename` and `get-definition` do not reload. The next check pays one rebuild: measured 2026-09-12 on this repo, a single-file check costs ~550 ms, against 5–9 ms warm.
 
 One boundary. The idle path inherits the restriction `evictDiagnosticParse` already has on the write path — only the diagnostic half is evicted, and the ts-morph project is untouched. And the timer is reset by `dispatchRequest` after the request completes, so any operation request holds the parses in memory; `ping` short-circuits in `handleSocketRequest` and never reaches the dispatcher, so a health check does not.
 
@@ -110,7 +110,7 @@ The guarantee is "cleared at the start of each dispatch", *not* "empty when idle
 Invalidation is deliberately not watcher-driven. `watcher.ts` filters events by file extension, and `.json` is in no extension set, so a `tsconfig.json` create or delete reaches no callback at all — and a `tsconfig.json` created *above* the workspace root is outside the watch tree entirely. Recompute is cheap enough to make the question moot: the `findTsConfig` walk costs 0.006–0.011 ms (measured on this repo, 2026-08-09), against ~520 ms for any end-to-end CLI call. Do not "optimise" this back into a lifetime cache.
 
 **Signal handlers are registered before the daemon becomes discoverable.**
-`runLifecycle` (`src/daemon-lifecycle/lifecycle.ts`) installs the SIGTERM/SIGINT handlers before writing the lockfile or opening the socket — a daemon is stoppable by PID the instant those exist, and a signal landing before the handler is installed would kill it on the default disposition, leaving a stale socket/lockfile. `shutdown()` is safe at any startup stage, so the server and watcher are optional when it fires. The sequencing sits behind the `FileSystem` port and a `DaemonHost` (`onSignal`/`exit`) seam, so lifecycle changes are unit-tested in `lifecycle.test.ts` rather than by spawning a process.
+`runLifecycle` (`src/adapters/daemon/lifecycle/lifecycle.ts`) installs the SIGTERM/SIGINT handlers before writing the lockfile or opening the socket — a daemon is stoppable by PID the instant those exist, and a signal landing before the handler is installed would kill it on the default disposition, leaving a stale socket/lockfile. `shutdown()` is safe at any startup stage, so the server and watcher are optional when it fires. The sequencing sits behind the `FileSystem` port and a `DaemonHost` (`onSignal`/`exit`) seam, so lifecycle changes are unit-tested in `lifecycle.test.ts` rather than by spawning a process.
 
 **Test race: daemon socket not yet open when test connects.**
 After spawning the daemon process, the socket file may not exist yet. Retry until it exists before sending the first socket request in tests.
@@ -125,13 +125,13 @@ If the socket connection fails (daemon not yet ready), return `{ status: "error"
 Exported from `stop-daemon.ts`. Reads the lockfile PID, sends SIGTERM, polls until `isDaemonAlive` returns false (up to 5s), then calls `removeDaemonFiles`. Avoids duplicating the kill-and-wait logic from `runStop`.
 
 **`ping` is a meta-operation handled before `dispatchRequest`.**
-`handleSocketRequest` (`src/daemon/socket-request.ts`) intercepts `method === "ping"` before calling `dispatchRequest`, returning `{ status: "success", buildId }` directly. This avoids adding `ping` to the `OPERATIONS` table and keeps the dispatcher clean of protocol-level concerns.
+`handleSocketRequest` (`src/adapters/daemon/server/socket-request.ts`) intercepts `method === "ping"` before calling `dispatchRequest`, returning `{ status: "success", buildId }` directly. This avoids adding `ping` to the `OPERATIONS` table and keeps the dispatcher clean of protocol-level concerns.
 
 **`dispatchRequest` is total — the socket handler only serialises.**
 Every failure, including anything an operation throws, is caught inside `dispatchRequest` and returned as a `DispatchResponse` discriminated on `status`. The handler does not map `EngineError` to a code; it owns only `PARSE_ERROR`, which describes a malformed wire message rather than a failed operation, and which is guarded at its parse site. Any other throw out of the handler is caught by the queue — see Request serialisation. A second transport therefore needs no error-shaping logic of its own. An `INTERNAL_ERROR` carries the first ten stack frames, with the workspace prefix stripped from their paths.
 
 **A daemon is reused only if it is running the build on disk.**
-`build-id.ts` (`src/daemon-lifecycle/`) defines the build as the mtime of `dist/adapters/cli/cli.js` — the entry both the CLI and the daemon it spawns run from. The daemon captures it at module load into `RUNNING_BUILD_ID` (`run-daemon.ts`) and reports it from `ping`; `ensureDaemon` compares against a fresh read and, on mismatch, calls `stopDaemon` and respawns.
+`build-id.ts` (`src/adapters/daemon/lifecycle/`) defines the build as the mtime of `dist/adapters/cli/cli.js` — the entry both the CLI and the daemon it spawns run from. The daemon captures it at module load into `RUNNING_BUILD_ID` (`run-daemon.ts`) and reports it from `ping`; `ensureDaemon` compares against a fresh read and, on mismatch, calls `stopDaemon` and respawns.
 
 Capture at load, never per request. A rebuild replaces the entry on disk while the daemon keeps serving the code it already loaded, so reading the mtime per ping would report the daemon as current at exactly the moment it went stale.
 

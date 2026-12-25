@@ -9,7 +9,7 @@ The TS language service's "Extract Symbol" refactor does the heavy lifting — i
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates file against workspace boundary
   ▼ extractFunction() (src/operations/extractFunction.ts)
   │   ├─ lineColToOffset() — convert 1-based startLine/Col and endLine/Col to byte offsets

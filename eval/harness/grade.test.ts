@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPERATION_SPECS } from "../../src/daemon/operation-specs.js";
+import { OPERATION_SPECS } from "../../src/adapters/daemon/server/operation-specs.js";
 import type { ToolCall } from "./call-model.js";
 import { operationToSubcommand } from "./fixtures.js";
 import { isMutatingCompetitor, SUBCOMMAND_MUTABILITY } from "./grade.js";

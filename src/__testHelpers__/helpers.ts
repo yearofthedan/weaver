@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createSelfWriteState } from "../daemon-freshness/self-write-state.js";
+import { createSelfWriteState } from "../adapters/daemon/freshness/self-write-state.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { NodeFileSystem } from "../ports/node-filesystem.js";
 import type { TsMorphEngine } from "../ts-engine/engine.js";

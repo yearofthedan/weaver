@@ -9,7 +9,7 @@ The file must be present on disk during the scan — ts-morph needs it to resolv
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates file against workspace boundary
   ▼ deleteFile() (src/operations/deleteFile.ts)
   │   ├─ scan (src/ts-engine/imports/remove-importers.ts)

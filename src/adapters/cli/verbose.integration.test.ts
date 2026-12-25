@@ -6,9 +6,9 @@ import {
   killDaemon,
   runCliCommand,
 } from "../../__testHelpers__/process-helpers.js";
-import { daemonFiles } from "../../daemon-lifecycle/paths.js";
-import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
+import { daemonFiles } from "../daemon/lifecycle/paths.js";
+import { removeDaemonFiles } from "../daemon/lifecycle/remove-daemon-files.js";
 
 const nodeFs = new NodeFileSystem();
 

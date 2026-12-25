@@ -1,12 +1,12 @@
 import * as path from "node:path";
 import type { Command, CommanderError } from "commander";
 import { z } from "zod";
-import { OPERATION_SPECS } from "../../daemon/operation-specs.js";
-import { callDaemon } from "../../daemon-lifecycle/call-daemon.js";
-import { ensureDaemon } from "../../daemon-lifecycle/ensure-daemon.js";
-import { daemonFiles } from "../../daemon-lifecycle/paths.js";
 import type { FileSystem } from "../../ports/filesystem.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
+import { callDaemon } from "../daemon/lifecycle/call-daemon.js";
+import { ensureDaemon } from "../daemon/lifecycle/ensure-daemon.js";
+import { daemonFiles } from "../daemon/lifecycle/paths.js";
+import { OPERATION_SPECS } from "../daemon/server/operation-specs.js";
 import { classifyDaemonError } from "./classify-error.js";
 
 export function writeJsonError(error: string, message: string): void {

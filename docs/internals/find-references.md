@@ -9,7 +9,7 @@ User-facing reference: [docs/commands/find-references.md](../commands/find-refer
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates file against workspace boundary; resolves the project engine
   ▼ findReferences() (src/operations/findReferences.ts)
   │   ├─ TsMorphEngine path

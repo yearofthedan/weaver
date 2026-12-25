@@ -1,7 +1,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type DispatchResponse, dispatchRequest } from "../../daemon/dispatcher.js";
-import { OPERATION_SPECS, type OperationSpec } from "../../daemon/operation-specs.js";
+import { type DispatchResponse, dispatchRequest } from "../../adapters/daemon/server/dispatcher.js";
+import {
+  OPERATION_SPECS,
+  type OperationSpec,
+} from "../../adapters/daemon/server/operation-specs.js";
 import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
 import { writeFiles } from "../fixtures/write-files.js";
 import { readScenarioMarkdown } from "./scenario-markdown.js";

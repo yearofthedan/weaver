@@ -7,7 +7,7 @@ User-facing reference: [docs/commands/search-text.md](../commands/search-text.md
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   ▼ searchText() (src/operations/searchText.ts)
   │   ├─ validate pattern with safe-regex2 — reject catastrophic-backtracking patterns (REDOS)
   │   ├─ file discovery

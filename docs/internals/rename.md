@@ -7,7 +7,7 @@ User-facing reference: [docs/commands/rename.md](../commands/rename.md).
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates file against workspace boundary; resolves the project engine
   ▼ rename() (src/operations/rename.ts)
   │   ├─ TsMorphEngine path
