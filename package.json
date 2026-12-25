@@ -20,7 +20,7 @@
     "ai-agent"
   ],
   "bin": {
-    "weaver": "./dist/adapters/cli/cli.js"
+    "weaver": "./dist/main.js"
   },
   "type": "module",
   "files": [
@@ -29,17 +29,17 @@
     ".claude/skills/weaver-refactor",
     ".claude/skills/weaver-code-inspection"
   ],
-  "main": "./dist/adapters/cli/cli.js",
+  "main": "./dist/main.js",
   "exports": {
-    ".": "./dist/adapters/cli/cli.js"
+    ".": "./dist/main.js"
   },
   "engines": {
     "node": ">=22",
     "pnpm": ">=12"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc && chmod +x dist/adapters/cli/cli.js",
-    "dev": "tsx src/adapters/cli/cli.ts",
+    "build": "rm -rf dist && tsc && chmod +x dist/main.js",
+    "dev": "tsx src/main.ts",
     "test": "vitest run",
     "test:eval": "vitest run --config eval/vitest.config.ts",
     "test:all": "pnpm test && pnpm test:eval",

@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PROJECT_ROOT } from "../../__testHelpers__/helpers.js";
 
-const CLI_DIST = path.join(PROJECT_ROOT, "dist", "adapters", "cli", "cli.js");
+const CLI_DIST = path.join(PROJECT_ROOT, "dist", "main.js");
 const SKILLS_SRC = path.join(PROJECT_ROOT, ".claude", "skills");
 const PACKAGE_JSON_PATH = path.join(PROJECT_ROOT, "package.json");
 

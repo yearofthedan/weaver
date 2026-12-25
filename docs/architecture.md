@@ -6,7 +6,7 @@
 
 ## Overview
 
-Requests flow inward through five layers: **transport** (`src/adapters/`: the CLI in `cli/`, and the daemon in `daemon/`, where `server/` serves the socket, `lifecycle/` starts, finds and stops the process, and `freshness/` keeps its engine in step with the disk) → the **dispatcher** (`src/adapters/daemon/server/dispatcher.ts`) → **operations** (`src/operations/`, one orchestrator per operation, plus the `Engine` port) → the **engine** (`src/ts-engine/`, the TypeScript compiler behind `Engine`) and the **domain** (`src/domain/`, boundary and tracking logic) → **ports** (`src/ports/`, I/O abstractions). `src/utils/` holds helpers every layer shares.
+Requests flow inward through five layers: **transport** (`src/adapters/`: the CLI in `cli/`, and the daemon in `daemon/`, where `server/` serves the socket, `lifecycle/` starts, finds and stops the process, and `freshness/` keeps its engine in step with the disk) → the **dispatcher** (`src/adapters/daemon/server/dispatcher.ts`) → **operations** (`src/operations/`, one orchestrator per operation, plus the `Engine` port) → the **engine** (`src/ts-engine/`, the TypeScript compiler behind `Engine`) and the **domain** (`src/domain/`, boundary and tracking logic) → **ports** (`src/ports/`, I/O abstractions). `src/utils/` holds helpers every layer shares. `src/main.ts`, the command's entry, is the one place that builds the engine and hands it to the adapters.
 
 [`warp.yaml`](../warp.yaml) is the module map: each module, what it may import and what it exposes, with a description where the name is not enough. `pnpm exec warp model` prints it. This page covers what that file does not: why the layers are shaped this way, and how a request moves through them.
 
@@ -62,7 +62,7 @@ sequenceDiagram
 
 ## Project engine
 
-`src/adapters/daemon/freshness/engine-provider.ts` owns the daemon's project engine. `getProjectEngine(workspaceRoot)` builds the single `TsMorphEngine` lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `evictDiagnosticParse`, `evictAllDiagnosticParses` and `invalidateAll`.
+`src/adapters/daemon/freshness/engine-provider.ts` owns the daemon's project engine. It never imports `ts-engine`: `src/main.ts`, the command's entry, hands `runCli` a factory that builds a `TsMorphEngine`, and `runDaemon` installs it with `useFactory`. The provider's own type for the engine, `ProjectEngine`, is `Engine` plus the three cache-maintenance calls. `getProjectEngine(workspaceRoot)` calls the factory lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `evictDiagnosticParse`, `evictAllDiagnosticParses` and `invalidateAll`.
 
 The engine manages a per-tsconfig cache internally, so in a monorepo each package resolves to its own tsconfig.
 

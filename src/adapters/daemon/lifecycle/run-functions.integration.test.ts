@@ -88,7 +88,11 @@ describe("runDaemon validation", () => {
     }) as () => never);
 
     await expect(
-      runDaemon({ workspace: "/nonexistent/path/xyz_test_abc", fs: nodeFs }),
+      runDaemon({
+        workspace: "/nonexistent/path/xyz_test_abc",
+        fs: nodeFs,
+        createEngine: () => Promise.reject(new Error("no engine in this test")),
+      }),
     ).rejects.toThrow("EXIT");
 
     const output = writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join("");

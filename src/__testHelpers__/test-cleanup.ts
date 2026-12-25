@@ -1,5 +1,6 @@
 import { afterEach } from "vitest";
 import { engineProvider } from "../adapters/daemon/freshness/engine-provider.js";
+import { TsMorphEngine } from "../ts-engine/engine.js";
 
 for (const key of [
   "GIT_DIR",
@@ -14,6 +15,8 @@ for (const key of [
 ]) {
   delete process.env[key];
 }
+
+engineProvider.useFactory(async (workspaceRoot) => new TsMorphEngine(workspaceRoot));
 
 afterEach(() => {
   engineProvider.invalidateAll();
