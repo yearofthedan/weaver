@@ -10,7 +10,7 @@
 
 Use [Stryker](https://stryker-mutator.io/) with vitest (`pnpm test:mutate`) to validate assertion quality. Mutation testing answers "would my tests catch it if this line were wrong?" — a fundamentally different question from coverage.
 
-- **Scope:** `src/utils/**`, `src/domain/**` and `src/ports/**` — Tier 1 in `stryker.config.mjs`, with `src/ts-engine/**`, `src/operations/**`, `src/adapters/cli/**`, `src/daemon/**`, `src/daemon-freshness/**` and `src/daemon-lifecycle/**` left out, as its `shortcut:` comment says. `__testHelpers__` and `*.test.ts` are excluded outright. Fourteen files, 636 mutants as of 2026-09-12.
+- **Scope:** `src/utils/**`, `src/domain/**` and `src/ports/**` — Tier 1 in `stryker.config.mjs`, with `src/ts-engine/**`, `src/operations/**` and `src/adapters/**` left out, as its `shortcut:` comment says. `__testHelpers__` and `*.test.ts` are excluded outright. Fourteen files, 636 mutants as of 2026-09-12.
 - **Never mutate test files.** A mutant inside a test's own assertions has nothing covering it, so it survives however good the suite is — the score falls without that meaning anything about the code. Test files also hold nearly every static mutant, because a `describe` body runs at import time, and Stryker reloads the module and reruns the whole suite for each one. Evidence, 2026-09-12: with `*.test.ts` in scope a CI run took 84 minutes and scored 65.61% — source files at 96–100%, thirteen test files at 33–72% — and 143 of the run's 148 static mutants sat in test files. Excluding them cut the scope from 27 files and 2631 mutants to 14 and 636.
 - **Don't add to `pnpm check`** — a full run is minutes to tens of minutes depending on how much the incremental cache covers, and a cold one is far longer. CI runs it on push to main; run it locally periodically or before releases.
 - **`disableTypeChecks: false` is required.** The default (`true`) prepends `// @ts-nocheck` to files in Stryker's sandbox, shifting line numbers and breaking any test that asserts on line/col positions.
@@ -104,7 +104,7 @@ The incremental caches (`reports/stryker-incremental.json`, `reports/stryker-eva
 - **Own report directory:** `reports/mutation-eval/`.
 - **Own vitest sandbox config:** `vitest.stryker.eval.config.ts` includes `eval/**/*.test.ts` and excludes `eval/cases/**/*.llm.test.ts` — those cases need the hosted model endpoint, unavailable in Stryker's sandbox.
 
-**Sandbox retains `src/` and `.claude/skills/`, unlike the src lane.** Eval unit tests import `OPERATION_SPECS` from `src/daemon/operation-specs.js`, and `skill-file.test.ts`/`context.test.ts` read the shipped `SKILL.md` bodies verbatim. The eval config's `ignorePatterns` therefore omits `src`, `eval`, and `.claude` wholesale — it only excludes `.claude/agent-notes` and `.claude/agent-memory`, which are session-local and not part of the shipped product.
+**Sandbox retains `src/` and `.claude/skills/`, unlike the src lane.** Eval unit tests import `OPERATION_SPECS` from `src/adapters/daemon/server/operation-specs.js`, and `skill-file.test.ts`/`context.test.ts` read the shipped `SKILL.md` bodies verbatim. The eval config's `ignorePatterns` therefore omits `src`, `eval`, and `.claude` wholesale — it only excludes `.claude/agent-notes` and `.claude/agent-memory`, which are session-local and not part of the shipped product.
 
 **`eval/harness/clutter.ts` and `eval/harness/tools.ts` are excluded from the `mutate` array.** Both are content fixtures, not logic: `clutter.ts` builds decoy prompt text for the agentic loop, `tools.ts` defines static tool schemas. Their surviving `ObjectLiteral`/`BlockStatement` mutants (`{...} → {}`, function body → `{}`) replace prompt text or schema objects that no assertion is meant to pin by design — no test should break because a decoy prompt's wording changed. Including them drags the score down on unkillable noise without covering any real branch.
 
@@ -137,7 +137,7 @@ A scoped run scores this file low (~50%) for two structural reasons, neither of 
 
 Fixed gaps are removed. Remaining survivors by category:
 
-**`daemon-freshness` (scoped run 2026-12-24: `disk-stamps.ts` 96.30%, `self-write-ledger.ts` 94.44%):**
+**`adapters/daemon/freshness` (scoped run 2026-12-24: `disk-stamps.ts` 96.30%, `self-write-ledger.ts` 94.44%):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
@@ -186,7 +186,7 @@ Fixed gaps are removed. Remaining survivors by category:
 |------|----------|-------------|
 | `operation-specs.ts` | Mode-XOR `.refine()`'s `{ message: "..." }` → `{}` (line 220, pre-existing) | No test asserts the mode-XOR failure's exact message text, only `success: false`. Same class as every other declarative-field survivor in this file (`.min(1)` → `.max(1)`, `.regex()` character-class narrowing) — the rest of the file is intentionally excluded from mutation scope for this reason. The glob-with-edits `.refine()` added alongside it *is* message-tested (`.error.issues[0].message` asserted per field), which is why its own `{ message: ... }` mutant is killed. |
 
-**`dispatcher.ts` (not in the full run's `mutate` array — `src/daemon/**` is not in `stryker.config.mjs`'s `mutate` list; scoped run score 82.35%):**
+**`dispatcher.ts` (not in the full run's `mutate` array — `src/adapters/daemon/server/**` is not in `stryker.config.mjs`'s `mutate` list; scoped run score 82.35%):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|

@@ -7,7 +7,7 @@ User-facing reference: [docs/commands/replace-text.md](../commands/replace-text.
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   ▼ replaceText() (src/operations/replaceText.ts)
   │
   ├─ Pattern mode

@@ -9,7 +9,7 @@ TypeScript's "Move to file" refactor computes the move. weaver decides whether t
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates sourceFile and destFile against workspace boundary
   ▼ tsMoveSymbol() (src/ts-engine/move-symbol/move-symbol.ts)
   │   ├─ refuse

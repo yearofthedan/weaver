@@ -52,9 +52,9 @@ Nothing enforces a floor: `vitest.config.ts` configures the v8 provider with no 
 Two areas read low for structural reasons rather than missing tests. Their integration tests spawn the built binary, so the code executing in the child process is invisible to the parent's coverage:
 
 - **`adapters/cli`** — the CLI is exercised end-to-end through a spawned process.
-- **`daemon` and `daemon-lifecycle`** — `handleSocketRequest` and `runDaemon` only run inside the spawned daemon.
+- **`adapters/daemon/server` and `adapters/daemon/lifecycle`** — `handleSocketRequest` and `runDaemon` only run inside the spawned daemon.
 
-The terminal table truncates long paths from the left, so two files whose names end alike collapse to the same display row — `ports/node-filesystem.ts` and `daemon-freshness/recording-filesystem.ts` both print as `...filesystem.ts`, and only one row appears. A new file can therefore look untested when it is fully covered. Read `coverage/lcov.info` for the specific path before concluding a file was missed; a file absent from the table is a display artefact until lcov agrees.
+The terminal table truncates long paths from the left, so two files whose names end alike collapse to the same display row — `ports/node-filesystem.ts` and `adapters/daemon/freshness/recording-filesystem.ts` both print as `...filesystem.ts`, and only one row appears. A new file can therefore look untested when it is fully covered. Read `coverage/lcov.info` for the specific path before concluding a file was missed; a file absent from the table is a display artefact until lcov agrees.
 
 Above roughly 80%, mutation score is the better signal: line coverage says a line ran, not that any assertion would notice if it were wrong. See [mutation testing](tech/mutation-testing.md).
 

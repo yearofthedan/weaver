@@ -13,7 +13,7 @@ The daemon loads its TypeScript project graph on the first request that needs it
 Two paths bring the engine up to date, and both end in the same two invalidation calls:
 
 - **The check at request start** compares the files the daemon knows about with the disk before each request runs, so an edit made just before the request is seen. See [Check at request start](#check-at-request-start).
-- **The watcher**, `src/daemon-freshness/watcher.ts`, uses **chokidar** (Node.js file-watching library) to watch the workspace root. File events are debounced, then routed by event type. It is the only path that sees a file nothing has recorded yet, such as a new one.
+- **The watcher**, `src/adapters/daemon/freshness/watcher.ts`, uses **chokidar** (Node.js file-watching library) to watch the workspace root. File events are debounced, then routed by event type. It is the only path that sees a file nothing has recorded yet, such as a new one.
 
 ## Event flow
 
@@ -71,7 +71,7 @@ Lazy rebuild: the engine is not rebuilt immediately on invalidation. The cost is
 
 ## Check at request start
 
-`dispatchRequest` calls `syncWithDisk` (`src/daemon-freshness/sync-with-disk.ts`) before it looks at the request. The daemon holds a stamp per file, made of its mtime, size and inode (`src/daemon-freshness/disk-stamps.ts`), and the check compares each one with a fresh `stat`:
+`dispatchRequest` calls `syncWithDisk` (`src/adapters/daemon/freshness/sync-with-disk.ts`) before it looks at the request. The daemon holds a stamp per file, made of its mtime, size and inode (`src/adapters/daemon/freshness/disk-stamps.ts`), and the check compares each one with a fresh `stat`:
 
 | Recorded | On disk now | Action |
 |----------|-------------|--------|
@@ -105,7 +105,7 @@ Extension constants are shared with the file-walk module, which also owns `SKIP_
 
 The daemon's own operations write files to disk, and those writes come back as watcher events ~200ms later — indistinguishable, at the filesystem, from someone editing in an editor. By then the daemon has already brought the engine to the text it wrote, whatever `checkTypeErrors` says, so acting on those events would discard correct state; the signals that do it are in [post-write-type-check.md](post-write-type-check.md), under "Implementation notes". A write with the check suppressed is covered by the end-of-dispatch drain, which re-reads each written path into the cached project. With the check on, `getTypeErrorsForFiles` refreshes the project engine itself.
 
-The daemon recognises its own writes and skips invalidating for them. Every dispatcher operation writes through one shared `RecordingFileSystem` (`src/daemon-freshness/daemon-self-writes.ts`), which reports each mutation to a `SelfWriteLedger`; `buildWatcherCallbacks` consults that ledger before calling `invalidateFile` or `invalidateAll`.
+The daemon recognises its own writes and skips invalidating for them. Every dispatcher operation writes through one shared `RecordingFileSystem` (`src/adapters/daemon/freshness/daemon-self-writes.ts`), which reports each mutation to a `SelfWriteLedger`; `buildWatcherCallbacks` consults that ledger before calling `invalidateFile` or `invalidateAll`.
 
 **Recognition is by content, not by a time window.** The ledger records a SHA-1 of each path's content immediately after the daemon writes it (a directory records a fixed marker), and suppresses an event only while the file's current content still hashes to that value. A window would have to exceed the ~1.2s these events take to arrive, and a genuine external edit landing inside it would be dropped, leaving a stale compiler serving wrong answers. Comparing content holds at any timestamp granularity: an edit that lands on top of the daemon's write, even within the same clock tick, changes the hash and is not suppressed as the daemon's own. The stamp check that follows can still miss it, as [Check at request start](#check-at-request-start) lists. A matched entry is consumed. A second `change` or `unlink` event for the same untouched path is then dropped by the stamp check, and a second `add` drops the engine.
 

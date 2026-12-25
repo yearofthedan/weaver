@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
-import { daemonFiles } from "../daemon-lifecycle/paths.js";
+import { daemonFiles } from "../adapters/daemon/lifecycle/paths.js";
 import { PROJECT_ROOT } from "./helpers.js";
 
 const TSX_BIN = path.join(PROJECT_ROOT, "node_modules", ".bin", "tsx");

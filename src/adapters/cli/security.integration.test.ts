@@ -8,8 +8,8 @@ import {
   runCliCommand,
   spawnAndWaitForReady,
 } from "../../__testHelpers__/process-helpers.js";
-import { removeDaemonFiles } from "../../daemon-lifecycle/remove-daemon-files.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
+import { removeDaemonFiles } from "../daemon/lifecycle/remove-daemon-files.js";
 
 const nodeFs = new NodeFileSystem();
 

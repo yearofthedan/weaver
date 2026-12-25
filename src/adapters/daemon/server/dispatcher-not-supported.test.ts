@@ -1,0 +1,285 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { describe, expect } from "vitest";
+import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
+import { readTree } from "../../../__testHelpers__/scenarios/scenario-runner.js";
+import { dispatchRequest } from "./dispatcher.js";
+import { OPERATION_SPECS, type OperationSpec } from "./operation-specs.js";
+
+const APP_VUE = "src/App.vue";
+const UTILS_TS = "src/utils.ts";
+const BROKEN_TS = "src/broken.ts";
+
+const TSCONFIG = JSON.stringify({ compilerOptions: { strict: true }, include: ["src"] });
+const TSCONFIG_MATCHING_SFC = JSON.stringify({
+  compilerOptions: { strict: true },
+  include: ["src/**/*.ts", "src/**/*.vue"],
+});
+
+const UTILS_CONTENT =
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: file content intentionally contains a template literal
+  "export function greetUser(name: string): string {\n  return `Hello, ${name}`;\n}\n";
+const APP_VUE_CONTENT = `<script setup lang="ts">
+import { greetUser } from "./utils";
+
+const message = greetUser("world");
+</script>
+
+<template>
+  <div>{{ message }}</div>
+</template>
+`;
+const BROKEN_CONTENT = 'export const value: number = "not a number";\n';
+
+const EXTRA_PARAMS: Record<string, Record<string, unknown>> = {
+  rename: { line: 1, col: 17, newName: "salute" },
+  moveFile: {},
+  moveSymbol: { symbolName: "greetUser" },
+  extractFunction: { startLine: 1, startCol: 1, endLine: 3, endCol: 2, functionName: "extracted" },
+  setExport: { symbolName: "greetUser", exported: false },
+  findImporters: {},
+  findReferences: { line: 1, col: 17 },
+  getDefinition: { line: 1, col: 17 },
+  deleteFile: {},
+};
+
+const DESTINATION_PARAMS = new Set(["newPath", "destFile"]);
+
+function analysableParams(method: string): string[] {
+  const specs: Readonly<Record<string, OperationSpec>> = OPERATION_SPECS;
+  return specs[method].pathParams.map(([key]) => key).filter((p) => p !== "edits[].file");
+}
+
+function paramsWithVue(method: string, vueParam: string, dir: string): Record<string, unknown> {
+  const params: Record<string, unknown> = { ...EXTRA_PARAMS[method] };
+  for (const p of analysableParams(method)) {
+    if (p === vueParam) {
+      params[p] = path.join(dir, DESTINATION_PARAMS.has(p) ? "src/Target.vue" : APP_VUE);
+    } else {
+      params[p] = path.join(dir, DESTINATION_PARAMS.has(p) ? "src/Target.ts" : UTILS_TS);
+    }
+  }
+  return params;
+}
+
+describe("compiler-backed commands reject a .vue path", () => {
+  for (const method of Object.keys(EXTRA_PARAMS)) {
+    for (const param of analysableParams(method)) {
+      test(`${method}.${param} answers NOT_SUPPORTED and writes nothing`, async ({
+        seedInlineFixture,
+      }) => {
+        const dir = await seedInlineFixture({
+          "tsconfig.json": TSCONFIG,
+          [UTILS_TS]: UTILS_CONTENT,
+          [APP_VUE]: APP_VUE_CONTENT,
+        });
+        const before = readTree(dir);
+        const vuePath = path.join(dir, DESTINATION_PARAMS.has(param) ? "src/Target.vue" : APP_VUE);
+
+        const result = await dispatchRequest(
+          { method, params: paramsWithVue(method, param, dir) },
+          dir,
+        );
+
+        expect(result).toMatchObject({
+          status: "error",
+          error: "NOT_SUPPORTED",
+          message: expect.stringContaining(vuePath),
+        });
+        expect(result).not.toHaveProperty("stack");
+        expect(readTree(dir)).toEqual(before);
+      });
+    }
+  }
+});
+
+describe("the rule does not depend on the tsconfig's include set", () => {
+  test("findReferences rejects a .vue path the include set reaches", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG_MATCHING_SFC,
+      [UTILS_TS]: UTILS_CONTENT,
+      [APP_VUE]: APP_VUE_CONTENT,
+    });
+    const vuePath = path.join(dir, APP_VUE);
+
+    const result = await dispatchRequest(
+      { method: "findReferences", params: { file: vuePath, line: 1, col: 17 } },
+      dir,
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      error: "NOT_SUPPORTED",
+      message: expect.stringContaining(vuePath),
+    });
+  });
+
+  test("a missing .vue path answers FILE_NOT_FOUND, not NOT_SUPPORTED", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({ "tsconfig.json": TSCONFIG, [UTILS_TS]: UTILS_CONTENT });
+    const missing = path.join(dir, "src/Missing.vue");
+
+    const result = await dispatchRequest(
+      { method: "findReferences", params: { file: missing, line: 1, col: 17 } },
+      dir,
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      error: "FILE_NOT_FOUND",
+      message: expect.stringContaining(missing),
+    });
+  });
+});
+
+describe(".vue files are invisible where the include set reaches them", () => {
+  function files(withSfc: boolean): Record<string, string> {
+    return {
+      "tsconfig.json": withSfc ? TSCONFIG_MATCHING_SFC : TSCONFIG,
+      [UTILS_TS]: UTILS_CONTENT,
+      [BROKEN_TS]: BROKEN_CONTENT,
+      ...(withSfc ? { [APP_VUE]: APP_VUE_CONTENT } : {}),
+    };
+  }
+
+  test("rename touches only .ts files, matching the project without SFCs", async ({
+    seedInlineFixture,
+  }) => {
+    const withSfc = await seedInlineFixture(files(true));
+    const withoutSfc = await seedInlineFixture(files(false));
+    const renameParams = (dir: string) => ({
+      file: path.join(dir, UTILS_TS),
+      line: 1,
+      col: 17,
+      newName: "salute",
+    });
+
+    const withSfcResult = await dispatchRequest(
+      { method: "rename", params: renameParams(withSfc) },
+      withSfc,
+    );
+    const withoutSfcResult = await dispatchRequest(
+      { method: "rename", params: renameParams(withoutSfc) },
+      withoutSfc,
+    );
+
+    expect(withSfcResult).toMatchObject({
+      status: "success",
+      filesModified: [path.join(withSfc, UTILS_TS)],
+    });
+    expect(withoutSfcResult).toMatchObject({
+      status: "success",
+      filesModified: [path.join(withoutSfc, UTILS_TS)],
+    });
+  });
+
+  test("moveFile lists no .vue path and leaves the SFC untouched", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture(files(true));
+    const before = fs.readFileSync(path.join(dir, APP_VUE), "utf8");
+
+    const result = await dispatchRequest(
+      {
+        method: "moveFile",
+        params: { oldPath: path.join(dir, UTILS_TS), newPath: path.join(dir, "src/lib.ts") },
+      },
+      dir,
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      filesModified: [path.join(dir, "src/lib.ts")],
+    });
+    expect(JSON.stringify(result)).not.toContain(".vue");
+    expect(fs.readFileSync(path.join(dir, APP_VUE), "utf8")).toBe(before);
+  });
+
+  test("findImporters lists no .vue path", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture(files(true));
+
+    const result = await dispatchRequest(
+      { method: "findImporters", params: { file: path.join(dir, UTILS_TS) } },
+      dir,
+    );
+
+    expect(result).toMatchObject({ status: "success", fileName: "utils.ts" });
+    expect(JSON.stringify(result)).not.toContain(".vue");
+  });
+
+  test("deleteFile reports no .vue path", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture(files(true));
+
+    const result = await dispatchRequest(
+      { method: "deleteFile", params: { file: path.join(dir, UTILS_TS) } },
+      dir,
+    );
+
+    expect(JSON.stringify(result)).not.toContain(".vue");
+  });
+});
+
+describe("text operations and non-file params are unaffected", () => {
+  test("replaceText edits a .vue path", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      [APP_VUE]: "MARKER\n<template><div/></template>\n",
+    });
+    const vuePath = path.join(dir, APP_VUE);
+
+    const result = await dispatchRequest(
+      {
+        method: "replaceText",
+        params: {
+          edits: [{ file: vuePath, line: 1, col: 1, oldText: "MARKER", newText: "REPLACED" }],
+        },
+      },
+      dir,
+    );
+
+    expect(result).toMatchObject({ status: "success", filesModified: [vuePath] });
+    expect(fs.readFileSync(vuePath, "utf8")).toContain("REPLACED");
+  });
+
+  test("searchText finds a match in a .vue path", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      [APP_VUE]: "MARKER\n<template><div/></template>\n",
+    });
+
+    const result = await dispatchRequest(
+      { method: "searchText", params: { pattern: "MARKER", glob: "**/*.vue" } },
+      dir,
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      matches: [expect.objectContaining({ file: path.join(dir, APP_VUE) })],
+    });
+  });
+
+  test("moveDirectory moves a directory holding a .vue file", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/components/Button.vue": APP_VUE_CONTENT,
+      "src/components/widget.ts": "export const widget = 1;\n",
+    });
+
+    const result = await dispatchRequest(
+      {
+        method: "moveDirectory",
+        params: { oldPath: path.join(dir, "src/components"), newPath: path.join(dir, "src/ui") },
+      },
+      dir,
+    );
+
+    expect(result).toMatchObject({
+      status: "success",
+      filesMoved: expect.arrayContaining([path.join(dir, "src/ui/Button.vue")]),
+    });
+    expect(fs.existsSync(path.join(dir, "src/ui/Button.vue"))).toBe(true);
+  });
+});

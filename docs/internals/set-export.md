@@ -9,7 +9,7 @@ ts-morph's `setIsExported` handles every declaration form uniformly, so the work
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates file against workspace boundary
   ▼ setExport() (src/operations/setExport.ts)
   │   assertFileExists → FILE_NOT_FOUND

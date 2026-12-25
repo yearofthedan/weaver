@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command, type CommanderError } from "commander";
-import { runDaemon } from "../../daemon-lifecycle/run-daemon.js";
-import { runStop } from "../../daemon-lifecycle/run-stop.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";
+import { runDaemon } from "../daemon/lifecycle/run-daemon.js";
+import { runStop } from "../daemon/lifecycle/run-stop.js";
 import { runInstallSkills } from "./install-skills.js";
 import { registerOperationSubcommands } from "./operations.js";
 

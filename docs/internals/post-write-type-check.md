@@ -8,7 +8,7 @@
 ```
 a write operation returns, having recorded the files it modified
   │
-  ▼ dispatchRequest (src/daemon/dispatcher.ts)
+  ▼ dispatchRequest (src/adapters/daemon/server/dispatcher.ts)
   │   getTypeErrorsForFiles(engine, result.filesModified, scope)
   │   unless the request passed checkTypeErrors: false
   ▼ engine.getTypeErrors(file), once per modified file
@@ -57,7 +57,7 @@ signals, not two:
   `change` path and the check at request start use it for external edits
   ([watcher.md](./watcher.md#check-at-request-start)).
 - `TsMorphEngine.evictDiagnosticParse`, called for **every source file the daemon writes**, via
-  the `onMutated` observer on `RecordingFileSystem` (`src/daemon-freshness/daemon-self-writes.ts`). This is
+  the `onMutated` observer on `RecordingFileSystem` (`src/adapters/daemon/freshness/daemon-self-writes.ts`). This is
   the one that is easy to lose: most operations emit no invalidation of their own. `rename`
   emits none, and the importer rewrites behind every move go through `scope.writeFile` and emit
   none, so before this existed a move left every rewritten importer serving pre-move text — a

@@ -7,7 +7,7 @@ User-facing reference: [docs/commands/move-file.md](../commands/move-file.md).
 ```
 tool call
   │
-  ▼ dispatcher (src/daemon/dispatcher.ts)
+  ▼ dispatcher (src/adapters/daemon/server/dispatcher.ts)
   │   validates oldPath and newPath against workspace boundary; resolves the project engine
   ▼ moveFile() (src/operations/moveFile.ts)
   │   ├─ ls.getEditsForFileRename(oldPath, newPath)

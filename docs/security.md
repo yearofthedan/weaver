@@ -50,15 +50,15 @@ The daemon uses newline-delimited JSON over a Unix socket. All values are serial
 
 ### 5. No shell execution of agent input
 
-`spawnDaemon` in `src/daemon-lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell.
+`spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell.
 
 ### 6. Unix socket access control
 
-The daemon socket path is derived from a hash of the workspace path (`src/daemon-lifecycle/paths.ts`). Access is governed by OS filesystem permissions — only processes running as the same user can connect. No authentication beyond that is implemented, which is appropriate for a single-user dev container.
+The daemon socket path is derived from a hash of the workspace path (`src/adapters/daemon/lifecycle/paths.ts`). Access is governed by OS filesystem permissions — only processes running as the same user can connect. No authentication beyond that is implemented, which is appropriate for a single-user dev container.
 
 ### 7. Workspace root validation (daemon startup)
 
-`src/daemon-lifecycle/validate-workspace.ts` — `validateWorkspace(workspacePath, fs)`
+`src/adapters/daemon/lifecycle/validate-workspace.ts` — `validateWorkspace(workspacePath, fs)`
 
 At daemon startup, the declared workspace path is checked against a hardcoded blocklist of system directories (`/`, `/etc`, `/usr`, `/var`, `/bin`, …) and user credential directories (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, `~/.azure`). Symlinks are resolved through the `FileSystem` port before the check, preventing indirect access through an innocuous-looking symlink target.
 
