@@ -55,7 +55,8 @@ weaver rename '{"file": "src/main.ts", "line": 1, "col": 14, "newName": "renamed
     }
   ],
   "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 

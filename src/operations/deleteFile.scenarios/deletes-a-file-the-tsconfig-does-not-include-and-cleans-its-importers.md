@@ -51,7 +51,8 @@ weaver delete-file '{"file": "tests/target.ts"}'
     }
   ],
   "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 

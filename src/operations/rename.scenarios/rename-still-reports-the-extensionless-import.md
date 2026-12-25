@@ -61,7 +61,8 @@ weaver rename '{"file": "src/helper.ts", "line": 1, "col": 14, "newName": "renam
     }
   ],
   "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 

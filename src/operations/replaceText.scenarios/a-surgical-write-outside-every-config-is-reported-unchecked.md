@@ -1,7 +1,8 @@
-# a surgical write outside the program reports the type error it introduced
+# a surgical write outside every config is reported unchecked
 
-dist/gen.ts sits outside the tsconfig's include, so the post-write check has to add the
-written file to its program on demand to see the TS2322 the edit introduced.
+dist/gen.ts sits outside the tsconfig's include, and no other config names it, so there is no
+config to judge it under: the response lists it as not type checked rather than reporting an
+error under the tsconfig's options.
 
 ## Given
 
@@ -38,17 +39,12 @@ weaver replace-text '{"edits": [{"file": "dist/gen.ts", "line": 1, "col": 26, "o
     "dist/gen.ts"
   ],
   "replacementCount": 1,
-  "typeErrors": [
-    {
-      "file": "dist/gen.ts",
-      "line": 1,
-      "col": 14,
-      "code": 2322,
-      "message": "Type 'string' is not assignable to type 'number'."
-    }
-  ],
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "dist/gen.ts"
+  ]
 }
 ```
 

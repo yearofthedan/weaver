@@ -37,17 +37,12 @@ weaver move-file '{"oldPath": "tests/mixed.test.ts", "newPath": "tests/unit/mixe
   "filesSkipped": [],
   "oldPath": "tests/mixed.test.ts",
   "newPath": "tests/unit/mixed.test.ts",
-  "typeErrors": [
-    {
-      "file": "tests/unit/mixed.test.ts",
-      "line": 1,
-      "col": 26,
-      "code": 2307,
-      "message": "Cannot find module 'vitest' or its corresponding type declarations."
-    }
-  ],
-  "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/unit/mixed.test.ts"
+  ]
 }
 ```
 

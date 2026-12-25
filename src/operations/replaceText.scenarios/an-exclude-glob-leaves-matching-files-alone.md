@@ -20,12 +20,17 @@ weaver replace-text '{"pattern": "v1", "replacement": "v2", "excludeGlob": "docs
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/a.ts"
   ],
   "replacementCount": 1,
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "src/a.ts"
+  ]
 }
 ```
 

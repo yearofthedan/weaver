@@ -46,6 +46,7 @@ const SCRUBBED_RESPONSE = {
   typeErrors: [],
   typeErrorCount: 0,
   typeErrorsTruncated: false,
+  filesNotTypeChecked: [],
   filesModified: ["src/main.ts", "lib/utils.ts"],
   filesSkipped: [],
   oldPath: "src/utils.ts",

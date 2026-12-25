@@ -24,13 +24,18 @@ weaver replace-text '{"pattern": "MARKER", "replacement": "REPLACED", "glob": "*
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/app.js",
     "src/app.ts"
   ],
   "replacementCount": 2,
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "src/app.ts"
+  ]
 }
 ```
 

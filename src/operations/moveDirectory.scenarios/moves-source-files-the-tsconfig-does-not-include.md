@@ -53,7 +53,7 @@ weaver move-directory '{"oldPath": "src/utils", "newPath": "src/lib"}'
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesMoved": [
     "src/lib/a.ts",
     "src/lib/b.ts",
@@ -68,7 +68,12 @@ weaver move-directory '{"oldPath": "src/utils", "newPath": "src/lib"}'
   "filesSkipped": [],
   "oldPath": "src/utils",
   "newPath": "src/lib",
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "src/lib/nested/c.ts"
+  ]
 }
 ```
 

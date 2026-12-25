@@ -52,7 +52,8 @@ weaver move-symbol '{"sourceFile": "src/a.ts", "symbolName": "moved", "destFile"
     }
   ],
   "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 

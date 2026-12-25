@@ -29,14 +29,19 @@ weaver move-file '{"oldPath": "tests/js-ext.test.ts", "newPath": "tests/unit/js-
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "tests/unit/js-ext.test.ts"
   ],
   "filesSkipped": [],
   "oldPath": "tests/js-ext.test.ts",
   "newPath": "tests/unit/js-ext.test.ts",
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/unit/js-ext.test.ts"
+  ]
 }
 ```
 

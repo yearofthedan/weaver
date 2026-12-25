@@ -98,7 +98,8 @@ describe("setExport on a file outside the project graph", () => {
       dir,
     );
 
-    expect(result.status).toBe("success");
+    expect(result.status).toBe("warn");
+    expect(result).toHaveProperty("filesNotTypeChecked", [path.join(dir, "generated/a.ts")]);
     expect(fs.readFileSync(path.join(dir, "generated/a.ts"), "utf8")).toBe(
       "export function foo() { return 1; }\n",
     );

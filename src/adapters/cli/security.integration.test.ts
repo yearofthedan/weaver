@@ -173,7 +173,8 @@ describe("CLI transport — workspace security", () => {
     );
 
     const followUpResponse = JSON.parse(followUpStdout.trim()) as Record<string, unknown>;
-    expect(followUpResponse.status).toBe("success");
+    expect(followUpResponse.status).toBe("warn");
+    expect(followUpResponse.filesNotTypeChecked).toEqual([path.join(dir, "tests/utils.test.ts")]);
     expect(followUpExit).toBe(0);
   }, 60_000);
 

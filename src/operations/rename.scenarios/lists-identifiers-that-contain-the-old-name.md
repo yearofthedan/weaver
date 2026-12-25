@@ -22,7 +22,7 @@ weaver rename '{"file": "src/provider.ts", "line": 1, "col": 14, "newName": "TsM
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/provider.ts"
   ],
@@ -39,7 +39,12 @@ weaver rename '{"file": "src/provider.ts", "line": 1, "col": 14, "newName": "TsM
       "kind": "VariableDeclaration"
     }
   ],
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "src/provider.ts"
+  ]
 }
 ```
 

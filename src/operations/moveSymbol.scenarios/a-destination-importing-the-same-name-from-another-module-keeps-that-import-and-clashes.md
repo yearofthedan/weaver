@@ -60,7 +60,8 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "greetUser", "d
     }
   ],
   "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 

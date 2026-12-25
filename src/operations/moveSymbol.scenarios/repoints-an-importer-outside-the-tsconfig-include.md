@@ -33,7 +33,7 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "greetUser", "d
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/utils.ts",
     "src/helpers.ts",
@@ -43,7 +43,12 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "greetUser", "d
   "symbolName": "greetUser",
   "sourceFile": "src/utils.ts",
   "destFile": "src/helpers.ts",
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/utils.test.ts"
+  ]
 }
 ```
 

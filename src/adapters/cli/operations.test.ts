@@ -215,7 +215,8 @@ describe("CLI operation subcommands", () => {
     );
 
     const response = JSON.parse(stdout.trim()) as Record<string, unknown>;
-    expect(response.status).toBe("success");
+    expect(response.status).toBe("warn");
+    expect(response.filesNotTypeChecked).toEqual([path.join(dir, "tests/utils.test.ts")]);
     expect(exitCode).toBe(0);
   }, 60_000);
 
@@ -237,7 +238,8 @@ describe("CLI operation subcommands", () => {
     );
 
     const response = JSON.parse(stdout.trim()) as Record<string, unknown>;
-    expect(response.status).toBe("success");
+    expect(response.status).toBe("warn");
+    expect(response.filesNotTypeChecked).toEqual([path.join(dir, "tests/utils.test.ts")]);
     expect(exitCode).toBe(0);
   }, 60_000);
 

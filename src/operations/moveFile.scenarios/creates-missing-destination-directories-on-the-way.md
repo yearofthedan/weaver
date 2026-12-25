@@ -39,7 +39,7 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "deep/nested/lib/utils.
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/main.ts",
     "tests/utils.test.ts",
@@ -48,7 +48,12 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "deep/nested/lib/utils.
   "filesSkipped": [],
   "oldPath": "src/utils.ts",
   "newPath": "deep/nested/lib/utils.ts",
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/utils.test.ts"
+  ]
 }
 ```
 

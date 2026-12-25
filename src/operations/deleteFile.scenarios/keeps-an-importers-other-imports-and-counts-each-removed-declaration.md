@@ -88,7 +88,8 @@ weaver delete-file '{"file": "src/utils.ts"}'
     }
   ],
   "typeErrorCount": 4,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 

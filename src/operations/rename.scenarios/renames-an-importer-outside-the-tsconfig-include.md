@@ -33,7 +33,7 @@ weaver rename '{"file": "src/utils.ts", "line": 1, "col": 17, "newName": "greetP
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/utils.ts",
     "tests/utils.test.ts"
@@ -43,7 +43,12 @@ weaver rename '{"file": "src/utils.ts", "line": 1, "col": 17, "newName": "greetP
   "newName": "greetPerson",
   "locationCount": 3,
   "nameMatches": [],
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/utils.test.ts"
+  ]
 }
 ```
 

@@ -75,17 +75,13 @@ weaver delete-file '{"file": "src/target.ts"}'
       "col": 34,
       "code": 2304,
       "message": "Cannot find name 'targetFn'."
-    },
-    {
-      "file": "tests/out-of-project.ts",
-      "line": 1,
-      "col": 13,
-      "code": 2304,
-      "message": "Cannot find name 'targetFn'."
     }
   ],
-  "typeErrorCount": 3,
-  "typeErrorsTruncated": false
+  "typeErrorCount": 2,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/out-of-project.ts"
+  ]
 }
 ```
 

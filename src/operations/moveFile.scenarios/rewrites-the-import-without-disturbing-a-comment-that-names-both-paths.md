@@ -34,7 +34,7 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "lib/utils.ts"}'
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "tests/import-with-comment.ts",
     "lib/utils.ts"
@@ -42,7 +42,13 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "lib/utils.ts"}'
   "filesSkipped": [],
   "oldPath": "src/utils.ts",
   "newPath": "lib/utils.ts",
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "tests/import-with-comment.ts",
+    "lib/utils.ts"
+  ]
 }
 ```
 
