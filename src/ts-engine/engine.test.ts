@@ -24,17 +24,17 @@ describe("TsMorphEngine", () => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const p = new TsMorphEngine();
     const file = path.join(dir, "src/utils.ts");
-    expect((await p.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await p.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, "// banner\nexport const x: number = 'not-a-number';\n");
     p.refreshWrittenFile(file);
 
     expect(p.resolveOffset(file, 2, 14)).toBe(23);
-    expect((await p.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await p.getTypeErrors(file))?.errorCount).toBe(0);
 
     p.refreshFile(file);
 
-    expect((await p.getTypeErrors(file)).errorCount).toBe(1);
+    expect((await p.getTypeErrors(file))?.errorCount).toBe(1);
   });
 
   test("evictAllDiagnosticParses makes the next check read from disk", async ({
@@ -44,11 +44,11 @@ describe("TsMorphEngine", () => {
     const engine = new TsMorphEngine(dir);
     const file = path.join(dir, "src/utils.ts");
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const greetUser: number = "not a number";\n');
     engine.evictAllDiagnosticParses();
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(1);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });
 });

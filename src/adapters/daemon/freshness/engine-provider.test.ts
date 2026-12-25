@@ -53,12 +53,12 @@ describe("invalidation of the loaded engine", () => {
     const file = path.join(dir, "src/a.ts");
     const engine = await getProjectEngine(dir);
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     invalidateFile(file);
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(1);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });
 
   test("evictAllDiagnosticParses makes the next check read from disk", async ({
@@ -71,12 +71,12 @@ describe("invalidation of the loaded engine", () => {
     const file = path.join(dir, "src/a.ts");
     const engine = await getProjectEngine(dir);
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     evictAllDiagnosticParses();
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(1);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });
 
   test("refreshWrittenFile keeps the diagnostic program the post-write check built", async ({
@@ -88,12 +88,12 @@ describe("invalidation of the loaded engine", () => {
     });
     const file = path.join(dir, "src/a.ts");
     const engine = await getProjectEngine(dir);
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
     refreshWrittenFile(file);
 
-    expect((await engine.getTypeErrors(file)).errorCount).toBe(0);
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
   });
 });
 

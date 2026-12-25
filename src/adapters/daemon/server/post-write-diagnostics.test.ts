@@ -20,6 +20,28 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrors).toEqual([]);
     expect(result.typeErrorCount).toBe(0);
     expect(result.typeErrorsTruncated).toBe(false);
+    expect(result.filesNotTypeChecked).toEqual([]);
+  });
+
+  test("lists a file no config covers as not type-checked, with no diagnostics and no count", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true },
+        include: ["src/**/*.ts"],
+      }),
+      "src/clean.ts": "export const x: number = 1;\n",
+      "loose.ts": "export const bad: number = 'oops';\n",
+    });
+    const compiler = new TsMorphEngine();
+    const file = `${dir}/loose.ts`;
+
+    const result = await getTypeErrorsForFiles(compiler, [file], makeScope(dir));
+
+    expect(result.typeErrors).toEqual([]);
+    expect(result.typeErrorCount).toBe(0);
+    expect(result.filesNotTypeChecked).toEqual([file]);
   });
 
   test("returns type errors with correct shape for a .ts file with errors", async ({
@@ -33,6 +55,7 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrorCount).toBe(3);
     expect(result.typeErrors).toHaveLength(3);
     expect(result.typeErrorsTruncated).toBe(false);
+    expect(result.filesNotTypeChecked).toEqual([]);
     for (const d of result.typeErrors) {
       expect(d.file).toBe(`${dir}/src/broken.ts`);
       expect(d.line).toBeGreaterThan(0);

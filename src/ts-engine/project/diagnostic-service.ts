@@ -7,7 +7,6 @@ import { tsConfigCacheKey } from "../../utils/ts-project.js";
 export interface DiagnosticService {
   getSemanticDiagnostics(fileName: string): ts.Diagnostic[];
   getProgram(): ts.Program;
-  addScriptFile(fileName: string): void;
 }
 
 function buildCompilerHost(
@@ -90,19 +89,15 @@ function createDiagnosticService(
   rootNames: string[],
   host: ts.CompilerHost,
 ): DiagnosticService {
-  const roots = new Set(rootNames);
   let program: ts.Program | undefined;
-  let stale = false;
 
   const getProgram = (): ts.Program => {
-    if (!program || stale) {
-      // workaround: typescript 6.0.3 loses a moved file when oldProgram is passed after adding a root; remove when the moveFile scenario passes with oldProgram.
+    if (!program) {
       program = ts.createProgram({
-        rootNames: [...roots],
+        rootNames,
         options: compilerOptions,
         host,
       });
-      stale = false;
     }
     return program;
   };
@@ -117,11 +112,6 @@ function createDiagnosticService(
       }
       return [...prog.getSemanticDiagnostics(sourceFile)];
     },
-    addScriptFile: (fileName) => {
-      if (roots.has(fileName)) return;
-      roots.add(fileName);
-      stale = true;
-    },
   };
 }
 
@@ -134,18 +124,20 @@ export interface DiagnosticProjectSource {
 export class DiagnosticServiceCache {
   private entries = new Map<
     string,
-    { parsed: Map<string, ts.SourceFile>; service?: DiagnosticService }
+    { projectKey: string; parsed: Map<string, ts.SourceFile>; service?: DiagnosticService }
   >();
 
   get(tsConfigPath: string | null, load: () => DiagnosticProjectSource): DiagnosticService {
     const key = tsConfigCacheKey(tsConfigPath);
-    let entry = this.entries.get(key);
+    const { compilerOptions, rootNames, fs = new NodeFileSystem() } = load();
+    const projectKey = JSON.stringify([compilerOptions, rootNames]);
+    const previous = this.entries.get(key);
+    let entry = previous?.projectKey === projectKey ? previous : undefined;
     if (!entry) {
-      entry = { parsed: new Map() };
+      entry = { projectKey, parsed: previous?.parsed ?? new Map() };
       this.entries.set(key, entry);
     }
     if (!entry.service) {
-      const { compilerOptions, rootNames, fs = new NodeFileSystem() } = load();
       entry.service = createDiagnosticService(
         compilerOptions,
         rootNames,
@@ -163,11 +155,6 @@ export class DiagnosticServiceCache {
     for (const entry of this.entries.values()) {
       if (entry.parsed.delete(filePath)) entry.service = undefined;
     }
-  }
-
-  refreshFile(tsConfigPath: string | null, filePath: string): void {
-    const entry = this.entries.get(tsConfigCacheKey(tsConfigPath));
-    if (entry?.parsed.delete(filePath)) entry.service = undefined;
   }
 
   evictAll(): void {

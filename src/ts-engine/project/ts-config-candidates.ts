@@ -1,0 +1,109 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import ts from "typescript";
+
+const MAX_CONFIG_BYTES = 256 * 1024;
+const MAX_CONFIGS = 20;
+
+export interface TsConfigCandidate {
+  path: string;
+  options: ts.CompilerOptions;
+  fileNames: string[];
+}
+
+export function findTsConfigsForFile(filePath: string): TsConfigCandidate[] {
+  return collectCandidates(path.dirname(path.resolve(filePath)));
+}
+
+function collectCandidates(startDir: string): TsConfigCandidate[] {
+  const candidates: TsConfigCandidate[] = [];
+  const visited = new Set<string>();
+  const referenced: string[] = [];
+  let dir = startDir;
+  while (visited.size < MAX_CONFIGS) {
+    for (const configPath of configsInFolder(dir)) {
+      addCandidate(configPath, candidates, visited, referenced, false);
+    }
+    while (referenced.length > 0 && visited.size < MAX_CONFIGS) {
+      const reference = referenced.shift();
+      if (reference === undefined) break;
+      addCandidate(reference, candidates, visited, referenced, true);
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return candidates;
+}
+
+function configsInFolder(dir: string): string[] {
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  const siblings = names
+    .filter((name) => name.startsWith("tsconfig") && name.endsWith(".json"))
+    .sort();
+  const ordered = siblings.filter((name) => name !== "tsconfig.json");
+  if (names.includes("tsconfig.json")) ordered.unshift("tsconfig.json");
+  return ordered.map((name) => path.join(dir, name));
+}
+
+function addCandidate(
+  configPath: string,
+  candidates: TsConfigCandidate[],
+  visited: Set<string>,
+  referenced: string[],
+  reachedByReference: boolean,
+): void {
+  if (visited.size >= MAX_CONFIGS) return;
+  const resolved = path.resolve(configPath);
+  if (visited.has(resolved)) return;
+  visited.add(resolved);
+
+  const parsed = parseConfigFile(resolved);
+  if (!parsed) return;
+
+  if (participates(parsed, reachedByReference || path.basename(resolved) === "tsconfig.json")) {
+    candidates.push({ path: resolved, options: parsed.options, fileNames: parsed.fileNames });
+  }
+  for (const reference of parsed.projectReferences ?? []) {
+    referenced.push(ts.resolveProjectReferencePath(reference));
+  }
+}
+
+function participates(parsed: ts.ParsedCommandLine, always: boolean): boolean {
+  if (declaresFilesOrInclude(parsed.raw)) return true;
+  if ((parsed.projectReferences?.length ?? 0) > 0) return false;
+  return always;
+}
+
+function parseConfigFile(configPath: string): ts.ParsedCommandLine | undefined {
+  return ts.getParsedCommandLineOfConfigFile(
+    configPath,
+    {},
+    {
+      ...ts.sys,
+      readFile: readConfigFile,
+      onUnRecoverableConfigFileDiagnostic: () => {},
+    },
+  );
+}
+
+function readConfigFile(fileName: string): string | undefined {
+  if (!fileName.endsWith(".json")) return undefined;
+  try {
+    const stat = fs.statSync(fileName);
+    if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) return undefined;
+    return fs.readFileSync(fileName, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+function declaresFilesOrInclude(raw: unknown): boolean {
+  const json = raw as { files?: unknown; include?: unknown } | undefined;
+  return json?.files !== undefined || json?.include !== undefined;
+}

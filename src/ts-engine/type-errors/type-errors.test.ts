@@ -13,11 +13,11 @@ describe("tsGetTypeErrors", () => {
     const engine = new ProjectHost(dir);
     const file = path.join(dir, "src/utils.ts");
 
-    expect(tsGetTypeErrors(engine, file).errorCount).toBe(0);
+    expect(tsGetTypeErrors(engine, file)?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const greetUser: number = "not a number";\n');
     engine.invalidateProject(file);
 
-    expect(tsGetTypeErrors(engine, file).errorCount).toBe(1);
+    expect(tsGetTypeErrors(engine, file)?.errorCount).toBe(1);
   });
 });

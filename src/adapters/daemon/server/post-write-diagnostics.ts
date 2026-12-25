@@ -20,9 +20,14 @@ export async function getTypeErrorsForFiles(
 
   let totalCount = 0;
   const allDiagnostics: TypeDiagnostic[] = [];
+  const filesNotTypeChecked: string[] = [];
 
   for (const file of tsFiles) {
     const result = await engine.getTypeErrors(file);
+    if (!result) {
+      filesNotTypeChecked.push(file);
+      continue;
+    }
     totalCount += result.errorCount;
     for (const d of result.diagnostics) {
       if (allDiagnostics.length < MAX_DIAGNOSTICS) {
@@ -35,5 +40,6 @@ export async function getTypeErrorsForFiles(
     typeErrors: allDiagnostics,
     typeErrorCount: totalCount,
     typeErrorsTruncated: totalCount > MAX_DIAGNOSTICS,
+    filesNotTypeChecked,
   };
 }

@@ -126,4 +126,5 @@ export interface PostWriteDiagnostics {
   typeErrors: TypeDiagnostic[];
   typeErrorCount: number;
   typeErrorsTruncated: boolean;
+  filesNotTypeChecked: string[];
 }

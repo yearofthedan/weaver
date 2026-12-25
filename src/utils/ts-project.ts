@@ -6,10 +6,8 @@ const cache = new Map<string, string | null>();
 export function findTsConfig(startDir: string): string | null {
   const normalised = path.resolve(startDir);
 
-  if (cache.has(normalised)) {
-    // biome-ignore lint/style/noNonNullAssertion: guarded by .has() above
-    return cache.get(normalised)!;
-  }
+  const cached = cache.get(normalised);
+  if (cached !== undefined) return cached;
 
   let dir = normalised;
   while (true) {

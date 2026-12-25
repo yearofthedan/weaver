@@ -45,8 +45,8 @@ function makeGitRepo(dir: string): void {
 }
 
 describe("tsMoveFile - ProjectHost integration", () => {
-  describe("stale diagnostic parse cache (source path checked again after the move)", () => {
-    test("does not answer a check on the old path from the parse taken before the move", async ({
+  describe("stale diagnostic parse cache (old path written again after the move)", () => {
+    test("checks the new content at the moved-away path, not the parse taken before the move", async ({
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
@@ -59,7 +59,9 @@ describe("tsMoveFile - ProjectHost integration", () => {
 
       await tsMoveFile(engine, oldPath, newPath, scope);
 
-      expect(() => tsGetTypeErrors(engine, oldPath)).toThrow(/Could not find source file/);
+      fs.writeFileSync(oldPath, "export const bad: number = 'oops';\n");
+
+      expect(tsGetTypeErrors(engine, oldPath)?.diagnostics.map((d) => d.code)).toContain(2322);
     });
   });
 

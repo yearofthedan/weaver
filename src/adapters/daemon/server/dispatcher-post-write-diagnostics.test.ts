@@ -24,6 +24,7 @@ describe("dispatchRequest post-write diagnostics (checkTypeErrors)", () => {
     expect(result).toHaveProperty("typeErrors");
     expect(result).toHaveProperty("typeErrorCount");
     expect(result).toHaveProperty("typeErrorsTruncated");
+    expect(result).toHaveProperty("filesNotTypeChecked");
   }, 15_000);
 
   test("checkTypeErrors:false suppresses typeErrors even when files are modified", async ({
@@ -48,6 +49,7 @@ describe("dispatchRequest post-write diagnostics (checkTypeErrors)", () => {
     expect(result).not.toHaveProperty("typeErrors");
     expect(result).not.toHaveProperty("typeErrorCount");
     expect(result).not.toHaveProperty("typeErrorsTruncated");
+    expect(result).not.toHaveProperty("filesNotTypeChecked");
   }, 15_000);
 
   test("produces no typeErrors fields when no files are modified", async ({ seedNamedFixture }) => {
@@ -65,6 +67,7 @@ describe("dispatchRequest post-write diagnostics (checkTypeErrors)", () => {
     expect(result).not.toHaveProperty("typeErrors");
     expect(result).not.toHaveProperty("typeErrorCount");
     expect(result).not.toHaveProperty("typeErrorsTruncated");
+    expect(result).not.toHaveProperty("filesNotTypeChecked");
   }, 15_000);
 
   test("type errors introduced by a write are returned", async ({ seedNamedFixture }) => {

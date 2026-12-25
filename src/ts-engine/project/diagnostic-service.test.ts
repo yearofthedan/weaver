@@ -44,16 +44,6 @@ describe("the diagnostic service", () => {
     expect(service.getSemanticDiagnostics("/proj/a.ts")).toEqual([]);
   });
 
-  it("copies the given file list rather than sharing the caller's array", () => {
-    const fs = fsWith({ "/proj/a.ts": "const x: number = 1;", "/proj/b.ts": "const y = 1;" });
-    const given = ["/proj/a.ts"];
-
-    const service = serviceFor(OPTIONS, given, null, fs);
-    given.push("/proj/b.ts");
-
-    expect(service.getProgram().getSourceFile("/proj/b.ts")).toBeUndefined();
-  });
-
   it("type-checks a file nested below the tsconfig", () => {
     const fs = fsWith({ "/proj/nested/a.ts": "const x: number = 1;" });
 
@@ -97,16 +87,6 @@ describe("the diagnostic service", () => {
     expect(service.getSemanticDiagnostics("/proj/a.ts").map((d) => d.code)).toContain(2322);
   });
 
-  it("reuses the parse of a file already read when another root is added", () => {
-    const fs = fsWith({ "/proj/a.ts": "const x = 1;", "/proj/b.ts": "const y = 2;" });
-    const service = serviceFor(OPTIONS, ["/proj/a.ts"], null, fs);
-    const firstParse = service.getProgram().getSourceFile("/proj/a.ts");
-
-    service.addScriptFile("/proj/b.ts");
-
-    expect(service.getProgram().getSourceFile("/proj/a.ts")).toBe(firstParse);
-  });
-
   it("parses with parent pointers, which a consumer of getProgram may walk", () => {
     const fs = fsWith({ "/proj/a.ts": "const x: number = 1;" });
 
@@ -123,54 +103,6 @@ describe("the diagnostic service", () => {
 
     expect(service.getProgram().getSourceFile("/proj/A.ts")).toBeUndefined();
   });
-
-  describe("addScriptFile", () => {
-    it("brings a file the tsconfig does not cover into the program", () => {
-      const fs = fsWith({
-        "/proj/a.ts": "const x: number = 1;",
-        "/proj/b.ts": "const y: number = 'oops';",
-      });
-      const service = serviceFor(OPTIONS, ["/proj/a.ts"], null, fs);
-
-      service.addScriptFile("/proj/b.ts");
-
-      expect(service.getSemanticDiagnostics("/proj/b.ts").map((d) => d.code)).toContain(2322);
-    });
-
-    it("adds the file to a program that was already built", () => {
-      const fs = fsWith({
-        "/proj/a.ts": "const x: number = 1;",
-        "/proj/b.ts": "const y: number = 'oops';",
-      });
-      const service = serviceFor(OPTIONS, ["/proj/a.ts"], null, fs);
-      service.getProgram();
-
-      service.addScriptFile("/proj/b.ts");
-
-      expect(service.getSemanticDiagnostics("/proj/b.ts").map((d) => d.code)).toContain(2322);
-    });
-
-    it("does not rebuild when the same added file is offered twice", () => {
-      const fs = fsWith({ "/proj/a.ts": "const x = 1;", "/proj/b.ts": "const y = 2;" });
-      const service = serviceFor(OPTIONS, ["/proj/a.ts"], null, fs);
-      service.addScriptFile("/proj/b.ts");
-      const afterFirstAdd = service.getProgram();
-
-      service.addScriptFile("/proj/b.ts");
-
-      expect(service.getProgram()).toBe(afterFirstAdd);
-    });
-
-    it("does not rebuild the program when the file is already a root", () => {
-      const fs = fsWith({ "/proj/a.ts": "const x: number = 1;" });
-      const service = serviceFor(OPTIONS, ["/proj/a.ts"], null, fs);
-      const before = service.getProgram();
-
-      service.addScriptFile("/proj/a.ts");
-
-      expect(service.getProgram()).toBe(before);
-    });
-  });
 });
 
 describe("DiagnosticServiceCache", () => {
@@ -178,17 +110,13 @@ describe("DiagnosticServiceCache", () => {
 
   it("returns the same entry for the same tsconfig path without rebuilding", () => {
     const cache = new DiagnosticServiceCache();
-    let loadCount = 0;
-    const load = () => {
-      loadCount += 1;
-      return emptyProject();
-    };
+    const first = cache.get("/proj/tsconfig.json", emptyProject);
+    const firstProgram = first.getProgram();
 
-    const first = cache.get("/proj/tsconfig.json", load);
-    const second = cache.get("/proj/tsconfig.json", load);
+    const second = cache.get("/proj/tsconfig.json", emptyProject);
 
     expect(second).toBe(first);
-    expect(loadCount).toBe(1);
+    expect(second.getProgram()).toBe(firstProgram);
   });
 
   it("keeps separate entries for different tsconfig paths, including no-tsconfig", () => {
@@ -212,14 +140,54 @@ describe("DiagnosticServiceCache", () => {
     expect(cache.get("/proj/tsconfig.json", emptyProject)).not.toBe(first);
   });
 
+  it("rebuilds when the config's file list changed, keeping the parses it can", () => {
+    const fs = fsWith({ "/proj/a.ts": "const x: number = 1;", "/proj/b.ts": "const y = 2;" });
+    const cache = new DiagnosticServiceCache();
+    const readSpy = vi.spyOn(fs, "readFile");
+    const first = cache.get("/proj/tsconfig.json", () => ({
+      compilerOptions: OPTIONS,
+      rootNames: ["/proj/a.ts"],
+      fs,
+    }));
+    first.getProgram();
+    readSpy.mockClear();
+
+    const second = cache.get("/proj/tsconfig.json", () => ({
+      compilerOptions: OPTIONS,
+      rootNames: ["/proj/a.ts", "/proj/b.ts"],
+      fs,
+    }));
+
+    expect(second).not.toBe(first);
+    expect(second.getProgram().getSourceFile("/proj/b.ts")).toBeDefined();
+    expect(readSpy.mock.calls.map(([path]) => path)).toEqual(["/proj/b.ts"]);
+  });
+
+  it("rebuilds when the config's options changed", () => {
+    const fs = fsWith({ "/proj/a.ts": "export function f(x) {\n  return x;\n}" });
+    const rootNames = ["/proj/a.ts"];
+    const cache = new DiagnosticServiceCache();
+
+    const before = cache.get("/proj/tsconfig.json", () => ({
+      compilerOptions: { ...OPTIONS, noImplicitAny: false },
+      rootNames,
+      fs,
+    }));
+
+    expect(before.getSemanticDiagnostics("/proj/a.ts")).toEqual([]);
+
+    const after = cache.get("/proj/tsconfig.json", () => ({
+      compilerOptions: { ...OPTIONS, noImplicitAny: true },
+      rootNames,
+      fs,
+    }));
+
+    expect(after.getSemanticDiagnostics("/proj/a.ts").map((d) => d.code)).toEqual([7006]);
+  });
+
   it("invalidating an unbuilt tsconfig path is a no-op", () => {
     const cache = new DiagnosticServiceCache();
     expect(() => cache.invalidate("/never/built/tsconfig.json")).not.toThrow();
-  });
-
-  it("refreshing an unbuilt tsconfig path is a no-op", () => {
-    const cache = new DiagnosticServiceCache();
-    expect(() => cache.refreshFile("/never/built/tsconfig.json", "/a.ts")).not.toThrow();
   });
 
   it("invalidating one tsconfig path leaves other cached entries untouched", () => {
@@ -247,13 +215,13 @@ describe("DiagnosticServiceCache", () => {
       return { fs, cache, load };
     }
 
-    it("reports a newly introduced type error after refreshFile evicts the changed file", () => {
+    it("reports a newly introduced type error after evictFile drops the changed file's parse", () => {
       const { fs, cache, load } = arrange();
 
       expect(cache.get(TSCONFIG, load).getSemanticDiagnostics("/proj/a.ts")).toEqual([]);
 
       fs.writeFile("/proj/a.ts", "const x: number = 'oops';");
-      cache.refreshFile(TSCONFIG, "/proj/a.ts");
+      cache.evictFile("/proj/a.ts");
 
       expect(
         cache
@@ -284,15 +252,15 @@ describe("DiagnosticServiceCache", () => {
       const first = cache.get(TSCONFIG, load);
       first.getProgram();
 
-      cache.refreshFile(TSCONFIG, "/proj/not-a-source-file.md");
+      cache.evictFile("/proj/not-a-source-file.md");
 
       expect(cache.get(TSCONFIG, load)).toBe(first);
     });
 
     it.each([
       {
-        signal: "refreshFile",
-        evict: (cache: DiagnosticServiceCache) => cache.refreshFile(TSCONFIG, "/proj/a.ts"),
+        signal: "evictFile",
+        evict: (cache: DiagnosticServiceCache) => cache.evictFile("/proj/a.ts"),
         expected: ["/proj/a.ts"],
       },
       {

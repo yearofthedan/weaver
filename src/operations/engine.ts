@@ -59,7 +59,7 @@ export interface Engine {
 
   deleteFile(targetFile: string, scope: WorkspaceScope): Promise<DeleteFileActionResult>;
 
-  getTypeErrors(file: string): Promise<GetTypeErrorsResult>;
+  getTypeErrors(file: string): Promise<GetTypeErrorsResult | null>;
 
   refreshFile(path: string): void;
 

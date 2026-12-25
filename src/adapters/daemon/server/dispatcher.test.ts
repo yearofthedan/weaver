@@ -526,6 +526,7 @@ describe("dispatchRequest tsconfig discovery", () => {
     const dir = await seedInlineFixture({
       "src/greet.ts": "export function greet(name) {\n  return 'hi ' + name;\n}\n",
     });
+    const greet = path.join(dir, "src/greet.ts");
 
     const before = await dispatchRequest(
       { method: "replaceText", params: { pattern: "'hi '", replacement: "'hello '" } },
@@ -533,18 +534,105 @@ describe("dispatchRequest tsconfig discovery", () => {
     );
     expect(before).toMatchObject({
       status: "warn",
-      typeErrors: expect.arrayContaining([expect.objectContaining({ code: 7006 })]),
+      typeErrorCount: 0,
+      typeErrors: [],
+      filesNotTypeChecked: [greet],
     });
 
     fs.writeFileSync(
       path.join(dir, "tsconfig.json"),
-      JSON.stringify({ compilerOptions: { strict: false }, include: ["src/**/*.ts"] }),
+      JSON.stringify({ compilerOptions: { strict: true }, include: ["src/**/*.ts"] }),
     );
 
     const after = await dispatchRequest(
       { method: "replaceText", params: { pattern: "'hello '", replacement: "'hey '" } },
       dir,
     );
-    expect(after).toMatchObject({ status: "success", typeErrorCount: 0 });
+    expect(after).toMatchObject({
+      status: "warn",
+      filesNotTypeChecked: [],
+      typeErrors: expect.arrayContaining([expect.objectContaining({ code: 7006 })]),
+    });
+  });
+
+  test("a config edited between requests governs the next request's diagnostics", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true },
+        include: ["src/**/*.ts"],
+      }),
+      "src/clean.ts": "export const x: number = 1;\n",
+      "script.mts": "export function greet(): string {\n  return 'hi';\n}\n",
+    });
+    const script = path.join(dir, "script.mts");
+
+    const before = await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "return 'hi';", replacement: "return 42;", glob: "script.mts" },
+      },
+      dir,
+    );
+    expect(before).toMatchObject({
+      status: "warn",
+      typeErrorCount: 0,
+      typeErrors: [],
+      filesNotTypeChecked: [script],
+    });
+
+    fs.writeFileSync(
+      path.join(dir, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { strict: true },
+        include: ["src/**/*.ts", "*.mts"],
+      }),
+    );
+
+    const after = await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "return 42;", replacement: "return 43;", glob: "script.mts" },
+      },
+      dir,
+    );
+    expect(after).toMatchObject({
+      status: "warn",
+      filesNotTypeChecked: [],
+      typeErrorCount: 1,
+      typeErrors: [expect.objectContaining({ file: script, code: 2322 })],
+    });
+  });
+
+  test("a file a move adds to a config is checked under that config", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": JSON.stringify({ compilerOptions: { strict: true }, include: ["src"] }),
+      "src/a.ts": "export const a: number = 1;\n",
+      "scripts/x.ts": 'export const x: number = "oops";\n',
+    });
+    const moved = path.join(dir, "src/x.ts");
+
+    await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "number = 1", replacement: "number = 2", glob: "src/a.ts" },
+      },
+      dir,
+    );
+
+    const result = (await dispatchRequest(
+      { method: "moveFile", params: { oldPath: path.join(dir, "scripts/x.ts"), newPath: moved } },
+      dir,
+    )) as Record<string, unknown>;
+
+    expect(result).toMatchObject({
+      status: "warn",
+      filesNotTypeChecked: [],
+      typeErrorCount: 1,
+      typeErrors: [expect.objectContaining({ file: moved, code: 2322 })],
+    });
   });
 });

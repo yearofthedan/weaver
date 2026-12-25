@@ -337,12 +337,13 @@ export async function dispatchRequest(
       result.typeErrors = diagnostics.typeErrors;
       result.typeErrorCount = diagnostics.typeErrorCount;
       result.typeErrorsTruncated = diagnostics.typeErrorsTruncated;
+      result.filesNotTypeChecked = diagnostics.filesNotTypeChecked;
     }
 
-    const status =
-      typeof result.typeErrorCount === "number" && result.typeErrorCount > 0
-        ? ("warn" as const)
-        : ("success" as const);
+    const hasTypeErrors = typeof result.typeErrorCount === "number" && result.typeErrorCount > 0;
+    const hasUnchecked =
+      Array.isArray(result.filesNotTypeChecked) && result.filesNotTypeChecked.length > 0;
+    const status = hasTypeErrors || hasUnchecked ? ("warn" as const) : ("success" as const);
     return { status, ...result };
   } catch (err) {
     return toDispatchError(err, req.method, workspace);

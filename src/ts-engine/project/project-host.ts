@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as path from "node:path";
 import { Project } from "ts-morph";
 import type ts from "typescript";
 import { EngineError } from "../../domain/errors.js";
@@ -7,10 +8,12 @@ import { TS_EXTENSIONS } from "../../utils/extensions.js";
 import { walkFiles } from "../../utils/file-walk.js";
 import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from "../../utils/ts-project.js";
 import { type DiagnosticService, DiagnosticServiceCache } from "./diagnostic-service.js";
+import { findTsConfigsForFile, type TsConfigCandidate } from "./ts-config-candidates.js";
 
 export class ProjectHost {
   private projectEntries = new Map<string, Project>();
   private diagnosticServices = new DiagnosticServiceCache();
+  private candidateCache = new Map<string, TsConfigCandidate[]>();
   private workspaceRoot: string;
 
   constructor(workspaceRoot = "") {
@@ -63,6 +66,7 @@ export class ProjectHost {
     const tsConfigPath = findTsConfigForFile(filePath);
     this.projectEntries.delete(tsConfigCacheKey(tsConfigPath));
     this.diagnosticServices.invalidate(tsConfigPath);
+    this.candidateCache.clear();
   }
 
   getCachedProjectForFile(filePath: string): import("ts-morph").Project | undefined {
@@ -73,17 +77,33 @@ export class ProjectHost {
     return this.ensureProject(filePath).languageService;
   }
 
-  getDiagnosticServiceForFile(filePath: string): DiagnosticService {
-    const tsConfigPath = findTsConfigForFile(filePath);
-    const service = this.diagnosticServices.get(tsConfigPath, () => {
-      const project = this.loadProject(tsConfigPath);
-      return {
-        compilerOptions: project.getCompilerOptions(),
-        rootNames: project.getSourceFiles().map((sf) => sf.getFilePath() as string),
-      };
-    });
-    service.addScriptFile(filePath);
-    return service;
+  getDiagnosticServiceForFile(filePath: string): DiagnosticService | null {
+    const resolved = path.resolve(filePath);
+    const candidates = this.candidatesFor(resolved);
+    const named = candidates.find((candidate) => candidate.fileNames.includes(resolved));
+    if (named) return this.loadDiagnosticService(named);
+    for (const candidate of candidates) {
+      const service = this.loadDiagnosticService(candidate);
+      if (service.getProgram().getSourceFile(resolved)) return service;
+    }
+    return null;
+  }
+
+  private candidatesFor(filePath: string): TsConfigCandidate[] {
+    const dir = path.dirname(filePath);
+    let candidates = this.candidateCache.get(dir);
+    if (!candidates) {
+      candidates = findTsConfigsForFile(filePath);
+      this.candidateCache.set(dir, candidates);
+    }
+    return candidates;
+  }
+
+  private loadDiagnosticService(candidate: TsConfigCandidate): DiagnosticService {
+    return this.diagnosticServices.get(candidate.path, () => ({
+      compilerOptions: candidate.options,
+      rootNames: candidate.fileNames,
+    }));
   }
 
   getFunction(
@@ -101,7 +121,8 @@ export class ProjectHost {
 
   refreshFile(filePath: string): void {
     this.refreshWrittenFile(filePath);
-    this.diagnosticServices.refreshFile(findTsConfigForFile(filePath), filePath);
+    this.diagnosticServices.evictFile(filePath);
+    this.candidateCache.clear();
   }
 
   refreshWrittenFile(filePath: string): void {

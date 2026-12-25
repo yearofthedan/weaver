@@ -68,7 +68,7 @@ export class TsMorphEngine implements Engine {
     await tsMoveFile(this.host, oldPath, newPath, scope);
   }
 
-  async getTypeErrors(file: string): Promise<GetTypeErrorsResult> {
+  async getTypeErrors(file: string): Promise<GetTypeErrorsResult | null> {
     return tsGetTypeErrors(this.host, file);
   }
 

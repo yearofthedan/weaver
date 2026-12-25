@@ -212,7 +212,7 @@ describe("a read dispatched after a write that skipped the type check", () => {
     expect(after).toMatchObject({ status: "success", symbolName: "keep" });
   });
 
-  test("checks a .mts write whose tsconfig does not list the file", async ({
+  test("reports a .mts write whose tsconfig does not list the file as not type-checked", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
@@ -222,6 +222,7 @@ describe("a read dispatched after a write that skipped the type check", () => {
       }),
       "script.mts": "export function greet(): string {\n  return 'hi';\n}\n",
     });
+    const script = path.join(dir, "script.mts");
 
     const written = await dispatchRequest(
       {
@@ -233,8 +234,9 @@ describe("a read dispatched after a write that skipped the type check", () => {
 
     expect(written).toMatchObject({
       status: "warn",
-      typeErrorCount: 1,
-      typeErrors: [expect.objectContaining({ code: 2322 })],
+      typeErrorCount: 0,
+      typeErrors: [],
+      filesNotTypeChecked: [script],
     });
   });
 
@@ -265,7 +267,7 @@ describe("a read dispatched after a write that skipped the type check", () => {
     });
   });
 
-  test("reports a .mts write's type error when the project's file walk skips the file", async ({
+  test("reports a .mts write in a directory the tsconfig does not include as not type-checked", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
@@ -288,8 +290,9 @@ describe("a read dispatched after a write that skipped the type check", () => {
     expect(written).toMatchObject({
       status: "warn",
       filesModified: [gen],
-      typeErrorCount: 1,
-      typeErrors: [expect.objectContaining({ file: gen, code: 2322 })],
+      typeErrorCount: 0,
+      typeErrors: [],
+      filesNotTypeChecked: [gen],
     });
     expect(fs.readFileSync(gen, "utf8")).toContain("return 42;");
   });
