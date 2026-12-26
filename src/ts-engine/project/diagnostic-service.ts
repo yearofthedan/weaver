@@ -124,17 +124,24 @@ export interface DiagnosticProjectSource {
 export class DiagnosticServiceCache {
   private entries = new Map<
     string,
-    { projectKey: string; parsed: Map<string, ts.SourceFile>; service?: DiagnosticService }
+    {
+      projectKey: string;
+      optionsKey: string;
+      parsed: Map<string, ts.SourceFile>;
+      service?: DiagnosticService;
+    }
   >();
 
   get(tsConfigPath: string | null, load: () => DiagnosticProjectSource): DiagnosticService {
     const key = tsConfigCacheKey(tsConfigPath);
     const { compilerOptions, rootNames, fs = new NodeFileSystem() } = load();
+    const optionsKey = JSON.stringify(compilerOptions);
     const projectKey = JSON.stringify([compilerOptions, rootNames]);
     const previous = this.entries.get(key);
     let entry = previous?.projectKey === projectKey ? previous : undefined;
     if (!entry) {
-      entry = { projectKey, parsed: previous?.parsed ?? new Map() };
+      const parsed = previous?.optionsKey === optionsKey ? previous.parsed : new Map();
+      entry = { projectKey, optionsKey, parsed };
       this.entries.set(key, entry);
     }
     if (!entry.service) {

@@ -185,6 +185,28 @@ describe("DiagnosticServiceCache", () => {
     expect(after.getSemanticDiagnostics("/proj/a.ts").map((d) => d.code)).toEqual([7006]);
   });
 
+  it("does not reuse parses across a change of the compiler options", () => {
+    const fs = fsWith({ "/proj/a.ts": "const shared = 1;", "/proj/b.ts": "const shared = 2;" });
+    const rootNames = ["/proj/a.ts", "/proj/b.ts"];
+    const cache = new DiagnosticServiceCache();
+
+    const forced = cache.get("/proj/tsconfig.json", () => ({
+      compilerOptions: { ...OPTIONS, moduleDetection: 3 },
+      rootNames,
+      fs,
+    }));
+
+    expect(forced.getSemanticDiagnostics("/proj/a.ts")).toEqual([]);
+
+    const auto = cache.get("/proj/tsconfig.json", () => ({
+      compilerOptions: { ...OPTIONS },
+      rootNames,
+      fs,
+    }));
+
+    expect(auto.getSemanticDiagnostics("/proj/a.ts").map((d) => d.code)).toEqual([2451]);
+  });
+
   it("invalidating an unbuilt tsconfig path is a no-op", () => {
     const cache = new DiagnosticServiceCache();
     expect(() => cache.invalidate("/never/built/tsconfig.json")).not.toThrow();
