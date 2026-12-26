@@ -1,6 +1,6 @@
 # removes every import and re-export of the deleted file
 
-Each declaration whose specifier resolves to the deleted file goes: a named import, a type-only import, `export *` and a named re-export. The importers' uses of the removed names stay, so the type check reports them.
+Each declaration whose specifier resolves to the deleted file goes: a named import, a type-only import, `export *` and a named re-export. The importers' uses of the removed names stay, so the type check reports them for every importer a config covers — and the importer under tests/ is reported unchecked instead.
 
 ## Given
 
