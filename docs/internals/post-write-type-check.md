@@ -20,8 +20,8 @@ a write operation returns, having recorded the files it modified
   for each diagnostic: top-level message only (chain[0]); convert to 1-based line/col
   ▼ engine result { diagnostics[], errorCount }, once per modified file
   ▼ getTypeErrorsForFiles sums the counts, concatenates the diagnostics up to 100, sets
-      typeErrorsTruncated when the total is above that, and lists every written file no
-      config covers in filesNotTypeChecked
+      typeErrorsTruncated when the total is above that, and lists every written TypeScript
+      file no config covers in filesNotTypeChecked
 ```
 
 ## Which config judges a written file

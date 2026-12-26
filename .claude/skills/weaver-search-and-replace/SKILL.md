@@ -21,7 +21,7 @@ One call finds or replaces across the entire workspace, including barrel files, 
 
 ## Trust the response
 
-`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written files no tsconfig covers, which nothing checked. `search-text` results are similarly complete for the given `glob`; don't grep on top.
+`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files no tsconfig covers, which nothing checked. `search-text` results are similarly complete for the given `glob`; don't grep on top.
 
 ## Search: find every occurrence
 
@@ -74,7 +74,7 @@ weaver search-text '{"pattern": "FOO", "glob": "**/*.ts"}'
 weaver replace-text '{"pattern": "FOO", "replacement": "BAR", "glob": "**/*.ts"}'
 ```
 
-Pass `"checkTypeErrors": false` when batching multiple replace calls to check errors once at the end. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers. A written file no tsconfig covers is listed in `filesNotTypeChecked`, and no `tsc` run reports on it.
+Pass `"checkTypeErrors": false` when batching multiple replace calls to check errors once at the end. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers. A written TypeScript file no tsconfig covers is listed in `filesNotTypeChecked`, and no `tsc` run reports on it.
 
 ## Scoping: `workspace` vs `glob`
 

@@ -49,7 +49,7 @@ With type errors after the write:
 | `typeErrors` | Diagnostics for `filesModified`. Up to 100 entries; the answering engine reports for the extensions it handles and the paths its program holds. |
 | `typeErrorCount` | True total even when capped. |
 | `typeErrorsTruncated` | `true` when the cap was hit. |
-| `filesNotTypeChecked` | Files among `filesModified` that no tsconfig covers. Nothing was checked for them: no compiler options apply, so a clean `typeErrors` says nothing about them. |
+| `filesNotTypeChecked` | The TypeScript files among `filesModified` (`.ts`, `.tsx`, `.mts`, `.cts`) that no tsconfig covers. Nothing was checked for them: no compiler options apply, so a clean `typeErrors` says nothing about them. |
 
 `status` is `warn` when `typeErrors` holds an error, or when `filesNotTypeChecked` is non-empty — a
 file nobody checked is not a clean result, and a project with no tsconfig checking it is the case
