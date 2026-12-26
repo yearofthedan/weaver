@@ -137,6 +137,44 @@ describe("findTsConfigsForFile", () => {
     expect(findTsConfigsForFile(path.join(tmpDir, "f.ts"))).toHaveLength(19);
   });
 
+  it("puts tsconfig.json before a sibling that sorts before it", () => {
+    const rootConfig = write("tsconfig.json", JSON.stringify({ include: ["**/*.ts"] }));
+    const earlier = write("tsconfig.a.json", JSON.stringify({ include: ["**/*.ts"] }));
+    write("f.ts", "export const f = 1;\n");
+
+    expect(pathsFor("f.ts")).toEqual([rootConfig, earlier]);
+  });
+
+  it("ignores a .json file whose name does not start with tsconfig", () => {
+    write("package.json", JSON.stringify({ include: ["**/*.ts"] }));
+    const rootConfig = write("tsconfig.json", JSON.stringify({ include: ["**/*.ts"] }));
+    write("f.ts", "export const f = 1;\n");
+
+    expect(pathsFor("f.ts")).toEqual([rootConfig]);
+  });
+
+  it("uses a config reached by reference even when it is not named tsconfig.json", () => {
+    write("tsconfig.json", JSON.stringify({ references: [{ path: "./tsconfig.lib.json" }] }));
+    const libConfig = write(
+      "tsconfig.lib.json",
+      JSON.stringify({ compilerOptions: { strict: false } }),
+    );
+    write("f.ts", "export const f = 1;\n");
+
+    expect(pathsFor("f.ts")).toEqual([libConfig]);
+  });
+
+  it("reads a config at the size limit and skips one past it", () => {
+    const head = '{"include":["**/*.ts"],"padding":"';
+    const tail = '"}';
+    const fill = 256 * 1024 - head.length - tail.length;
+    const atLimit = write("tsconfig.limit.json", head + "x".repeat(fill) + tail);
+    write("tsconfig.past.json", head + "x".repeat(fill + 1) + tail);
+    write("f.ts", "export const f = 1;\n");
+
+    expect(pathsFor("f.ts")).toEqual([atLimit]);
+  });
+
   it("skips a config path that is not a regular file", async () => {
     const fifo = path.join(tmpDir, "tsconfig.fifo.json");
     execFileSync("mkfifo", [fifo]);

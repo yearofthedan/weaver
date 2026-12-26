@@ -20,15 +20,14 @@ function collectCandidates(startDir: string): TsConfigCandidate[] {
   const visited = new Set<string>();
   const referenced: string[] = [];
   let dir = startDir;
-  while (visited.size < MAX_CONFIGS) {
+  for (;;) {
     for (const configPath of configsInFolder(dir)) {
       addCandidate(configPath, candidates, visited, referenced, false);
     }
-    while (referenced.length > 0 && visited.size < MAX_CONFIGS) {
-      const reference = referenced.shift();
-      if (reference === undefined) break;
-      addCandidate(reference, candidates, visited, referenced, true);
+    for (let next = 0; next < referenced.length; next += 1) {
+      addCandidate(referenced[next], candidates, visited, referenced, true);
     }
+    referenced.length = 0;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
@@ -58,19 +57,23 @@ function addCandidate(
   referenced: string[],
   reachedByReference: boolean,
 ): void {
-  if (visited.size >= MAX_CONFIGS) return;
   const resolved = path.resolve(configPath);
-  if (visited.has(resolved)) return;
+  const firstPass = !visited.has(resolved);
+  if (firstPass && visited.size >= MAX_CONFIGS) return;
+  if (!firstPass && !reachedByReference) return;
   visited.add(resolved);
 
   const parsed = parseConfigFile(resolved);
   if (!parsed) return;
 
-  if (participates(parsed, reachedByReference || path.basename(resolved) === "tsconfig.json")) {
+  const always = reachedByReference || path.basename(resolved) === "tsconfig.json";
+  if (participates(parsed, always) && !candidates.some((c) => c.path === resolved)) {
     candidates.push({ path: resolved, options: parsed.options, fileNames: parsed.fileNames });
   }
-  for (const reference of parsed.projectReferences ?? []) {
-    referenced.push(ts.resolveProjectReferencePath(reference));
+  if (firstPass) {
+    for (const reference of parsed.projectReferences ?? []) {
+      referenced.push(ts.resolveProjectReferencePath(reference));
+    }
   }
 }
 

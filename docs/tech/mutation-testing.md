@@ -203,6 +203,18 @@ Fixed gaps are removed. Remaining survivors by category:
 | `project-host.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}` (L314), `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` (L322–323), and `localizedErrorMessage ?? "Symbol cannot be renamed"` → `&&` (L317) | No test renames an import specifier, and the fallback message differs only for a non-renameable symbol the LS reports without a message. |
 | `project-host.ts` | `getEditsForFileRename`'s `if (!project.getSourceFile(oldPath))` → `true` (L387) and its `textChanges.length > 0` filter dropped or loosened (L394–395) | `addSourceFileAtPath` is idempotent, and the LS never returns file-rename edits with zero text changes. |
 
+**`ts-engine/project/ts-config-candidates.ts` (scoped run 2026-12-26 — this file is new, and `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches it):**
+
+| Area | Survivor | Why accepted |
+|------|----------|-------------|
+| `ts-config-candidates.ts` | `if (!firstPass && !reachedByReference) return;` → `if (false)` | Equivalent: re-processing a path already in `visited` repeats a parse and re-runs `participates`, and the `candidates.some((c) => c.path === resolved)` dedupe leaves the candidate list identical. Hand-applied: all 16 tests stay green. |
+| `ts-config-candidates.ts` | `declaresFilesOrInclude`'s `json?.files` / `json?.include` → `json.files` / `json.include` | Equivalent for every input the parser produces: `ts.getParsedCommandLineOfConfigFile` returns `raw: {}` for a config holding `null`, an empty file, or malformed JSON (probed 2026-12-26), so `raw` is never `undefined` on this path. The optional chaining stays because `ParsedCommandLine.raw` is typed `any` and can be absent. |
+| `ts-config-candidates.ts` | `readConfigFile`'s `catch { return undefined; }` emptied to `{}` | Equivalent: falling off the end of an empty `catch` also returns `undefined`. |
+| `ts-config-candidates.ts` | `const ordered = siblings.filter((name) => name !== "tsconfig.json")` → `siblings` | Equivalent: the duplicate `tsconfig.json` is dropped by `visited` in `addCandidate`, so neither the candidate list nor its order changes. |
+| `ts-config-candidates.ts` | `if (names.includes("tsconfig.json")) ordered.unshift("tsconfig.json")` → unconditional | Equivalent: the added path does not exist in that folder, so it fails to parse and never becomes a candidate. |
+
+**One Stryker verdict in that run was stale, and hand-applying is what showed it.** The report listed `configsInFolder`'s `names.filter(...)` → `names` as Survived; applying it by hand fails three tests, so the mutant is killed and the report's verdict was wrong — the same untrustworthiness of scoped runs that the configuration section warns about. **Enforce a cap in one place.** The 20-config limit was split across two loop conditions and the guard in `addCandidate`, and that left every one of the three mutants masked by the other two: hand-applying each alone kept the suite green, so no test could pin the cap. With the loops uncapped and the guard as the single enforcement point, `stops after the config cap` kills the guard's `>=` → `>` mutant (hand-applied).
+
 **Accepted / low-risk (noise):**
 
 | Area | Survivor | Why accepted |
