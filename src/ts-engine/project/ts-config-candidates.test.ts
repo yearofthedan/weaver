@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -136,16 +137,21 @@ describe("findTsConfigsForFile", () => {
     expect(findTsConfigsForFile(path.join(tmpDir, "f.ts"))).toHaveLength(19);
   });
 
-  it("skips a config path that is not a regular file", () => {
+  it("skips a config path that is not a regular file", async () => {
     const fifo = path.join(tmpDir, "tsconfig.fifo.json");
     execFileSync("mkfifo", [fifo]);
     write("src/f.ts", "export const f = 1;\n");
     const contents = JSON.stringify({ include: ["src/**/*.ts"] });
-    spawn("timeout", ["2", "sh", "-c", `printf '%s' '${contents}' > '${fifo}'`], {
+    const writer = spawn("timeout", ["2", "sh", "-c", `printf '%s' '${contents}' > '${fifo}'`], {
       stdio: "ignore",
-    }).unref();
+    });
 
-    expect(pathsFor("src/f.ts")).toEqual([]);
+    try {
+      expect(pathsFor("src/f.ts")).toEqual([]);
+    } finally {
+      writer.kill();
+      await once(writer, "exit");
+    }
   });
 
   it("does not read an extends target that is not a .json file", () => {
