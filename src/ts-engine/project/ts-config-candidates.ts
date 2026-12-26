@@ -3,6 +3,7 @@ import * as path from "node:path";
 import ts from "typescript";
 
 const MAX_CONFIG_BYTES = 256 * 1024;
+// shortcut: 20 configs is the walk's cap; raise it when a workspace's reference chain needs more than 20 covering candidates.
 const MAX_CONFIGS = 20;
 
 export interface TsConfigCandidate {
@@ -17,17 +18,24 @@ export function findTsConfigsForFile(filePath: string): TsConfigCandidate[] {
 
 function collectCandidates(startDir: string): TsConfigCandidate[] {
   const candidates: TsConfigCandidate[] = [];
+  const deferred: TsConfigCandidate[] = [];
   const visited = new Set<string>();
   const referenced: string[] = [];
   let dir = startDir;
   for (;;) {
     for (const configPath of configsInFolder(dir)) {
-      addCandidate(configPath, candidates, visited, referenced, false);
+      addCandidate(configPath, candidates, deferred, visited, referenced, false);
     }
     for (let next = 0; next < referenced.length; next += 1) {
-      addCandidate(referenced[next], candidates, visited, referenced, true);
+      addCandidate(referenced[next], candidates, deferred, visited, referenced, true);
     }
     referenced.length = 0;
+    for (const candidate of deferred) {
+      if (!candidates.some((existing) => existing.path === candidate.path)) {
+        candidates.push(candidate);
+      }
+    }
+    deferred.length = 0;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
@@ -53,6 +61,7 @@ function configsInFolder(dir: string): string[] {
 function addCandidate(
   configPath: string,
   candidates: TsConfigCandidate[],
+  deferred: TsConfigCandidate[],
   visited: Set<string>,
   referenced: string[],
   reachedByReference: boolean,
@@ -67,8 +76,8 @@ function addCandidate(
   if (!parsed) return;
 
   const always = reachedByReference || path.basename(resolved) === "tsconfig.json";
-  if (participates(parsed, always) && !candidates.some((c) => c.path === resolved)) {
-    candidates.push({ path: resolved, options: parsed.options, fileNames: parsed.fileNames });
+  if (declaresFilesOrInclude(parsed.raw) || always) {
+    recordCandidate(parsed, resolved, firstPass, candidates, deferred);
   }
   if (firstPass) {
     for (const reference of parsed.projectReferences ?? []) {
@@ -77,10 +86,22 @@ function addCandidate(
   }
 }
 
-function participates(parsed: ts.ParsedCommandLine, always: boolean): boolean {
-  if (declaresFilesOrInclude(parsed.raw)) return true;
-  if ((parsed.projectReferences?.length ?? 0) > 0) return false;
-  return always;
+function recordCandidate(
+  parsed: ts.ParsedCommandLine,
+  resolved: string,
+  firstPass: boolean,
+  candidates: TsConfigCandidate[],
+  deferred: TsConfigCandidate[],
+): void {
+  const known =
+    candidates.some((candidate) => candidate.path === resolved) ||
+    deferred.some((candidate) => candidate.path === resolved);
+  if (known) return;
+  const candidate = { path: resolved, options: parsed.options, fileNames: parsed.fileNames };
+  const holdsOnlyReferences =
+    !declaresFilesOrInclude(parsed.raw) && (parsed.projectReferences?.length ?? 0) > 0;
+  if (firstPass && holdsOnlyReferences) deferred.push(candidate);
+  else candidates.push(candidate);
 }
 
 function parseConfigFile(configPath: string): ts.ParsedCommandLine | undefined {

@@ -68,16 +68,19 @@ describe("findTsConfigsForFile", () => {
     expect(pathsFor("test/a.test.ts")).toEqual([testConfig]);
   });
 
-  it("does not use a config that only points at other configs", () => {
-    write("tsconfig.json", JSON.stringify({ references: [{ path: "./tsconfig.app.json" }] }));
+  it("keeps a config that only points at other configs, after the configs it references", () => {
+    const rootConfig = write(
+      "tsconfig.json",
+      JSON.stringify({ references: [{ path: "./tsconfig.app.json" }] }),
+    );
     const appConfig = write("tsconfig.app.json", JSON.stringify({ include: ["src/**/*.ts"] }));
     write("src/a.ts", "export const a: number = 1;\n");
 
-    expect(pathsFor("src/a.ts")).toEqual([appConfig]);
+    expect(pathsFor("src/a.ts")).toEqual([appConfig, rootConfig]);
   });
 
   it("pulls in a config a candidate references, transitively", () => {
-    write("tsconfig.json", JSON.stringify({ references: [{ path: "./a" }] }));
+    const rootConfig = write("tsconfig.json", JSON.stringify({ references: [{ path: "./a" }] }));
     const aConfig = write(
       "a/tsconfig.json",
       JSON.stringify({ include: ["**/*.ts"], references: [{ path: "../b" }] }),
@@ -85,7 +88,7 @@ describe("findTsConfigsForFile", () => {
     const bConfig = write("b/tsconfig.json", JSON.stringify({ include: ["**/*.ts"] }));
     write("f.ts", "export const f = 1;\n");
 
-    expect(pathsFor("f.ts")).toEqual([aConfig, bConfig]);
+    expect(pathsFor("f.ts")).toEqual([aConfig, bConfig, rootConfig]);
   });
 
   it("terminates on a reference cycle", () => {
@@ -105,13 +108,13 @@ describe("findTsConfigsForFile", () => {
   it("ignores a reference to a non-JSON path or an oversized config", () => {
     write("notes.md", "# notes\n");
     write("big.json", JSON.stringify({ include: ["**/*.ts"], padding: "x".repeat(300_000) }));
-    write(
+    const rootConfig = write(
       "tsconfig.json",
       JSON.stringify({ references: [{ path: "./notes.md" }, { path: "./big.json" }] }),
     );
     write("f.ts", "export const f = 1;\n");
 
-    expect(pathsFor("f.ts")).toEqual([]);
+    expect(pathsFor("f.ts")).toEqual([rootConfig]);
   });
 
   it("visits a folder's own configs before the configs it references", () => {
@@ -134,7 +137,7 @@ describe("findTsConfigsForFile", () => {
     }
     write("f.ts", "export const f = 1;\n");
 
-    expect(findTsConfigsForFile(path.join(tmpDir, "f.ts"))).toHaveLength(19);
+    expect(findTsConfigsForFile(path.join(tmpDir, "f.ts"))).toHaveLength(20);
   });
 
   it("puts tsconfig.json before a sibling that sorts before it", () => {
@@ -154,14 +157,34 @@ describe("findTsConfigsForFile", () => {
   });
 
   it("uses a config reached by reference even when it is not named tsconfig.json", () => {
-    write("tsconfig.json", JSON.stringify({ references: [{ path: "./tsconfig.lib.json" }] }));
+    const rootConfig = write(
+      "tsconfig.json",
+      JSON.stringify({ references: [{ path: "./tsconfig.lib.json" }] }),
+    );
     const libConfig = write(
       "tsconfig.lib.json",
       JSON.stringify({ compilerOptions: { strict: false } }),
     );
     write("f.ts", "export const f = 1;\n");
 
-    expect(pathsFor("f.ts")).toEqual([libConfig]);
+    expect(pathsFor("f.ts")).toEqual([libConfig, rootConfig]);
+  });
+
+  it("covers a config that holds only references, after the configs it references", () => {
+    const libConfig = write("lib/tsconfig.json", JSON.stringify({ include: ["lib/**/*.ts"] }));
+    const rootConfig = write(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { strict: true, composite: true },
+        references: [{ path: "./lib" }],
+      }),
+    );
+    const file = write("src/a.ts", "export const a = 1;\n");
+
+    const candidates = findTsConfigsForFile(file);
+
+    expect(candidates.map((candidate) => candidate.path)).toEqual([libConfig, rootConfig]);
+    expect(candidates[1].fileNames).toContain(file);
   });
 
   it("reads a config at the size limit and skips one past it", () => {
