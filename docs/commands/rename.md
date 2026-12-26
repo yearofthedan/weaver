@@ -36,7 +36,11 @@ weaver rename '{"file": "src/utils.ts", "line": 5, "col": 10, "newName": "calcul
   "filesSkipped": [],
   "nameMatches": [
     { "file": "src/foo.ts", "line": 12, "col": 5, "name": "tsProviderSingleton", "kind": "VariableDeclaration" }
-  ]
+  ],
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 
@@ -45,7 +49,8 @@ weaver rename '{"file": "src/utils.ts", "line": 5, "col": 10, "newName": "calcul
 | `filesModified` | string[] | Files rewritten. |
 | `filesSkipped` | string[] | Targets the language service identified outside the workspace boundary. |
 | `nameMatches` | object[] | Identifiers in `filesModified` whose text contains the old name as a substring. Exhaustive (not sampled). Useful for catching derived names like `tsProviderSingleton` after renaming `TsProvider`. |
-| `typeErrors` | object[] | Diagnostics on `filesModified` after the rename (present when `status` is `warn`). |
+| `typeErrors` | object[] | Diagnostics on `filesModified` after the rename. |
+| `filesNotTypeChecked` | string[] | Files among `filesModified` that no tsconfig covers, so nothing was checked for them. A non-empty list makes `status` `warn` even when `typeErrors` is empty. |
 
 See [response format](../reference/response-format.md) for `status`, `typeErrors`, and the common shape.
 

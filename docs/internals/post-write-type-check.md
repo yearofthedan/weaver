@@ -12,16 +12,25 @@ a write operation returns, having recorded the files it modified
   │   getTypeErrorsForFiles(engine, result.filesModified, scope)
   │   unless the request passed checkTypeErrors: false
   ▼ engine.getTypeErrors(file), once per modified file
-  │     getDiagnosticServiceForFile(file) → the config's diagnostic service,
-  │       adding the file to its script set when the tsconfig excludes it
+  │     getDiagnosticServiceForFile(file) → the diagnostic service of the config
+  │       that covers the file, or null when no config does
   │     getSemanticDiagnostics(file)
 
   filter: DiagnosticCategory.Error only; take the first 100; errorCount is the true total
   for each diagnostic: top-level message only (chain[0]); convert to 1-based line/col
   ▼ engine result { diagnostics[], errorCount }, once per modified file
-  ▼ getTypeErrorsForFiles sums the counts, concatenates the diagnostics up to 100, and sets
-      typeErrorsTruncated when the total is above that
+  ▼ getTypeErrorsForFiles sums the counts, concatenates the diagnostics up to 100, sets
+      typeErrorsTruncated when the total is above that, and lists every written file no
+      config covers in filesNotTypeChecked
 ```
+
+## Which config judges a written file
+
+A `tsconfig.json` is always a candidate, and a config it references or a `tsconfig*.json` sibling
+only when it declares `files` or `include`; the written file is judged by the first candidate whose
+file list names it, else by the first whose program reaches it through an import. A file no
+candidate covers has no options to be judged under, so it is listed in `filesNotTypeChecked` and
+the response is `warn`.
 
 ## Technical decisions
 
@@ -45,9 +54,10 @@ Post-write diagnostics would otherwise see content cached from before the write.
 **Parsed source files outlive the service that read them, and are evicted per file.**
 `DiagnosticServiceCache` (`src/ts-engine/project/diagnostic-service.ts`) holds one entry per tsconfig
 carrying both the `DiagnosticService` and the `Map<string, ts.SourceFile>` its compiler host
-parses into. The parse map is what makes a rebuild cheap: dropping the service alone re-reads
-one file, dropping the entry re-reads all of them. Measured on this repo (753 source files),
-the post-write check went from ~540 ms to ~45 ms on the CLI path.
+parses into, and rebuilds the service when that config's parsed options or file list differ from
+the ones it was built with. The parse map is what makes a rebuild cheap: dropping the service
+alone re-reads one file, dropping the entry re-reads all of them. Measured on this repo (753
+source files), the post-write check went from ~540 ms to ~45 ms on the CLI path.
 
 Retention is only correct while every change to a file evicts its parse, and there are three
 signals, not two:
@@ -75,15 +85,15 @@ evicting the parse again would discard a program that is already correct.
 the engine may drop whatever it holds for the path, which is why the check refreshes every path
 before querying any of them. `refreshWrittenFile` is the per-path repair the drain applies to
 everything a dispatch wrote, and keeps the rest of the engine's state. `TsMorphEngine.refreshFile`
-is the pair: `refreshWrittenFile` for the ts-morph project, then the diagnostic parse and service
-for that file's tsconfig.
+is the pair: `refreshWrittenFile` for the ts-morph project, then the diagnostic parse of every
+config that held the file, and a fresh candidate list for its folder.
 
 The post-write check covers `.ts`, `.tsx`, `.mts` and `.cts` — `TYPECHECK_EXTENSIONS`. `.js`/`.jsx`
-are outside it because whether they are checkable depends on `allowJs`. A path the program does not
-hold — a gitignored file, or one under `SKIP_DIRS` — is added to the service's script set on demand
-by `getDiagnosticServiceForFile` before the query, the same move `ensureProject` makes on the
-ts-morph side. A path the host cannot read stays absent from the program, and querying it throws
-`Could not find source file`, which the dispatcher surfaces as `INTERNAL_ERROR`.
+are outside it because whether they are checkable depends on `allowJs`. A path no config names is
+still checked when a config's program reaches it through an import — a helper beside a test, say —
+and reported in `filesNotTypeChecked` when none does. A path a config names but the host cannot read
+stays absent from that config's program, and querying it throws `Could not find source file`, which
+the dispatcher surfaces as `INTERNAL_ERROR`.
 
 The drain runs at the end of the dispatch because `refreshFromFileSystemSync` replaces a node
 tree the in-flight operation still holds references into (see the constraint below). A file the
@@ -97,7 +107,7 @@ Two constraints on the write-path signal:
   references into while they are mid-write (`persistSourceFile`, `move-symbol`). Calling it from
   that observer trades this bug for a worse one — which is why the ts-morph refresh is deferred
   to the end-of-dispatch drain above, once the operation has returned.
-- **It offers every mutation and lets the cache decide.** `DiagnosticServiceCache.refreshFile`
+- **It offers every mutation and lets the cache decide.** `DiagnosticServiceCache.evictFile`
   drops the cached service only when a parse was actually evicted, so a `.md` or `.json` write
   costs a map lookup. An extension whitelist in the daemon was tried first and was wrong twice
   over: it is engine knowledge in the wrong layer, and it silently missed `.mts`/`.cts`, which

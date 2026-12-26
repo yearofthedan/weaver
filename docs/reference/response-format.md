@@ -9,7 +9,7 @@ Every response contains `status`:
 | Value | Meaning | When |
 | --- | --- | --- |
 | `"success"` | Operation completed cleanly | No errors, or `checkTypeErrors: false`, or zero files modified. |
-| `"warn"` | Operation completed but left type errors | `typeErrorCount > 0` after post-write diagnostics. |
+| `"warn"` | Operation completed, but not every written file came back clean | `typeErrorCount > 0`, or `filesNotTypeChecked` is non-empty, after post-write diagnostics. |
 | `"error"` | Operation failed | Validation, boundary, engine, or internal error. See [error codes](./error-codes.md). |
 
 Exit codes from CLI invocations: `0` for `success` or `warn`, `1` for `error` or any CLI-level failure.
@@ -37,7 +37,8 @@ With type errors after the write:
     { "file": "src/a.ts", "line": 3, "col": 7, "code": 2322, "message": "Type 'string' is not assignable to type 'number'." }
   ],
   "typeErrorCount": 1,
-  "typeErrorsTruncated": false
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 
@@ -48,8 +49,15 @@ With type errors after the write:
 | `typeErrors` | Diagnostics for `filesModified`. Up to 100 entries; the answering engine reports for the extensions it handles and the paths its program holds. |
 | `typeErrorCount` | True total even when capped. |
 | `typeErrorsTruncated` | `true` when the cap was hit. |
+| `filesNotTypeChecked` | Files among `filesModified` that no tsconfig covers. Nothing was checked for them: no compiler options apply, so a clean `typeErrors` says nothing about them. |
 
-`checkTypeErrors: false` on the input suppresses post-write diagnostics — `typeErrors` and friends are omitted, and `status` stays `success`.
+`status` is `warn` when `typeErrors` holds an error, or when `filesNotTypeChecked` is non-empty — a
+file nobody checked is not a clean result, and a project with no tsconfig checking it is the case
+that makes this common.
+
+`checkTypeErrors: false` on the input suppresses post-write diagnostics — `typeErrors`,
+`typeErrorCount`, `typeErrorsTruncated` and `filesNotTypeChecked` are omitted, and `status` stays
+`success`.
 
 ## Read-only operations
 

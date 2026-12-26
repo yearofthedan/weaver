@@ -31,7 +31,11 @@ weaver set-export '{"file":"src/utils.ts","symbolName":"formatDate","exported":t
   "status": "success",
   "filesModified": ["src/utils.ts"],
   "filesSkipped": [],
-  "symbolName": "formatDate"
+  "symbolName": "formatDate",
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 
@@ -40,6 +44,7 @@ weaver set-export '{"file":"src/utils.ts","symbolName":"formatDate","exported":t
 | `symbolName` | Echo of the declaration's name. |
 | `filesModified` | The target file, or empty when the declaration was already in the requested state. |
 | `filesSkipped` | Always empty — a single workspace-validated file is written, or none. |
+| `filesNotTypeChecked` | The target file when no tsconfig covers it. A non-empty list makes `status` `warn`, since nothing was checked. |
 
 A declaration already in the requested state is a success with `filesModified: []`, and no `typeErrors` fields are attached. That empty-modified shape is what distinguishes "already done" from `SYMBOL_NOT_FOUND` when retrying a call.
 
