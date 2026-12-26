@@ -74,7 +74,7 @@ weaver search-text '{"pattern": "FOO", "glob": "**/*.ts"}'
 weaver replace-text '{"pattern": "FOO", "replacement": "BAR", "glob": "**/*.ts"}'
 ```
 
-Pass `"checkTypeErrors": false` when batching multiple replace calls to check errors once at the end. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers. A written TypeScript file no tsconfig covers is listed in `filesNotTypeChecked`, and no `tsc` run reports on it.
+Pass `"checkTypeErrors": false` when batching multiple replace calls to check errors once at the end. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers. `filesNotTypeChecked` lists the written TypeScript files for which weaver found no covering tsconfig; it names the files weaver could not check, not files that are type-correct — a `tsc -p <tsconfig>` run on a config that names one may still report errors in it.
 
 ## Scoping: `workspace` vs `glob`
 

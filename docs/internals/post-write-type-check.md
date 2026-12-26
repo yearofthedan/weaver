@@ -26,9 +26,11 @@ a write operation returns, having recorded the files it modified
 
 ## Which config judges a written file
 
-A `tsconfig.json` is always a candidate, and a config it references or a `tsconfig*.json` sibling
-only when it declares `files` or `include`; the written file is judged by the first candidate whose
-file list names it, else by the first whose program reaches it through an import. A file no
+A `tsconfig.json` is a candidate, and so is a config reached through a `references` chain; a
+`tsconfig*.json` sibling only when it declares `files` or `include`. Candidates are ordered nearest
+folder first, and a config that holds only `references` is ranked after the configs it references,
+so one of them that names the written file wins. The written file is judged by the first candidate
+whose file list names it, else by the first whose program reaches it through an import. A file no
 candidate covers has no options to be judged under, so it is listed in `filesNotTypeChecked` and
 the response is `warn`.
 
