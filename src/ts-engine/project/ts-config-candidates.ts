@@ -30,11 +30,7 @@ function collectCandidates(startDir: string): TsConfigCandidate[] {
       addCandidate(referenced[next], candidates, deferred, visited, referenced, true);
     }
     referenced.length = 0;
-    for (const candidate of deferred) {
-      if (!candidates.some((existing) => existing.path === candidate.path)) {
-        candidates.push(candidate);
-      }
-    }
+    for (const candidate of deferred) candidates.push(candidate);
     deferred.length = 0;
     const parent = path.dirname(dir);
     if (parent === dir) break;

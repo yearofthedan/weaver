@@ -68,6 +68,13 @@ describe("findTsConfigsForFile", () => {
     expect(pathsFor("test/a.test.ts")).toEqual([testConfig]);
   });
 
+  it("takes a sibling config that declares files rather than include", () => {
+    const appConfig = write("tsconfig.app.json", JSON.stringify({ files: ["src/a.ts"] }));
+    write("src/a.ts", "export const a = 1;\n");
+
+    expect(pathsFor("src/a.ts")).toEqual([appConfig]);
+  });
+
   it("keeps a config that only points at other configs, after the configs it references", () => {
     const rootConfig = write(
       "tsconfig.json",
@@ -103,6 +110,17 @@ describe("findTsConfigsForFile", () => {
     write("a/f.ts", "export const f = 1;\n");
 
     expect(pathsFor("a/f.ts")).toEqual([aConfig, bConfig]);
+  });
+
+  it("adds a config reached twice only once", () => {
+    const rootConfig = write("tsconfig.json", JSON.stringify({ references: [{ path: "./b" }] }));
+    const bConfig = write(
+      "b/tsconfig.json",
+      JSON.stringify({ include: ["**/*.ts"], references: [{ path: "../tsconfig.json" }] }),
+    );
+    write("f.ts", "export const f = 1;\n");
+
+    expect(pathsFor("f.ts")).toEqual([bConfig, rootConfig]);
   });
 
   it("ignores a reference to a non-JSON path or an oversized config", () => {
