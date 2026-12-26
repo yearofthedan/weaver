@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.3.0](https://github.com/yearofthedan/weaver/compare/weaver-v0.2.0...weaver-v0.3.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** `weaver get-type-errors` is removed, single-file mode included. Check types with `tsc --noEmit -p <tsconfig>`.
+
+### Features
+
+* **cli:** remove the get-type-errors command ([eeb94ce](https://github.com/yearofthedan/weaver/commit/eeb94cea171aeca3f4c9780015463b81a3507b35))
+* **cli:** take --verbose on every operation ([103b229](https://github.com/yearofthedan/weaver/commit/103b229e8b464c63667bc0e7203870916841e38d))
+* **daemon-lifecycle:** exit when idle or when the workspace is gone ([7a5c78b](https://github.com/yearofthedan/weaver/commit/7a5c78bc6376a3d6ceb39592b7d9b42952e47203))
+* **daemon:** bring cached files up to date with the disk at request start ([06e0cad](https://github.com/yearofthedan/weaver/commit/06e0cad1e62e9ecdc55ac4bcbc8b92d3f63c19dc))
+* **move-symbol:** move symbols through TypeScript's "Move to file" ([9215dc5](https://github.com/yearofthedan/weaver/commit/9215dc527d7b44069557f64bd2b10636935809bb)), refs [#282](https://github.com/yearofthedan/weaver/issues/282) [#283](https://github.com/yearofthedan/weaver/issues/283) [#284](https://github.com/yearofthedan/weaver/issues/284) [#285](https://github.com/yearofthedan/weaver/issues/285) [#286](https://github.com/yearofthedan/weaver/issues/286) [#287](https://github.com/yearofthedan/weaver/issues/287)
+* **ports:** report size, mtimeMs and ino from FileSystem.stat ([55eb2a4](https://github.com/yearofthedan/weaver/commit/55eb2a41062f3e348e2cfd92c62155d99a5704d1))
+
+
+### Bug Fixes
+
+* **daemon-lifecycle:** count each request as activity for the idle exit ([4ff9fa4](https://github.com/yearofthedan/weaver/commit/4ff9fa483db3474a667be03922d0afd09ee3cc49))
+* **daemon-lifecycle:** keep the log's tail after it crosses its cap ([cd9ee1d](https://github.com/yearofthedan/weaver/commit/cd9ee1d251b2d5c85f37c53406a1a6262f393710))
+* **daemon-lifecycle:** trim the log by bytes, and drop the retired serve command from the daemon docs ([d3749aa](https://github.com/yearofthedan/weaver/commit/d3749aa0b85d026c9120d46675d0f7825d57d96c))
+* **daemon:** give daemon's own port use and its tests their reach back ([56fffe8](https://github.com/yearofthedan/weaver/commit/56fffe89e13132fa09a47dbb78ba565e9b7d5a4a))
+* **daemon:** keep a failed log write from failing the request ([0d2f5bc](https://github.com/yearofthedan/weaver/commit/0d2f5bce91d4ccce65118f11fc4ac14718eac5dc))
+* **daemon:** keep one failed request from stopping the daemon ([00a9bed](https://github.com/yearofthedan/weaver/commit/00a9bed8945224736c31c79002597c436ff7e887))
+* **daemon:** record every source file's stamp when the daemon starts ([87bd482](https://github.com/yearofthedan/weaver/commit/87bd4828036e46be58f18b1bf232bc215dd51b9b))
+* **daemon:** record only watched files when a directory is renamed ([6e496da](https://github.com/yearofthedan/weaver/commit/6e496da4cd954574a5da173544f7952b8f053ee3))
+* **daemon:** tell a self-write from an external edit by content, not mtime ([8faf3cd](https://github.com/yearofthedan/weaver/commit/8faf3cd5dac95854250f41d2090a97d5a0e6e64e))
+* **delete-file:** report a sensitive file as SENSITIVE_FILE ([#295](https://github.com/yearofthedan/weaver/issues/295)) ([24f2865](https://github.com/yearofthedan/weaver/commit/24f286551999712391dffbd5a1ed5842a3e4fcf3))
+* **deps:** update dependency chokidar to v6.0.1 ([#277](https://github.com/yearofthedan/weaver/issues/277)) ([6228ecc](https://github.com/yearofthedan/weaver/commit/6228ecc4e80ffd020b2a0c2a5255963adfad54b4))
+* **domain:** resolve a missing path through its nearest existing ancestor ([b04ddf3](https://github.com/yearofthedan/weaver/commit/b04ddf35ef63710b2182daaab4f4a9e5f4478c37))
+* **domain:** treat a symlink whose target is missing as occupying its path ([843194e](https://github.com/yearofthedan/weaver/commit/843194e147da657da320329847b3be86ff2b1d7a))
+* **move-file:** drop the moved file's source path from filesModified ([6fbf993](https://github.com/yearofthedan/weaver/commit/6fbf993eef2ebea5db24e745d97ef69ad0a52c9e))
+* **move-symbol:** drop the destination's import of the symbol it receives ([#264](https://github.com/yearofthedan/weaver/issues/264)) ([958b9fa](https://github.com/yearofthedan/weaver/commit/958b9fa1844bfe3a6903ed52af29a8fcaf442888))
+* **move-symbol:** settle imports, comments and line endings around a move ([95c613c](https://github.com/yearofthedan/weaver/commit/95c613c5eeaed5a0197cef96988c7cdbe1469b08))
+* **operations:** refuse a symlink that points at a sensitive file ([1c770a2](https://github.com/yearofthedan/weaver/commit/1c770a21e962ef848e23acf24faac96830010d12))
+* **replace-text:** write no file when a surgical edit fails validation ([e583f66](https://github.com/yearofthedan/weaver/commit/e583f66fea5913caa86d478ba48cfe4d6b598368))
+* **scripts:** create the review temp dir with a portable template ([5bc48f7](https://github.com/yearofthedan/weaver/commit/5bc48f7690fae016066ef3c0b1844b5a0ccf65c8))
+* **search-text:** refuse paths that resolve outside the workspace ([1f96702](https://github.com/yearofthedan/weaver/commit/1f96702ff8e7be4f4980fdfd0b761dd960b7e721))
+
+
+### Performance Improvements
+
+* **daemon:** skip watcher events for changes a request already picked up ([154bf13](https://github.com/yearofthedan/weaver/commit/154bf13e35a9e687a38c161a83cd96a834c31c38))
+* **move-symbol:** turn on allowJs only when the project holds JavaScript ([687e20c](https://github.com/yearofthedan/weaver/commit/687e20cdd0b5ffd002414688b5ead2875311ac24))
+
 ## [0.2.0](https://github.com/yearofthedan/weaver/compare/weaver-v0.1.13...weaver-v0.2.0) (2026-12-06)
 
 
