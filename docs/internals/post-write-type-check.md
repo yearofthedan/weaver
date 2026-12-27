@@ -121,10 +121,11 @@ Two constraints on the write-path signal:
   to the end-of-dispatch drain above, once the operation has returned.
 - **It offers every mutation and lets the cache decide.** `DiagnosticServiceCache.evictFile`
   drops the cached service when the write evicted a parse, or when the program had already looked
-  for the written path — or a folder above it — and found nothing: the compiler host records those
-  misses, so a file moved onto a path an unresolved import named is not judged by the program that
-  searched for it. A write the program never touched, a `.md` file say, costs a map lookup. An
-  extension whitelist in the daemon was tried first and was wrong twice
+  for the written path — or a folder above it — and found nothing. The compiler host records a
+  failed `fileExists`, `directoryExists` or read, so both a file moved onto a path an unresolved
+  import named and a root the config lists that the host could not read are re-judged rather than
+  answered by the program that searched for them. A write the program never touched, a `.md` file
+  say, costs a map lookup. An extension whitelist in the daemon was tried first and was wrong twice
   over: it is engine knowledge in the wrong layer, and it silently missed `.mts`/`.cts`, which
   the program parses but the importer-rewrite extension set does not name.
 
