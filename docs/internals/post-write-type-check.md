@@ -32,7 +32,8 @@ folder first, and a config that holds only `references` is ranked after the conf
 so one of them that names the written file wins. The written file is judged by the first candidate
 whose file list names it, else by the first whose program reaches it through an import. A file no
 candidate covers has no options to be judged under, so it is listed in `filesNotTypeChecked` and
-the response is `warn`.
+the response is `warn`. What the walk costs in that case, and when to replace its import-reach pass
+with a resolver, is in [the coverage-walk cost spike](../specs/20261227-coverage-walk-cost-spike.md).
 
 A file listed in `filesNotTypeChecked` is one no candidate covered, which is not the same as "no
 tsconfig covers it". The walk considers at most 20 configs, and a `tsconfig*.json` sibling is a
