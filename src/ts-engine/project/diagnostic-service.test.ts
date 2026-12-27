@@ -296,6 +296,48 @@ describe("DiagnosticServiceCache", () => {
       expect(after.getSemanticDiagnostics("/proj/x.ts").map((d) => d.code)).toEqual([2322]);
     });
 
+    it("rebuilds when evictFile names a path the program looked for and did not find", () => {
+      const fs = fsWith({ "/proj/a.ts": 'import { y } from "./x";\nconst n: number = y;' });
+      const rootNames = ["/proj/a.ts"];
+      const cache = new DiagnosticServiceCache();
+      const load = () => ({
+        compilerOptions: { ...OPTIONS, module: 1, moduleResolution: 2 },
+        rootNames,
+        fs,
+      });
+
+      const first = cache.get(TSCONFIG, load);
+      first.getProgram();
+
+      fs.writeFile("/proj/x.ts", "export const y: number = 'oops';");
+      cache.evictFile("/proj/x.ts");
+
+      const after = cache.get(TSCONFIG, load);
+      expect(after).not.toBe(first);
+      expect(after.getProgram().getSourceFile("/proj/x.ts")).toBeDefined();
+    });
+
+    it("rebuilds when evictFile names a file inside a folder the program looked for and did not find", () => {
+      const fs = fsWith({ "/proj/a.ts": 'import { y } from "./x";\nconst n: number = y;' });
+      const rootNames = ["/proj/a.ts"];
+      const cache = new DiagnosticServiceCache();
+      const load = () => ({
+        compilerOptions: { ...OPTIONS, module: 1, moduleResolution: 2 },
+        rootNames,
+        fs,
+      });
+
+      const first = cache.get(TSCONFIG, load);
+      first.getProgram();
+
+      fs.writeFile("/proj/x/index.ts", "export const y: number = 'oops';");
+      cache.evictFile("/proj/x/index.ts");
+
+      const after = cache.get(TSCONFIG, load);
+      expect(after).not.toBe(first);
+      expect(after.getProgram().getSourceFile("/proj/x/index.ts")).toBeDefined();
+    });
+
     it.each([
       {
         signal: "evictFile",

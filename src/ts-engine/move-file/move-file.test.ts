@@ -65,6 +65,56 @@ describe("tsMoveFile - ProjectHost integration", () => {
     });
   });
 
+  describe("a move onto a path an import was looking for", () => {
+    test("checks the moved file when the config's program had been searching for its new path", async ({
+      seedInlineFixture,
+    }) => {
+      const dir = await seedInlineFixture({
+        "tsconfig.json": JSON.stringify({
+          compilerOptions: { strict: true, noEmit: true },
+          include: ["src"],
+        }),
+        "helpers/h.ts": "export function h(x) { return x; }\n",
+        "src/a.test.ts": 'import { h } from "../testing/h";\nconsole.log(h(1));\n',
+      });
+      const engine = new ProjectHost();
+      const scope = makeDaemonScope(dir, engine);
+      const newPath = path.join(dir, "testing", "h.ts");
+
+      expect(
+        tsGetTypeErrors(engine, path.join(dir, "src", "a.test.ts"))?.diagnostics.map((d) => d.code),
+      ).toEqual([2307]);
+
+      await tsMoveFile(engine, path.join(dir, "helpers", "h.ts"), newPath, scope);
+
+      expect(tsGetTypeErrors(engine, newPath)?.diagnostics.map((d) => d.code)).toEqual([7006]);
+    });
+
+    test("checks the moved file when a `files`-listed importer had been searching for its new path", async ({
+      seedInlineFixture,
+    }) => {
+      const dir = await seedInlineFixture({
+        "tsconfig.json": JSON.stringify({
+          compilerOptions: { strict: true },
+          files: ["src/index.ts"],
+        }),
+        "src/index.ts": 'import { x } from "./x";\nconst n: number = x;\n',
+        "tmp/x.ts": 'export const x: number = "s";\n',
+      });
+      const engine = new ProjectHost();
+      const scope = makeDaemonScope(dir, engine);
+      const newPath = path.join(dir, "src", "x.ts");
+
+      expect(
+        tsGetTypeErrors(engine, path.join(dir, "src", "index.ts"))?.diagnostics.map((d) => d.code),
+      ).toEqual([2307]);
+
+      await tsMoveFile(engine, path.join(dir, "tmp", "x.ts"), newPath, scope);
+
+      expect(tsGetTypeErrors(engine, newPath)?.diagnostics.map((d) => d.code)).toEqual([2322]);
+    });
+  });
+
   describe("stale project cache (file added after project load)", () => {
     test("rewrites import in a file created after the project was loaded", async ({
       seedNamedFixture,
