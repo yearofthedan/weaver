@@ -249,6 +249,21 @@ describe("findTsConfigsForFile", () => {
     expect(pathsFor("src/deep/f.ts")).toEqual([rootConfig]);
   });
 
+  it("ranks a references-only own config and its references before an unreferenced sibling", () => {
+    const libConfig = write("lib/tsconfig.json", JSON.stringify({ include: ["lib/**/*.ts"] }));
+    const rootConfig = write(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { composite: true, strict: true },
+        references: [{ path: "./lib" }],
+      }),
+    );
+    const testConfig = write("tsconfig.test.json", JSON.stringify({ include: ["src/**/*.ts"] }));
+    write("src/a.ts", "export const a = 1;\n");
+
+    expect(pathsFor("src/a.ts")).toEqual([libConfig, rootConfig, testConfig]);
+  });
+
   it("ranks a bare tsconfig.json before a declaring sibling", () => {
     const rootConfig = write(
       "tsconfig.json",
