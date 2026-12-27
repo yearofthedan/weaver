@@ -635,4 +635,38 @@ describe("dispatchRequest tsconfig discovery", () => {
       typeErrors: [expect.objectContaining({ file: moved, code: 2322 })],
     });
   });
+
+  test("a move onto a path the config lists by name is checked after the move", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true },
+        files: ["src/a.ts", "src/x.ts"],
+      }),
+      "src/a.ts": "export const a: number = 1;\n",
+      "scripts/x.ts": 'export const x: number = "oops";\n',
+    });
+    const moved = path.join(dir, "src/x.ts");
+
+    await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "number = 1", replacement: "number = 2", glob: "src/a.ts" },
+      },
+      dir,
+    );
+
+    const result = (await dispatchRequest(
+      { method: "moveFile", params: { oldPath: path.join(dir, "scripts/x.ts"), newPath: moved } },
+      dir,
+    )) as Record<string, unknown>;
+
+    expect(result).toMatchObject({
+      status: "warn",
+      filesNotTypeChecked: [],
+      typeErrorCount: 1,
+      typeErrors: [expect.objectContaining({ file: moved, code: 2322 })],
+    });
+  });
 });

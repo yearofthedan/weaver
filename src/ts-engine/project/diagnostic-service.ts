@@ -128,6 +128,7 @@ export class DiagnosticServiceCache {
       projectKey: string;
       optionsKey: string;
       parsed: Map<string, ts.SourceFile>;
+      roots: Set<string>;
       service?: DiagnosticService;
     }
   >();
@@ -141,7 +142,7 @@ export class DiagnosticServiceCache {
     let entry = previous?.projectKey === projectKey ? previous : undefined;
     if (!entry) {
       const parsed = previous?.optionsKey === optionsKey ? previous.parsed : new Map();
-      entry = { projectKey, optionsKey, parsed };
+      entry = { projectKey, optionsKey, parsed, roots: new Set(rootNames) };
       this.entries.set(key, entry);
     }
     if (!entry.service) {
@@ -160,7 +161,7 @@ export class DiagnosticServiceCache {
 
   evictFile(filePath: string): void {
     for (const entry of this.entries.values()) {
-      if (entry.parsed.delete(filePath)) entry.service = undefined;
+      if (entry.parsed.delete(filePath) || entry.roots.has(filePath)) entry.service = undefined;
     }
   }
 

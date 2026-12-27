@@ -279,6 +279,23 @@ describe("DiagnosticServiceCache", () => {
       expect(cache.get(TSCONFIG, load)).toBe(first);
     });
 
+    it("rebuilds when evictFile names a root the program never parsed", () => {
+      const fs = fsWith({ "/proj/a.ts": "const x: number = 1;" });
+      const cache = new DiagnosticServiceCache();
+      const roots = ["/proj/a.ts", "/proj/x.ts"];
+      const load = () => ({ compilerOptions: OPTIONS, rootNames: roots, fs });
+
+      const first = cache.get(TSCONFIG, load);
+      expect(() => first.getSemanticDiagnostics("/proj/x.ts")).toThrow("/proj/x.ts");
+
+      fs.writeFile("/proj/x.ts", "const y: number = 'oops';");
+      cache.evictFile("/proj/x.ts");
+
+      const after = cache.get(TSCONFIG, load);
+      expect(after).not.toBe(first);
+      expect(after.getSemanticDiagnostics("/proj/x.ts").map((d) => d.code)).toEqual([2322]);
+    });
+
     it.each([
       {
         signal: "evictFile",
