@@ -52,10 +52,11 @@ With type errors after the write:
 | `filesNotTypeChecked` | The TypeScript files among `filesModified` (`.ts`, `.tsx`, `.mts`, `.cts`) that weaver found no covering config for. Nothing was checked for them, so a clean `typeErrors` says nothing about them. |
 
 A file lands here when no candidate config names it or reaches it through an import. That is not the
-same as "no tsconfig covers it": the walk considers at most 20 configs, and a `tsconfig*.json`
-sibling only when its own JSON declares `files` or `include` — so a config the walk did not reach, or
-one whose coverage arrives through an `extends` target weaver could not read, can still cover a file
-listed here, and that file can instead be judged under another candidate's options.
+same as "no tsconfig covers it": the walk considers at most 20 configs, and a `tsconfig*.json` sibling
+only when the config it parses to declares `files` or `include` (an `extends` target's own
+declaration counts) — so a config the walk did not reach, or one whose coverage arrives through an
+`extends` target weaver could not read, can still cover a file listed here, and that file can instead
+be judged under another candidate's options.
 
 `status` is `warn` when `typeErrors` holds an error, or when `filesNotTypeChecked` is non-empty — a
 file nobody checked is not a clean result, and a project with no tsconfig checking it is the case

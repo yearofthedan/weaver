@@ -27,20 +27,22 @@ a write operation returns, having recorded the files it modified
 ## Which config judges a written file
 
 A `tsconfig.json` is a candidate, and so is a config reached through a `references` chain; a
-`tsconfig*.json` sibling only when it declares `files` or `include`. Candidates are ordered nearest
-folder first, and a config that holds only `references` is ranked after the configs it references,
-so one of them that names the written file wins. The written file is judged by the first candidate
-whose file list names it, else by the first whose program reaches it through an import. A file no
-candidate covers has no options to be judged under, so it is listed in `filesNotTypeChecked` and
-the response is `warn`. What the walk costs in that case, and when to replace its import-reach pass
-with a resolver, is in [the coverage-walk cost spike](../specs/20261227-coverage-walk-cost-spike.md).
+`tsconfig*.json` sibling only when the config it parses to declares `files` or `include`, which an
+`extends` target's own declaration also satisfies. Candidates are ordered nearest folder first, and
+a config that holds only `references` is ranked after the configs it references, so one of them that
+names the written file wins. The written file is judged by the first candidate whose file list names
+it, else by the first whose program reaches it through an import. A file no candidate covers has no
+options to be judged under, so it is listed in `filesNotTypeChecked` and the response is `warn`. What
+the walk costs in that case, and when to replace its import-reach pass with a resolver, is in
+[the coverage-walk cost spike](../specs/20261227-coverage-walk-cost-spike.md).
 
 A file listed in `filesNotTypeChecked` is one no candidate covered, which is not the same as "no
 tsconfig covers it". The walk considers at most 20 configs, and a `tsconfig*.json` sibling is a
-candidate only when its own JSON declares `files` or `include` — so a config the walk did not
-reach, or one whose coverage arrives through an `extends` target weaver could not read (it reads
-only regular `.json` files under 256 KiB), can still cover a file listed there. In that case the
-file can instead be judged under another candidate's options.
+candidate only when the config it parses to declares `files` or `include` — an `extends` target's
+own declaration counts — so a config the walk did not reach, or one whose coverage arrives through an
+`extends` target weaver could not read (it reads only regular `.json` files under 256 KiB), can still
+cover a file listed there. In that case the file can instead be judged under another candidate's
+options.
 
 ## Technical decisions
 
@@ -118,8 +120,11 @@ Two constraints on the write-path signal:
   that observer trades this bug for a worse one — which is why the ts-morph refresh is deferred
   to the end-of-dispatch drain above, once the operation has returned.
 - **It offers every mutation and lets the cache decide.** `DiagnosticServiceCache.evictFile`
-  drops the cached service only when a parse was actually evicted, so a `.md` or `.json` write
-  costs a map lookup. An extension whitelist in the daemon was tried first and was wrong twice
+  drops the cached service when the write evicted a parse, or when the program had already looked
+  for the written path — or a folder above it — and found nothing: the compiler host records those
+  misses, so a file moved onto a path an unresolved import named is not judged by the program that
+  searched for it. A write the program never touched, a `.md` file say, costs a map lookup. An
+  extension whitelist in the daemon was tried first and was wrong twice
   over: it is engine knowledge in the wrong layer, and it silently missed `.mts`/`.cts`, which
   the program parses but the importer-rewrite extension set does not name.
 
