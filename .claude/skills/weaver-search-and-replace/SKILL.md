@@ -21,7 +21,7 @@ One call finds or replaces across the entire workspace, including barrel files, 
 
 ## Trust the response
 
-`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files no tsconfig covers, which nothing checked. `search-text` results are similarly complete for the given `glob`; don't grep on top.
+`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files weaver found no covering config for, which nothing checked. `search-text` results are similarly complete for the given `glob`; don't grep on top.
 
 ## Search: find every occurrence
 

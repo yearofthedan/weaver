@@ -21,7 +21,7 @@ a write operation returns, having recorded the files it modified
   ▼ engine result { diagnostics[], errorCount }, once per modified file
   ▼ getTypeErrorsForFiles sums the counts, concatenates the diagnostics up to 100, sets
       typeErrorsTruncated when the total is above that, and lists every written TypeScript
-      file no config covers in filesNotTypeChecked
+      file no candidate config covers in filesNotTypeChecked
 ```
 
 ## Which config judges a written file
@@ -33,6 +33,13 @@ so one of them that names the written file wins. The written file is judged by t
 whose file list names it, else by the first whose program reaches it through an import. A file no
 candidate covers has no options to be judged under, so it is listed in `filesNotTypeChecked` and
 the response is `warn`.
+
+A file listed in `filesNotTypeChecked` is one no candidate covered, which is not the same as "no
+tsconfig covers it". The walk considers at most 20 configs, and a `tsconfig*.json` sibling is a
+candidate only when its own JSON declares `files` or `include` — so a config the walk did not
+reach, or one whose coverage arrives through an `extends` target weaver could not read (it reads
+only regular `.json` files under 256 KiB), can still cover a file listed there. In that case the
+file can instead be judged under another candidate's options.
 
 ## Technical decisions
 
