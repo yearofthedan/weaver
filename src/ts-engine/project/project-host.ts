@@ -8,12 +8,17 @@ import { TS_EXTENSIONS } from "../../utils/extensions.js";
 import { walkFiles } from "../../utils/file-walk.js";
 import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from "../../utils/ts-project.js";
 import { type DiagnosticService, DiagnosticServiceCache } from "./diagnostic-service.js";
-import { findTsConfigsForFile, type TsConfigCandidate } from "./ts-config-candidates.js";
+import {
+  type ConfigParseCache,
+  findTsConfigsForFile,
+  type TsConfigCandidate,
+} from "./ts-config-candidates.js";
 
 export class ProjectHost {
   private projectEntries = new Map<string, Project>();
   private diagnosticServices = new DiagnosticServiceCache();
   private candidateCache = new Map<string, TsConfigCandidate[]>();
+  private configParses: ConfigParseCache = new Map();
   private workspaceRoot: string;
 
   constructor(workspaceRoot = "") {
@@ -67,6 +72,7 @@ export class ProjectHost {
     this.projectEntries.delete(tsConfigCacheKey(tsConfigPath));
     this.diagnosticServices.invalidate(tsConfigPath);
     this.candidateCache.clear();
+    this.configParses.clear();
   }
 
   getCachedProjectForFile(filePath: string): import("ts-morph").Project | undefined {
@@ -82,7 +88,7 @@ export class ProjectHost {
     const candidates = this.candidatesFor(resolved);
     const named = candidates.find((candidate) => candidate.fileNames.includes(resolved));
     if (named) return this.loadDiagnosticService(named);
-    // shortcut: an uncovered file builds a program for every candidate, 3348 ms and ~600 MB on a 19-reference monorepo, once per daemon; resolve imports through ts.resolveModuleName instead once that cost shows.
+    // shortcut: an uncovered file builds a program for every candidate, 3348 ms and ~600 MB on a 19-reference monorepo, once per engine and again after any file is added or removed; resolve imports through ts.resolveModuleName instead once that cost shows.
     for (const candidate of candidates) {
       const service = this.loadDiagnosticService(candidate);
       if (service.getProgram().getSourceFile(resolved)) return service;
@@ -94,7 +100,7 @@ export class ProjectHost {
     const dir = path.dirname(filePath);
     let candidates = this.candidateCache.get(dir);
     if (!candidates) {
-      candidates = findTsConfigsForFile(filePath);
+      candidates = findTsConfigsForFile(filePath, this.configParses);
       this.candidateCache.set(dir, candidates);
     }
     return candidates;
@@ -124,6 +130,7 @@ export class ProjectHost {
     this.refreshWrittenFile(filePath);
     this.diagnosticServices.evictFile(filePath);
     this.candidateCache.clear();
+    this.configParses.clear();
   }
 
   refreshWrittenFile(filePath: string): void {

@@ -248,4 +248,26 @@ describe("findTsConfigsForFile", () => {
 
     expect(pathsFor("src/deep/f.ts")).toEqual([rootConfig]);
   });
+
+  it("ranks a bare tsconfig.json before a declaring sibling", () => {
+    const rootConfig = write(
+      "tsconfig.json",
+      JSON.stringify({ compilerOptions: { strict: true } }),
+    );
+    const testConfig = write("tsconfig.test.json", JSON.stringify({ include: ["src/**/*.ts"] }));
+    write("src/a.ts", "export const a = 1;\n");
+
+    expect(pathsFor("src/a.ts")).toEqual([rootConfig, testConfig]);
+  });
+
+  it("reuses one parse across walks that share a cache", () => {
+    write("tsconfig.json", JSON.stringify({ include: ["src/**/*.ts"] }));
+    write("src/a.ts", "export const a = 1;\n");
+    const parses = new Map();
+
+    const first = findTsConfigsForFile(path.join(tmpDir, "src/a.ts"), parses);
+    const second = findTsConfigsForFile(path.join(tmpDir, "src/b.ts"), parses);
+
+    expect(second[0].options).toBe(first[0].options);
+  });
 });

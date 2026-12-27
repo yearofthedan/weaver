@@ -12,31 +12,51 @@ export interface TsConfigCandidate {
   fileNames: string[];
 }
 
-export function findTsConfigsForFile(filePath: string): TsConfigCandidate[] {
-  return collectCandidates(path.dirname(path.resolve(filePath)));
+export type ConfigParseCache = Map<string, ts.ParsedCommandLine | undefined>;
+
+interface CandidateWalk {
+  candidates: TsConfigCandidate[];
+  deferred: TsConfigCandidate[];
+  siblings: Array<{ parsed: ts.ParsedCommandLine; path: string }>;
+  visited: Set<string>;
+  referenced: string[];
+  parses: ConfigParseCache;
 }
 
-function collectCandidates(startDir: string): TsConfigCandidate[] {
-  const candidates: TsConfigCandidate[] = [];
-  const deferred: TsConfigCandidate[] = [];
-  const visited = new Set<string>();
-  const referenced: string[] = [];
+export function findTsConfigsForFile(
+  filePath: string,
+  parses: ConfigParseCache = new Map(),
+): TsConfigCandidate[] {
+  return collectCandidates(path.dirname(path.resolve(filePath)), parses);
+}
+
+function collectCandidates(startDir: string, parses: ConfigParseCache): TsConfigCandidate[] {
+  const walk: CandidateWalk = {
+    candidates: [],
+    deferred: [],
+    siblings: [],
+    visited: new Set(),
+    referenced: [],
+    parses,
+  };
   let dir = startDir;
   for (;;) {
     for (const configPath of configsInFolder(dir)) {
-      addCandidate(configPath, candidates, deferred, visited, referenced, false);
+      addCandidate(configPath, walk, path.basename(configPath) === "tsconfig.json", false);
     }
-    for (let next = 0; next < referenced.length; next += 1) {
-      addCandidate(referenced[next], candidates, deferred, visited, referenced, true);
+    for (let next = 0; next < walk.referenced.length; next += 1) {
+      addCandidate(walk.referenced[next], walk, false, true);
     }
-    referenced.length = 0;
-    for (const candidate of deferred) candidates.push(candidate);
-    deferred.length = 0;
+    walk.referenced.length = 0;
+    for (const candidate of walk.deferred) walk.candidates.push(candidate);
+    walk.deferred.length = 0;
+    for (const sibling of walk.siblings) recordCandidate(sibling.parsed, sibling.path, walk);
+    walk.siblings.length = 0;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  return candidates;
+  return walk.candidates;
 }
 
 function configsInFolder(dir: string): string[] {
@@ -56,28 +76,28 @@ function configsInFolder(dir: string): string[] {
 
 function addCandidate(
   configPath: string,
-  candidates: TsConfigCandidate[],
-  deferred: TsConfigCandidate[],
-  visited: Set<string>,
-  referenced: string[],
+  walk: CandidateWalk,
+  own: boolean,
   reachedByReference: boolean,
 ): void {
   const resolved = path.resolve(configPath);
-  const firstPass = !visited.has(resolved);
-  if (firstPass && visited.size >= MAX_CONFIGS) return;
+  const firstPass = !walk.visited.has(resolved);
+  if (firstPass && walk.visited.size >= MAX_CONFIGS) return;
   if (!firstPass && !reachedByReference) return;
-  visited.add(resolved);
+  walk.visited.add(resolved);
 
-  const parsed = parseConfigFile(resolved);
+  const parsed = parseConfigFile(resolved, walk.parses);
   if (!parsed) return;
 
-  const always = reachedByReference || path.basename(resolved) === "tsconfig.json";
-  if (declaresFilesOrInclude(parsed.raw) || always) {
-    recordCandidate(parsed, resolved, firstPass, candidates, deferred);
+  if (own || reachedByReference) {
+    recordCandidate(parsed, resolved, walk);
+  } else if (declaresFilesOrInclude(parsed.raw)) {
+    walk.siblings.push({ parsed, path: resolved });
   }
+
   if (firstPass) {
     for (const reference of parsed.projectReferences ?? []) {
-      referenced.push(ts.resolveProjectReferencePath(reference));
+      walk.referenced.push(ts.resolveProjectReferencePath(reference));
     }
   }
 }
@@ -85,23 +105,25 @@ function addCandidate(
 function recordCandidate(
   parsed: ts.ParsedCommandLine,
   resolved: string,
-  firstPass: boolean,
-  candidates: TsConfigCandidate[],
-  deferred: TsConfigCandidate[],
+  walk: CandidateWalk,
 ): void {
   const known =
-    candidates.some((candidate) => candidate.path === resolved) ||
-    deferred.some((candidate) => candidate.path === resolved);
+    walk.candidates.some((candidate) => candidate.path === resolved) ||
+    walk.deferred.some((candidate) => candidate.path === resolved);
   if (known) return;
   const candidate = { path: resolved, options: parsed.options, fileNames: parsed.fileNames };
   const holdsOnlyReferences =
     !declaresFilesOrInclude(parsed.raw) && (parsed.projectReferences?.length ?? 0) > 0;
-  if (firstPass && holdsOnlyReferences) deferred.push(candidate);
-  else candidates.push(candidate);
+  if (holdsOnlyReferences) walk.deferred.push(candidate);
+  else walk.candidates.push(candidate);
 }
 
-function parseConfigFile(configPath: string): ts.ParsedCommandLine | undefined {
-  return ts.getParsedCommandLineOfConfigFile(
+function parseConfigFile(
+  configPath: string,
+  parses: ConfigParseCache,
+): ts.ParsedCommandLine | undefined {
+  if (parses.has(configPath)) return parses.get(configPath);
+  const parsed = ts.getParsedCommandLineOfConfigFile(
     configPath,
     {},
     {
@@ -110,6 +132,8 @@ function parseConfigFile(configPath: string): ts.ParsedCommandLine | undefined {
       onUnRecoverableConfigFileDiagnostic: () => {},
     },
   );
+  parses.set(configPath, parsed);
+  return parsed;
 }
 
 function readConfigFile(fileName: string): string | undefined {
