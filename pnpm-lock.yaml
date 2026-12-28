@@ -223,8 +223,8 @@ importers:
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
       '@yearofthedan/warp':
-        specifier: 0.14.0
-        version: 0.14.0
+        specifier: 0.14.1
+        version: 0.14.1
       '@yearofthedan/weaver':
         specifier: link:.
         version: 'link:'
@@ -1164,8 +1164,8 @@ packages:
   '@vitest/utils@4.1.12':
     resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
 
-  '@yearofthedan/warp@0.14.0':
-    resolution: {integrity: sha512-V4hZP34a+Ohz7Q7Bnzhhxjo5UatIShGGr9R+gIOeUPn3RMCdcq9niTaSJXoPS9gTEjBktfPSophtFvMoYf2jVQ==}
+  '@yearofthedan/warp@0.14.1':
+    resolution: {integrity: sha512-N/20UDyvel6mnof0hH4burrg07UO113kaXTRGLKGXAe95FKQTeb9fCGirRFM0+2lP6v5IMOv2Ln5fIM/sZ+PCA==}
     engines: {node: '>=26'}
     hasBin: true
 
@@ -2689,7 +2689,7 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.0
 
-  '@yearofthedan/warp@0.14.0':
+  '@yearofthedan/warp@0.14.1':
     dependencies:
       typescript: 7.1.2
       yaml: 2.9.1
