@@ -245,6 +245,19 @@ describe("findTsConfigsForFile", () => {
     expect(candidates[0].useWalkParse).toBe(true);
   });
 
+  it("resolves ./base to base.json when a folder named base sits beside it", () => {
+    write("base/keep.txt", "");
+    write("base.json", JSON.stringify({ compilerOptions: { strict: true } }));
+    write("tsconfig.json", JSON.stringify({ extends: "./base", include: ["src/**/*.ts"] }));
+    write("src/a.ts", "export const a: number = 1;\n");
+
+    const candidates = findTsConfigsForFile(path.join(tmpDir, "src/a.ts"));
+
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0].options.strict).toBe(true);
+    expect(candidates[0].useWalkParse).toBe(false);
+  });
+
   it("marks a config refused when it extends a FIFO or an oversized target", async () => {
     write(
       "oversized/tsconfig.json",

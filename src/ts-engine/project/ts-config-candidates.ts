@@ -141,7 +141,7 @@ function parseConfigFile(configPath: string, parses: ConfigParseCache): ConfigPa
     {},
     {
       ...ts.sys,
-      fileExists: (fileName) => fs.existsSync(fileName),
+      fileExists: (fileName) => fs.existsSync(fileName) && !ts.sys.directoryExists(fileName),
       readFile: (fileName) => readConfigFile(fileName, refused),
       onUnRecoverableConfigFileDiagnostic: () => {},
     },
