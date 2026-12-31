@@ -1,7 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Project } from "ts-morph";
-import type ts from "typescript";
+import { Project, type ts } from "ts-morph";
 import { EngineError } from "../../domain/errors.js";
 import type { DefinitionLocation, SpanLocation } from "../../operations/engine.js";
 import { TS_EXTENSIONS } from "../../utils/extensions.js";
