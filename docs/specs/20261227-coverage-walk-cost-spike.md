@@ -1,6 +1,6 @@
 # Spike: what the coverage walk costs for a file no config covers
 
-**Status:** Findings recorded — the cost is paid after every write (see *Every write drops every program*); the resolver is not built
+**Status:** Findings recorded — the cost is paid after every write (see *Every write drops every program*); the import-reach pass stays, and the check moves to TypeScript 7.1 instead of gaining a resolver
 **Date:** 2026-12-27
 **Related:** [`src/ts-engine/project/project-host.ts`](../../src/ts-engine/project/project-host.ts) (the comment on the import-reach pass), [`src/ts-engine/project/ts-config-candidates.ts`](../../src/ts-engine/project/ts-config-candidates.ts), [post-write type check](../internals/post-write-type-check.md)
 
@@ -34,7 +34,7 @@ The cost was accepted as a bounded one-off per engine. It is not: the watcher dr
 
 The alternative — resolving each candidate's imports before building its program, so only plausible candidates are built — is faithful only if it mirrors the program's own resolution; `ts.preProcessFile` gives specifiers as written, not resolved, so that path means reimplementing `paths`, `baseUrl`, the `resolution` mode and extension mapping. A divergence there reports a covered file as uncovered, which is the failure this change exists to remove, and it has already produced two false `success` answers in review. A bounded cold cost is the safer error.
 
-Upgrade — replace the reach pass with a resolver built on `ts.resolveModuleName` and the candidate's own parsed options — once the cold cost shows to a user, or when a run reproduces the cost returning after a file appears. The second measurement meets both: the cost returns after a file is added or removed, and the 19-reference fixture pays a multi-second check. The trigger has fired; whether to build the resolver is the builder's acceptance, and this spike records the measurement rather than deciding it.
+The upgrade first planned was a resolver built on `ts.resolveModuleName` and the candidate's own parsed options. **Decided 2026-12-31:** keep the pass and move the check to TypeScript 7.1, which makes the pass cheap enough that neither a resolver nor removing it is worth it (see *TypeScript 7.1*).
 
 ## Every write drops every program
 
@@ -48,6 +48,18 @@ Predicting which writes invalidate a program gave a warm answer that differed fr
 | weaver's own repo | uncovered | 121 ms | 253 ms |
 
 The first write after the daemon starts is unchanged: 926 and 1005 ms covered, 3394 and 3356 ms uncovered at 19 references.
+
+## TypeScript 7.1
+
+Measured 2026-12-31 on a copy of weaver's own repo, calling the check in-process rather than through the CLI, with the file rewritten before each check. The 7.1.2 script used `typescript/sync`, opened all three root configs and invalidated everything after each write. It picked the first config whose program held the file, a simpler rule than the walk's.
+
+| Check | TypeScript 6.0.3 | TypeScript 7.1.2 |
+|---|---|---|
+| First, uncovered file | 1814 ms | 85 ms |
+| Repeat, uncovered file (3 runs) | 108–117 ms | 21–28 ms |
+| Repeat, covered file (3 runs) | 372–475 ms | 70–76 ms |
+
+Both versions gave the same errors on a plain type error and on the four shapes above. They differed on a config using `moduleResolution: node10` and `baseUrl`, which 7.1.2 no longer accepts: it reported a TS2307 that 6.0.3 does not.
 
 ## Not measured
 
