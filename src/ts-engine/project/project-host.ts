@@ -88,7 +88,7 @@ export class ProjectHost {
     const candidates = this.candidatesFor(resolved);
     const named = candidates.find((candidate) => candidate.fileNames.includes(resolved));
     if (named) return this.loadDiagnosticService(named);
-    // shortcut: an uncovered file builds a program for every candidate, 1.4-3.3 s and up to ~600 MB cold on a 19-reference monorepo, once per engine and again after any file is added or removed because the watcher drops the engine 200 ms later; resolve imports through ts.resolveModuleName once that cost shows.
+    // shortcut: an uncovered file builds a program for every candidate after every write (seconds cold on a 19-reference monorepo, ~0.2 s warm); resolve imports through ts.resolveModuleName once that cost shows.
     for (const candidate of candidates) {
       const service = this.loadDiagnosticService(candidate);
       if (service.getProgram().getSourceFile(resolved)) return service;

@@ -13,9 +13,8 @@ function buildCompilerHost(
   tsConfigPath: string | null,
   fs: FileSystem,
   parsed: Map<string, ts.SourceFile>,
-  missing: Set<string>,
 ): ts.CompilerHost {
-  const tolerantFs = tolerantFileSystemHost(fs, missing);
+  const tolerantFs = tolerantFileSystemHost(fs);
   return {
     getSourceFile: (fileName, languageVersionOrOptions) => {
       const cached = parsed.get(fileName);
@@ -39,36 +38,30 @@ function buildCompilerHost(
 
 function tolerantFileSystemHost(
   fs: FileSystem,
-  missing: Set<string>,
 ): Pick<
   ts.CompilerHost,
   "readFile" | "fileExists" | "directoryExists" | "getDirectories" | "realpath"
 > {
-  const recordMiss = (path: string, found: boolean): boolean => {
-    if (!found) missing.add(path);
-    return found;
-  };
   return {
     readFile: (fileName) => {
       try {
         return fs.readFile(fileName);
       } catch {
-        missing.add(fileName);
         return undefined;
       }
     },
     fileExists: (fileName) => {
       try {
-        return recordMiss(fileName, fs.exists(fileName));
+        return fs.exists(fileName);
       } catch {
-        return recordMiss(fileName, false);
+        return false;
       }
     },
     directoryExists: (dirPath) => {
       try {
-        return recordMiss(dirPath, fs.exists(dirPath) && fs.stat(dirPath).isDirectory());
+        return fs.exists(dirPath) && fs.stat(dirPath).isDirectory();
       } catch {
-        return recordMiss(dirPath, false);
+        return false;
       }
     },
     getDirectories: (dirPath) => {
@@ -135,7 +128,6 @@ export class DiagnosticServiceCache {
       projectKey: string;
       optionsKey: string;
       parsed: Map<string, ts.SourceFile>;
-      missing: Set<string>;
       service?: DiagnosticService;
     }
   >();
@@ -149,15 +141,14 @@ export class DiagnosticServiceCache {
     let entry = previous?.projectKey === projectKey ? previous : undefined;
     if (!entry) {
       const parsed = previous?.optionsKey === optionsKey ? previous.parsed : new Map();
-      entry = { projectKey, optionsKey, parsed, missing: new Set() };
+      entry = { projectKey, optionsKey, parsed };
       this.entries.set(key, entry);
     }
     if (!entry.service) {
-      entry.missing.clear();
       entry.service = createDiagnosticService(
         compilerOptions,
         rootNames,
-        buildCompilerHost(tsConfigPath, fs, entry.parsed, entry.missing),
+        buildCompilerHost(tsConfigPath, fs, entry.parsed),
       );
     }
     return entry.service;
@@ -169,20 +160,12 @@ export class DiagnosticServiceCache {
 
   evictFile(filePath: string): void {
     for (const entry of this.entries.values()) {
-      if (entry.parsed.delete(filePath) || lookupMissed(entry.missing, filePath)) {
-        entry.service = undefined;
-      }
+      entry.parsed.delete(filePath);
+      entry.service = undefined;
     }
   }
 
   evictAll(): void {
     this.entries.clear();
-  }
-}
-
-function lookupMissed(missing: Set<string>, filePath: string): boolean {
-  for (let current = filePath; ; current = path.dirname(current)) {
-    if (missing.has(current)) return true;
-    if (path.dirname(current) === current) return false;
   }
 }

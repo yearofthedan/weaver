@@ -97,8 +97,8 @@ evicting the parse again would discard a program that is already correct.
 the engine may drop whatever it holds for the path, which is why the check refreshes every path
 before querying any of them. `refreshWrittenFile` is the per-path repair the drain applies to
 everything a dispatch wrote, and keeps the rest of the engine's state. `TsMorphEngine.refreshFile`
-is the pair: `refreshWrittenFile` for the ts-morph project, then the diagnostic parse of every
-config that held the file, and a fresh candidate list for its folder.
+is the pair: `refreshWrittenFile` for the ts-morph project, then the eviction below, and a fresh
+candidate list for its folder.
 
 The post-write check covers `.ts`, `.tsx`, `.mts` and `.cts` — `TYPECHECK_EXTENSIONS`. `.js`/`.jsx`
 are outside it because whether they are checkable depends on `allowJs`. A path no config names is
@@ -119,15 +119,13 @@ Two constraints on the write-path signal:
   references into while they are mid-write (`persistSourceFile`, `move-symbol`). Calling it from
   that observer trades this bug for a worse one — which is why the ts-morph refresh is deferred
   to the end-of-dispatch drain above, once the operation has returned.
-- **It offers every mutation and lets the cache decide.** `DiagnosticServiceCache.evictFile`
-  drops the cached service when the write evicted a parse, or when the program had already looked
-  for the written path — or a folder above it — and found nothing. The compiler host records a
-  failed `fileExists`, `directoryExists` or read, so both a file moved onto a path an unresolved
-  import named and a root the config lists that the host could not read are re-judged rather than
-  answered by the program that searched for them. A write the program never touched, a `.md` file
-  say, costs a map lookup. An extension whitelist in the daemon was tried first and was wrong twice
-  over: it is engine knowledge in the wrong layer, and it silently missed `.mts`/`.cts`, which
-  the program parses but the importer-rewrite extension set does not name.
+- **Every write drops every built program.** `DiagnosticServiceCache.evictFile` drops the written
+  path's parse and each config's program; the other parses are kept, so the next check re-resolves
+  modules without re-parsing. A write can change what a program resolves to without touching a file
+  the program holds (a new file, a symlink, a `package.json`), so the cache does not try to predict
+  which writes matter. For the same reason the daemon has no extension whitelist. A check of a
+  covered file rebuilds one program; a check of an uncovered file rebuilds one per candidate
+  ([measured](../specs/20261227-coverage-walk-cost-spike.md)).
 
 Because the eviction lives in the daemon's decorated filesystem, an engine driven over a bare
 `NodeFileSystem` does not get it. Tests that need the real behaviour must build their scope over
