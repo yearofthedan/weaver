@@ -40,6 +40,8 @@ The inode check has a limit: a filesystem may give a new directory the number a 
 
 The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/adapters/daemon/freshness/engine-provider.ts`).
 
+**Verifying the exits by hand.** `exit-watch.test.ts` covers when each exit fires and `lifecycle.test.ts` what it removes, but the wiring in `runDaemon` runs only in a subprocess. On a fresh build, run any operation against a scratch workspace, delete the workspace, and within about a minute the process and its `~/.cache/weaver` files are gone. For the idle exit, patch `IDLE_TIMEOUT_MS` and `CHECK_INTERVAL_MS` in `dist/adapters/daemon/lifecycle/exit-watch.js` down to a few seconds, run an operation, send a `ping` before the timeout and see the daemon outlive the original deadline, then leave it idle and see it exit and the next operation start a new one. Rebuild afterwards.
+
 ## Daemon discovery
 
 An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
@@ -92,11 +94,9 @@ The daemon holds two compilers: a ts-morph project per tsconfig, for navigation 
 
 `startIdleTimer` (`src/adapters/daemon/lifecycle/idle-eviction.ts`) ends the child process after 5 minutes with no dispatch. The ts-morph projects stay loaded, so `find-references`, `rename` and `get-definition` do not reload. The next check pays a process start and a rebuild. Any operation request resets the timer; `ping` does not.
 
-The check polls every 60 s and `unref()`s its interval, so eviction can land up to a minute after the 5-minute mark, and the timer alone never keeps the process alive. To verify an eviction, check that the `tsc --api` child is gone.
+The timer polls every 60 s on an `unref()`'d interval, so the child can outlive the 5-minute mark by up to a minute, and the timer alone never keeps the daemon alive.
 
-**Verifying the wiring by hand, since no test can.** `runDaemon`, `handleSocketRequest` and the 5-minute timeout are all out of reach of the test lane (subprocess-only, and the constant is not injectable), so the three properties that live only in the wiring — eviction fires, the next check rebuilds, and `ping` does not reset the countdown — are checked by patching `DEFAULT_TIMEOUT_MS` down to a few seconds, rebuilding, spawning the daemon against a fixture, and driving its socket: a write that triggers a cold type check, a second write, a `ping`, then further idle past the patched timeout. The post-idle check must be slow again (the rebuild) and return the same diagnostics as the warm one. Roughly 30 seconds of wall clock.
-
-**Verifying the exits by hand.** `exit-watch.test.ts` covers when each exit fires and `lifecycle.test.ts` what it removes, but the wiring in `runDaemon` runs only in a subprocess. On a fresh build, run any operation against a scratch workspace, delete the workspace, and within about a minute the process and its `~/.cache/weaver` files are gone. For the idle exit, patch `IDLE_TIMEOUT_MS` and `CHECK_INTERVAL_MS` in `dist/daemon-lifecycle/exit-watch.js` down to a few seconds, run an operation, send a `ping` before the timeout and see the daemon outlive the original deadline, then leave it idle and see it exit and the next operation start a new one. Rebuild afterwards.
+**Verifying the wiring by hand, since no test can.** `runDaemon`, `handleSocketRequest` and the 5-minute timeout are all out of reach of the test lane (subprocess-only, and the constant is not injectable), so the three properties that live only in the wiring — eviction fires, the next check rebuilds, and `ping` does not reset the countdown — are checked by patching `DEFAULT_TIMEOUT_MS` down to a few seconds, rebuilding, spawning the daemon against a fixture, and driving its socket: a write that triggers a cold type check, a second write, a `ping`, then further idle past the patched timeout. The post-idle check must be slow again (the rebuild) and return the same diagnostics as the warm one. Roughly 30 seconds of wall clock. To verify an eviction, check that the `tsc --api` child is gone.
 
 ## Implementation notes
 

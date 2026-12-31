@@ -62,7 +62,7 @@ sequenceDiagram
 
 ## Project engine
 
-The daemon keeps one project engine, in `src/adapters/daemon/freshness/engine-provider.ts`, built on first use so that a text operation loads no compiler. The provider never imports `ts-engine`: `src/main.ts` passes in the factory. Drop an engine only through `invalidateAll` or `useFactory`, which also stop its compiler process.
+The daemon keeps one project engine, in `src/adapters/daemon/freshness/engine-provider.ts`, built on first use so that a text operation loads no compiler. Drop an engine only through `invalidateAll` or `useFactory`, which also stop its compiler process.
 
 The engine manages a per-tsconfig cache internally, so in a monorepo each package resolves to its own tsconfig.
 

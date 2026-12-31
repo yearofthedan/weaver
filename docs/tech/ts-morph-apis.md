@@ -120,21 +120,9 @@ Its heavy-lifting APIs (`sourceFile.move()`, `dir.move()`) are bypassed due to b
 
 All `import ... from "ts-morph"` statements are confined to `src/ts-engine/`. No files in `src/domain/` or `src/operations/` import ts-morph directly.
 
-### How containment works
-
-| Concern | Approach |
-|---------|----------|
-| Raw TS language service access | `getLanguageServiceForFile(path)` returns `ts.LanguageService` typed by ts-morph's bundled TypeScript, because the object is ts-morph's |
-| Source file refresh | `refreshFile(path)` re-reads that file into the ts-morph project and marks the type check's programs stale; the ts-morph side is a no-op for a file the project does not already track, which `ensureProject` adds on the next lookup anyway |
-| Diagnostics for a file | `getTypeErrorsForFile(path)` returns the semantic diagnostics of the config's program in the TypeScript 7.1 process, or `null` when no config can judge the file — diagnostics are answered by that process, not ts-morph; see [ts-morph.md](ts-morph.md) |
-| Function metadata | `getFunction(file, name)` returns `{ name, parameters: { name }[] }` — no ts-morph types leak |
-| One-off AST parsing | `createThrowawaySourceFile(path, content)` in `src/ts-engine/imports/throwaway-project.ts` — domain files call this instead of `new Project()` directly. Returns a ts-morph `SourceFile`, so domain files still use ts-morph's AST API through it, but they don't import `Project`. |
-| Importer cleanup | `tsRemoveImportersOf()` in `src/ts-engine/imports/remove-importers.ts` — standalone function following the `tsMoveSymbol` pattern |
-| Symbol resolution | `symbol-ref.ts` in `src/ts-engine/move-symbol/` — only consumed by `move-symbol.ts` |
-
 ### What this means for a ts-morph version bump
 
-A ts-morph major version bump now touches files in `src/ts-engine/` only. Domain and operation files depend on project-owned interfaces (`Engine`, `WorkspaceScope`) and the TypeScript package's `ts.LanguageService` type — neither changes when ts-morph updates.
+A ts-morph major version bump touches files in `src/ts-engine/` only. To parse one file without a project, use `createThrowawaySourceFile` (`src/ts-engine/imports/throwaway-project.ts`).
 
 ## `SourceFile#save()` carries a byte-order mark that `getFullText()` drops
 

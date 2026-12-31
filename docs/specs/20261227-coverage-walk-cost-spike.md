@@ -63,10 +63,10 @@ Both versions gave the same errors on a plain type error and on the four shapes 
 
 ### Re-run, 2026-12-31
 
-`/tmp/ts71/own.mjs` measured the same call on the shape the check now has: eight iterations per
-target, the file rewritten (a byte appended, then removed) before each check, each check parsing the
-config, building a new program and disposing the previous one, in-process through `typescript/sync`.
-Weaver's repo copy is `/tmp/w71`; the reference fixture is `/tmp/ts71/fx/refs19`.
+The same call, on the shape the check now has: eight iterations per target, the file rewritten before
+each check. Each check parses the config, builds a new program and disposes the previous one,
+in-process through `typescript/sync`. The targets are a copy of weaver's repo and the
+nineteen-reference fixture.
 
 | Target | First | Warm (7 runs) |
 |---|---|---|
@@ -75,16 +75,16 @@ Weaver's repo copy is `/tmp/w71`; the reference fixture is `/tmp/ts71/fx/refs19`
 | 19 references, covered (`packages/p7/src/m1.ts`) | 51 ms | 4–19 ms |
 | 19 references, uncovered (`eslint.config.ts`) | 145 ms | 57–68 ms |
 
-`/tmp/ts71/hold.mjs` read the child process's RSS with `ps` while running the same targets: 67–256 MB
-across the four, and 194–275 MB after 150 rebuilds on weaver's repo. The process has no memory limit.
+The child process's resident memory, read with `ps` on the same targets, was 67–256 MB, and 194–275 MB
+after 150 rebuilds on weaver's repo.
 
-`own.mjs` also compared 6's parse with 7.1's own parse on twelve removed or changed options
-(`baseUrl`, `moduleResolution: node10` and `classic`, `target: es5`, `esModuleInterop`,
-`allowSyntheticDefaultImports`, `alwaysStrict`, `outFile`, `downlevelIteration`, `module: amd`,
-`umd`, `system`) and the two agreed on every verdict, and it found the same error codes on all
-thirteen files. `/tmp/ts71/round3.mjs` compared code, message and position over those files: eleven
-matched, and the other two — `monofalse/packages/app/src/b.ts` and `monotrue/packages/app/src/b.ts`
-— differ only in TS6307's text, where 6 names the project's tsconfig path and 7.1 leaves it empty.
+7.1 refused or accepted each of twelve removed or changed options alike, whether TypeScript 6 or 7.1
+had parsed the config (`baseUrl`, `moduleResolution: node10` and `classic`, `target: es5`,
+`esModuleInterop`, `allowSyntheticDefaultImports`, `alwaysStrict`, `outFile`, `downlevelIteration`,
+`module: amd`, `umd`, `system`). Errors were also compared between 6 and 7.1 on thirteen files from
+ten small fixture configs. The codes matched on all thirteen. Message and position matched on eleven;
+the other two differ only in TS6307's text, where 6 names the project's tsconfig path and 7.1 leaves
+it empty.
 
 ## Not measured
 

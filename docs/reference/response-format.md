@@ -21,8 +21,12 @@ Successful write:
 ```json
 {
   "status": "success",
-  "filesModified": ["src/components/Button.ts", "src/main.ts"],
-  "filesSkipped": []
+  "filesModified": ["/repo/src/components/Button.ts", "/repo/src/main.ts"],
+  "filesSkipped": [],
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": []
 }
 ```
 
@@ -31,10 +35,10 @@ With type errors after the write:
 ```json
 {
   "status": "warn",
-  "filesModified": ["src/a.ts"],
+  "filesModified": ["/repo/src/a.ts"],
   "filesSkipped": [],
   "typeErrors": [
-    { "file": "src/a.ts", "line": 3, "col": 7, "code": 2322, "message": "Type 'string' is not assignable to type 'number'." }
+    { "file": "/repo/src/a.ts", "line": 3, "col": 7, "code": 2322, "message": "Type 'string' is not assignable to type 'number'." }
   ],
   "typeErrorCount": 1,
   "typeErrorsTruncated": false,
@@ -46,7 +50,7 @@ With type errors after the write:
 | --- | --- |
 | `filesModified` | Absolute paths of files written. |
 | `filesSkipped` | Files the operation would have written but skipped because they fell outside the workspace boundary. Agents should surface this to the user. |
-| `typeErrors` | Diagnostics for `filesModified`. Up to 100 entries; the answering engine reports for the extensions it handles and the paths its program holds. |
+| `typeErrors` | Type errors in `filesModified`, up to 100 entries. `.js` and `.jsx` files are not checked, and are not listed in `filesNotTypeChecked`. |
 | `typeErrorCount` | True total even when capped. |
 | `typeErrorsTruncated` | `true` when the cap was hit. |
 | `filesNotTypeChecked` | The TypeScript files among `filesModified` (`.ts`, `.tsx`, `.mts`, `.cts`) that weaver could not check. Nothing was checked for them, so a clean `typeErrors` says nothing about them. |

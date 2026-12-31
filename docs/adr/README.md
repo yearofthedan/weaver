@@ -1,4 +1,4 @@
-**Purpose:** The technical choices behind weaver and what each one rests on, one line per record.
+**Purpose:** The technical choices that have a record, so you can find the one to read.
 **Audience:** Anyone about to change a choice a record covers, or to build on it.
 
 ---

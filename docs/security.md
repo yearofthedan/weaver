@@ -50,7 +50,7 @@ The daemon uses newline-delimited JSON over a Unix socket. All values are serial
 
 ### 5. No shell execution of agent input
 
-`spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell. The type check runs the compiler bundled with the `typescript` package, also with an argument array. `runExternalCode` stays off, so a tsconfig cannot make it start an external content mapper.
+`spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell. The type check runs the compiler bundled with the `typescript` package, also with an argument array. Its `runExternalCode` option stays off, so a tsconfig cannot make the compiler start another program.
 
 ### 6. Unix socket access control
 
@@ -89,7 +89,11 @@ Mitigations outside scope of this project: agent-side sandboxing, response sanit
 
 ### The type check reads outside the workspace
 
-The type check after a write reads every file named by the tsconfigs it considers, including a tsconfig above the workspace and files outside it. The boundary checks above do not cover these reads. The compiler process has no memory limit or deadline: a very large project grows it, and a source file that is a FIFO blocks the check.
+The type check after a write reads the tsconfigs that could cover the file, including any above the workspace, and the files they name or import, wherever those are. The boundary checks above do not cover these reads.
+
+### The type check has no memory limit or deadline
+
+The compiler process has no memory limit or deadline: a very large project grows it, and a source file that is a FIFO blocks the check.
 
 ### No rate limiting or request size limits
 

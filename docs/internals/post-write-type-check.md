@@ -37,20 +37,20 @@ import-reach pass stays, is in
 [the coverage-walk cost spike](../specs/20261227-coverage-walk-cost-spike.md).
 
 A candidate is asked through `CompilerProcess.ask`, which answers `undefined` when the config cannot
-be used at all: the process has gone, or the config's program carries TS5102 or TS5108, the codes for
-an option TypeScript 7 removed (`baseUrl`, `moduleResolution: node`). The walk stops at the first
-such candidate, because a refused program holds less than the config names — 7.1 drops a file it
-reaches only through `baseUrl` — so a later config's answer would not say whether this one should
-have judged the file. Everything the walk cannot judge, for either reason, goes to
+be used at all: the compiler process failed on it twice, or the config's program carries TS5102 or
+TS5108, the codes for an option TypeScript 7 removed (`baseUrl`, `moduleResolution: node`). The walk
+stops at the first such candidate, because a refused program holds less than the config names — 7.1
+drops a file it reaches only through `baseUrl` — so a later config's answer would not say whether
+this one should have judged the file. Everything the walk cannot judge, for either reason, goes to
 `filesNotTypeChecked` and the response is `warn`.
 
-A file listed in `filesNotTypeChecked` is one no candidate could judge, which is not the same as "no
-tsconfig covers it". The walk considers at most 20 configs, and a `tsconfig*.json` sibling is a
-candidate only when the config it parses to declares `files` or `include` — an `extends` target's
-own declaration counts — so a config the walk did not reach can still cover a file listed there. When
-a config extends a target the walk cannot read — one not named `.json`, one over 256 KiB, or one that
-is not a regular file such as a FIFO — the walk refuses it, and the program is then built from the
-walk's own parse, so the compiler process never opens the target.
+A file in `filesNotTypeChecked` may still be covered by a config the walk did not reach: it considers
+at most 20, and skips a sibling that declares neither `files` nor `include`.
+
+A config can extend a target the walk will not read: one not named `.json`, one over 256 KiB, or one
+that is not a regular file, such as a FIFO. The program is then built from the walk's own parse,
+without that target's settings, so the compiler process never opens it. A directory is not one of
+these: TypeScript's own lookup moves on to `<name>.json`.
 
 ## Technical decisions
 
@@ -66,18 +66,18 @@ For simple mismatches, the top-level message is a short, self-contained sentence
 ## Implementation notes
 
 **`getTypeErrorsForFiles` refreshes every file before querying any of them.**
-Post-write diagnostics would otherwise see content cached from before the write. The refreshes are hoisted out of the query loop deliberately: `Engine.refreshFile` is a per-file contract, and an engine may satisfy it by dropping a whole cached project, so interleaving refresh and query rebuilds that project once per modified file.
+Each `refreshFile` marks every program stale, so refreshing and querying file by file would rebuild the config's program once per written file.
 
 **Every write makes every program stale.**
 `CompilerProcess` keeps one program per tsconfig. A write marks all of them stale, because it can change what a program resolves to without touching a file the program holds: a new file, a symlink, a `package.json`. The next check of a config builds a new program.
 
-The mark comes from the `onMutated` observer on the daemon's `RecordingFileSystem`, so an operation that writes through its `WorkspaceScope` needs no invalidation of its own. An engine driven over a bare `NodeFileSystem` does not get it: a test that needs it builds its scope over `createSelfWriteState`, as the `moveFile` cases do.
+The mark comes from the `onMutated` observer on the daemon's `RecordingFileSystem`, so an operation that writes through its `WorkspaceScope` needs no invalidation of its own. An engine driven over a bare `NodeFileSystem` does not get it: a test that needs it builds its scope with `makeDaemonScope` (`src/__testHelpers__/helpers.ts`).
 
 **The ts-morph project is refreshed after the operation returns, never from `onMutated`.**
 `refreshFromFileSystemSync()` replaces a node tree that a running operation still holds references into (`persistSourceFile`, `move-symbol`). `dispatchRequest` therefore passes the written paths to `refreshWrittenFile` at the end of the dispatch.
 
 **`refreshFile` and `refreshWrittenFile` are different contracts.**
-`refreshFile` may drop anything the engine holds for the path, including its programs. `refreshWrittenFile` re-reads one file into the ts-morph project and keeps the rest.
+`refreshFile` is for an edit the daemon has not seen: it re-reads the file into the ts-morph project, marks every program stale and forgets which configs were found. `refreshWrittenFile` only re-reads the file, because `onMutated` has already marked the programs.
 
 **The check covers `.ts`, `.tsx`, `.mts` and `.cts` (`TYPECHECK_EXTENSIONS`).**
 `.js` and `.jsx` are outside it because whether they are checkable depends on `allowJs`.
