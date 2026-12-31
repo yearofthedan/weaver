@@ -49,14 +49,21 @@ With type errors after the write:
 | `typeErrors` | Diagnostics for `filesModified`. Up to 100 entries; the answering engine reports for the extensions it handles and the paths its program holds. |
 | `typeErrorCount` | True total even when capped. |
 | `typeErrorsTruncated` | `true` when the cap was hit. |
-| `filesNotTypeChecked` | The TypeScript files among `filesModified` (`.ts`, `.tsx`, `.mts`, `.cts`) that weaver found no covering config for. Nothing was checked for them, so a clean `typeErrors` says nothing about them. |
+| `filesNotTypeChecked` | The TypeScript files among `filesModified` (`.ts`, `.tsx`, `.mts`, `.cts`) that weaver could not check. Nothing was checked for them, so a clean `typeErrors` says nothing about them. |
 
-A file lands here when no candidate config names it or reaches it through an import. That is not the
-same as "no tsconfig covers it": the walk considers at most 20 configs, and a `tsconfig*.json` sibling
-only when the config it parses to declares `files` or `include` (an `extends` target's own
-declaration counts) — so a config the walk did not reach, or one whose coverage arrives through an
-`extends` target weaver could not read, can still cover a file listed here, and that file can instead
-be judged under another candidate's options.
+A file lands here for one of three reasons: no candidate config names it or reaches it through an
+import; the candidate that would judge it sets an option TypeScript 7 removed (TS5102 or TS5108, such
+as `baseUrl` or `moduleResolution: node`), so no program can be built under it; or the compiler
+process failed to start or died.
+
+The first reason is not the same as "no tsconfig covers it": the walk considers at most 20 configs, and
+a `tsconfig*.json` sibling only when the config it parses to declares `files` or `include` (an
+`extends` target's own declaration counts) — so a config the walk did not reach, or one whose coverage
+arrives through an `extends` target weaver could not read, can still cover a file listed here, and
+that file can instead be judged under another candidate's options.
+
+The second reason is why a file a later candidate does reach is still listed: the refused program may
+have lost a file it owns, so the walk stops at that config rather than reporting what another one saw.
 
 `status` is `warn` when `typeErrors` holds an error, or when `filesNotTypeChecked` is non-empty — a
 file nobody checked is not a clean result, and a project with no tsconfig checking it is the case

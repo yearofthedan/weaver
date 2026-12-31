@@ -28,7 +28,7 @@ weaver rename '{"file": "src/server.ts", "line": 7, "col": 15, "newName": "handl
 
 ## Trust the response
 
-`filesModified` is the exhaustive list of every file the operation changed. **Do not re-read those files to verify the change happened** — the response is the proof. Verification is `typeErrors`: empty means the files the check could judge are clean, non-empty entries name the file and line, and `filesNotTypeChecked` names written TypeScript files weaver found no covering config for, which nothing checked. Re-reading the modified files burns context for no information gain.
+`filesModified` is the exhaustive list of every file the operation changed. **Do not re-read those files to verify the change happened** — the response is the proof. Verification is `typeErrors`: empty means the files the check could judge are clean, non-empty entries name the file and line, and `filesNotTypeChecked` names written TypeScript files weaver could not check — no tsconfig covers them, their tsconfig sets an option TypeScript 7 removed (such as `baseUrl` or `moduleResolution: node`), or the compiler failed to run — so nothing was checked for them. Re-reading the modified files burns context for no information gain.
 
 ## Pick a command
 
@@ -115,7 +115,7 @@ All write operations return:
 - **`filesModified`** — exhaustive list of every file changed. See "Trust the response" above.
 - **`filesSkipped`** — files outside the workspace that need manual attention.
 - **`typeErrors`** / **`typeErrorCount`** / **`typeErrorsTruncated`** — type errors in files modified by the operation. Each entry has `file`, `line`, `col`, and `message`. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers.
-- **`filesNotTypeChecked`** — written TypeScript files weaver found no covering config for, so no options apply and nothing was checked for them; a project with no tsconfig puts every written TypeScript file here. `status: "warn"` means `typeErrors` is non-empty or this list is.
+- **`filesNotTypeChecked`** — written TypeScript files weaver could not check: no tsconfig covers them, their tsconfig sets an option TypeScript 7 removed (such as `baseUrl` or `moduleResolution: node`), or the compiler failed to run. A project with no tsconfig puts every written TypeScript file here. `status: "warn"` means `typeErrors` is non-empty or this list is.
 
 Pass `"checkTypeErrors": false` when batching changes to check errors once at the end.
 
