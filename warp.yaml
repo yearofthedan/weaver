@@ -66,10 +66,11 @@ project:
           dependencies: [domain, operations, project, type-errors, move-file, move-directory, delete-file, move-symbol, rename, set-export, extract-function]
           ruleset: [warp:wiring]
         project:
-          description: The cached ts-morph projects and diagnostic programs, and the language-service queries that read them
+          description: The cached ts-morph projects, the TypeScript process that answers the type check, and the language-service queries that read the projects
           dir: project
-          dependencies: [domain, ports.node-filesystem, operations, ports.interface, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
+          dependencies: [domain, operations, ports.interface, utils, 'npm:ts-morph', 'npm:typescript', 'node:fs', 'node:path']
           ruleset: { rules: { overshared-export: off } }
+          test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
         imports:
           description: Parsing, rewriting and removing import declarations when a file or symbol moves
           dir: imports
