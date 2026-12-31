@@ -1,12 +1,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { Project, type ts } from "ts-morph";
+import type { Diagnostic } from "typescript/sync";
 import { EngineError } from "../../domain/errors.js";
 import type { DefinitionLocation, SpanLocation } from "../../operations/engine.js";
 import { TS_EXTENSIONS } from "../../utils/extensions.js";
 import { walkFiles } from "../../utils/file-walk.js";
 import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from "../../utils/ts-project.js";
-import { type DiagnosticService, DiagnosticServiceCache } from "./diagnostic-service.js";
+import { CompilerProcess } from "./compiler-process.js";
 import {
   type ConfigParseCache,
   findTsConfigsForFile,
@@ -15,13 +16,14 @@ import {
 
 export class ProjectHost {
   private projectEntries = new Map<string, Project>();
-  private diagnosticServices = new DiagnosticServiceCache();
+  private compiler: CompilerProcess;
   private candidateCache = new Map<string, TsConfigCandidate[]>();
   private configParses: ConfigParseCache = new Map();
   private workspaceRoot: string;
 
   constructor(workspaceRoot = "") {
     this.workspaceRoot = workspaceRoot;
+    this.compiler = new CompilerProcess({ cwd: workspaceRoot || undefined });
   }
 
   private addWorkspaceFiles(project: Project): void {
@@ -69,7 +71,7 @@ export class ProjectHost {
   invalidateProject(filePath: string): void {
     const tsConfigPath = findTsConfigForFile(filePath);
     this.projectEntries.delete(tsConfigCacheKey(tsConfigPath));
-    this.diagnosticServices.invalidate(tsConfigPath);
+    this.compiler.markStale();
     this.candidateCache.clear();
     this.configParses.clear();
   }
@@ -82,15 +84,18 @@ export class ProjectHost {
     return this.ensureProject(filePath).languageService;
   }
 
-  getDiagnosticServiceForFile(filePath: string): DiagnosticService | null {
+  getTypeErrorsForFile(filePath: string): readonly Diagnostic[] | null {
     const resolved = path.resolve(filePath);
     const candidates = this.candidatesFor(resolved);
     const named = candidates.find((candidate) => candidate.fileNames.includes(resolved));
-    if (named) return this.loadDiagnosticService(named);
-    // shortcut: an uncovered file builds a program for every candidate after every write (seconds cold on a 19-reference monorepo, ~0.2 s warm); move the check to TypeScript 7.1, which cut that to ~0.03 s warm on this repo.
-    for (const candidate of candidates) {
-      const service = this.loadDiagnosticService(candidate);
-      if (service.getProgram().getSourceFile(resolved)) return service;
+    for (const candidate of named ? [named] : candidates) {
+      const answer = this.compiler.ask(candidate, (program) =>
+        program.getSourceFile(resolved) === undefined
+          ? null
+          : program.getSemanticDiagnostics(resolved),
+      );
+      if (answer === undefined) return null;
+      if (answer !== null) return answer;
     }
     return null;
   }
@@ -103,13 +108,6 @@ export class ProjectHost {
       this.candidateCache.set(dir, candidates);
     }
     return candidates;
-  }
-
-  private loadDiagnosticService(candidate: TsConfigCandidate): DiagnosticService {
-    return this.diagnosticServices.get(candidate.path, () => ({
-      compilerOptions: candidate.options,
-      rootNames: candidate.fileNames,
-    }));
   }
 
   getFunction(
@@ -127,7 +125,7 @@ export class ProjectHost {
 
   refreshFile(filePath: string): void {
     this.refreshWrittenFile(filePath);
-    this.diagnosticServices.evictFile(filePath);
+    this.compiler.markStale();
     this.candidateCache.clear();
     this.configParses.clear();
   }
@@ -136,12 +134,12 @@ export class ProjectHost {
     this.getCachedProjectForFile(filePath)?.getSourceFile(filePath)?.refreshFromFileSystemSync();
   }
 
-  evictDiagnosticParse(filePath: string): void {
-    this.diagnosticServices.evictFile(filePath);
+  markCheckStale(): void {
+    this.compiler.markStale();
   }
 
-  evictAllDiagnosticParses(): void {
-    this.diagnosticServices.evictAll();
+  stopCheck(): void {
+    this.compiler.stop();
   }
 
   resolveOffset(file: string, line: number, col: number): number {

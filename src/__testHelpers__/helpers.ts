@@ -21,8 +21,8 @@ export function fileExists(dir: string, relative: string): boolean {
 
 export function makeDaemonScope(
   dir: string,
-  engine: Pick<TsMorphEngine, "evictDiagnosticParse">,
+  engine: Pick<TsMorphEngine, "markCheckStale">,
 ): WorkspaceScope {
-  const state = createSelfWriteState(new NodeFileSystem(), (p) => engine.evictDiagnosticParse(p));
+  const state = createSelfWriteState(new NodeFileSystem(), () => engine.markCheckStale());
   return new WorkspaceScope(dir, state.fileSystem);
 }

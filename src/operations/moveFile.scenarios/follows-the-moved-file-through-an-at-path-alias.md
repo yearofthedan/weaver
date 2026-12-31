@@ -37,7 +37,7 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "src/lib/utils.ts"}'
 
 ```json
 {
-  "status": "success",
+  "status": "warn",
   "filesModified": [
     "src/main.ts",
     "src/lib/utils.ts"
@@ -45,7 +45,13 @@ weaver move-file '{"oldPath": "src/utils.ts", "newPath": "src/lib/utils.ts"}'
   "filesSkipped": [],
   "oldPath": "src/utils.ts",
   "newPath": "src/lib/utils.ts",
-  "typeErrors": "none"
+  "typeErrors": [],
+  "typeErrorCount": 0,
+  "typeErrorsTruncated": false,
+  "filesNotTypeChecked": [
+    "src/main.ts",
+    "src/lib/utils.ts"
+  ]
 }
 ```
 

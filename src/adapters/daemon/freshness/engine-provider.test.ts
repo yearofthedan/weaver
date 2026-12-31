@@ -1,17 +1,18 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { TsMorphEngine } from "../../../ts-engine/engine.js";
 import { engineProvider } from "./engine-provider.js";
 
 const {
-  evictAllDiagnosticParses,
-  evictDiagnosticParse,
   getProjectEngine,
   invalidateAll,
   invalidateFile,
+  markCheckStale,
   refreshWrittenFile,
+  stopCheck,
+  useFactory,
 } = engineProvider;
 
 const TSCONFIG = JSON.stringify({
@@ -61,9 +62,7 @@ describe("invalidation of the loaded engine", () => {
     expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });
 
-  test("evictAllDiagnosticParses makes the next check read from disk", async ({
-    seedInlineFixture,
-  }) => {
+  test("stopCheck makes the next check read from disk", async ({ seedInlineFixture }) => {
     const dir = await seedInlineFixture({
       "tsconfig.json": TSCONFIG,
       "src/a.ts": "export const value: number = 1;\n",
@@ -74,7 +73,7 @@ describe("invalidation of the loaded engine", () => {
     expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const value: number = "not a number";\n');
-    evictAllDiagnosticParses();
+    stopCheck();
 
     expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });
@@ -97,6 +96,26 @@ describe("invalidation of the loaded engine", () => {
   });
 });
 
+describe("dropping the loaded engine", () => {
+  it("stops its check before invalidateAll drops it", async () => {
+    const engine = (await getProjectEngine("/ws")) as TsMorphEngine;
+    const stop = vi.spyOn(engine, "stopCheck");
+
+    invalidateAll();
+
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops the engine it replaces when a factory is set", async () => {
+    const engine = (await getProjectEngine("/ws")) as TsMorphEngine;
+    const stop = vi.spyOn(engine, "stopCheck");
+
+    useFactory(async (workspaceRoot) => new TsMorphEngine(workspaceRoot));
+
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("invalidation with no engine loaded", () => {
   it("invalidateFile does nothing", () => {
     expect(() => invalidateFile("/some/file.ts")).not.toThrow();
@@ -106,11 +125,11 @@ describe("invalidation with no engine loaded", () => {
     expect(() => refreshWrittenFile("/some/file.ts")).not.toThrow();
   });
 
-  it("evictDiagnosticParse does nothing", () => {
-    expect(() => evictDiagnosticParse("/some/file.ts")).not.toThrow();
+  it("markCheckStale does nothing", () => {
+    expect(() => markCheckStale()).not.toThrow();
   });
 
-  it("evictAllDiagnosticParses does nothing", () => {
-    expect(() => evictAllDiagnosticParses()).not.toThrow();
+  it("stopCheck does nothing", () => {
+    expect(() => stopCheck()).not.toThrow();
   });
 });

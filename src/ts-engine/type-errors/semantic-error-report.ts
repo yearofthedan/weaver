@@ -1,33 +1,19 @@
-import ts from "typescript";
+import { type Diagnostic, DiagnosticCategory } from "typescript/sync";
 import type { GetTypeErrorsResult, TypeDiagnostic } from "../../operations/types.js";
 import { MAX_DIAGNOSTICS } from "../../operations/types.js";
 
-export function semanticErrorReport(
-  ls: Pick<ts.LanguageService, "getSemanticDiagnostics">,
-  fileName: string,
-): GetTypeErrorsResult {
-  const errors = ls
-    .getSemanticDiagnostics(fileName)
-    .filter((d) => d.category === ts.DiagnosticCategory.Error);
+export function semanticErrorReport(diagnostics: readonly Diagnostic[]): GetTypeErrorsResult {
+  const errors = diagnostics.filter((d) => d.category === DiagnosticCategory.Error);
   return {
-    diagnostics: errors.slice(0, MAX_DIAGNOSTICS).map(toDiagnostic),
+    diagnostics: errors.slice(0, MAX_DIAGNOSTICS).map(
+      (d): TypeDiagnostic => ({
+        file: d.fileName ?? "",
+        line: (d.startPosition?.line ?? 0) + 1,
+        col: (d.startPosition?.character ?? 0) + 1,
+        code: d.code,
+        message: d.text,
+      }),
+    ),
     errorCount: errors.length,
   };
-}
-
-function toDiagnostic(d: ts.Diagnostic): TypeDiagnostic {
-  const sourceFile = d.file;
-  const file = sourceFile?.fileName ?? "";
-  let line = 1;
-  let col = 1;
-  if (sourceFile !== undefined && d.start !== undefined) {
-    const lc = ts.getLineAndCharacterOfPosition(sourceFile, d.start);
-    line = lc.line + 1;
-    col = lc.character + 1;
-  }
-  return { file, line, col, code: d.code, message: messageOf(d.messageText) };
-}
-
-function messageOf(messageText: string | ts.DiagnosticMessageChain): string {
-  return typeof messageText === "string" ? messageText : messageText.messageText;
 }

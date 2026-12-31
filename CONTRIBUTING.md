@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 22+
+- Node.js 22.3+
 - pnpm 12+ (via corepack)
 
 ## Setup

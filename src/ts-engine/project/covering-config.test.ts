@@ -1,74 +1,75 @@
+import { execFileSync } from "node:child_process";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import { ProjectHost } from "./project-host.js";
 
-describe("ProjectHost.getDiagnosticServiceForFile", () => {
-  test("returns a service for a file the config lists", async ({ seedInlineFixture }) => {
-    const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true },
-        include: ["src/**/*.ts"],
-      }),
-      "src/a.ts": "export const x: number = 1;\n",
-    });
-    const p = new ProjectHost();
+function config(compilerOptions: Record<string, unknown>, rest: Record<string, unknown>) {
+  return JSON.stringify({ compilerOptions: { strict: true, ...compilerOptions }, ...rest });
+}
 
-    expect(p.getDiagnosticServiceForFile(path.join(dir, "src/a.ts"))).not.toBeNull();
-  });
-
-  test("returns a service for a file the config reaches only through an import", async ({
+describe("ProjectHost.getTypeErrorsForFile", () => {
+  test("reports nothing for a file whose config names a lib only 7.1 knows", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true },
-        files: ["src/a.ts"],
-      }),
-      "src/a.ts": 'import { helper } from "./helper";\nexport const x: number = helper();\n',
-      "src/helper.ts": "export function helper(): number {\n  return 1;\n}\n",
+      "tsconfig.json": config({ lib: ["es2026"] }, { include: ["src/**/*.ts"] }),
+      "src/a.ts": "export const m = new Map<string, number>();\n",
     });
     const p = new ProjectHost();
 
-    expect(p.getDiagnosticServiceForFile(path.join(dir, "src/helper.ts"))).not.toBeNull();
+    expect(p.getTypeErrorsForFile(path.join(dir, "src/a.ts"))?.map((d) => d.code)).toEqual([]);
+  });
+
+  test("reports diagnostics for a file the config lists", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": config({}, { include: ["src/**/*.ts"] }),
+      "src/a.ts": 'export const x: number = "not a number";\n',
+    });
+    const p = new ProjectHost();
+
+    expect(p.getTypeErrorsForFile(path.join(dir, "src/a.ts"))?.map((d) => d.code)).toEqual([2322]);
+  });
+
+  test("reports diagnostics for a file the config reaches only through an import", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": config({}, { files: ["src/a.ts"] }),
+      "src/a.ts": 'import { helper } from "./helper";\nexport const x: number = helper();\n',
+      "src/helper.ts": 'export function helper(): number {\n  return "not a number";\n}\n',
+    });
+    const p = new ProjectHost();
+
+    expect(p.getTypeErrorsForFile(path.join(dir, "src/helper.ts"))?.map((d) => d.code)).toEqual([
+      2322,
+    ]);
   });
 
   test("returns null for a file no config covers", async ({ seedInlineFixture }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true },
-        include: ["src/**/*.ts"],
-      }),
+      "tsconfig.json": config({}, { include: ["src/**/*.ts"] }),
       "src/a.ts": "export const x: number = 1;\n",
       "loose.ts": "export const y: number = 2;\n",
     });
     const p = new ProjectHost();
 
-    expect(p.getDiagnosticServiceForFile(path.join(dir, "loose.ts"))).toBeNull();
+    expect(p.getTypeErrorsForFile(path.join(dir, "loose.ts"))).toBeNull();
   });
 
   test("a config naming the file beats an earlier config that only reaches it", async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: false },
-        include: ["src/**/*.ts"],
-      }),
-      "src/tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true },
-        files: ["a.ts"],
-      }),
+      "tsconfig.json": config({ strict: false }, { include: ["src/**/*.ts"] }),
+      "src/tsconfig.json": config({}, { files: ["a.ts"] }),
       "src/a.ts": 'import { helper } from "./helper";\nexport const x: number = helper("a");\n',
       "src/helper.ts": "export function helper(label) {\n  return label;\n}\n",
     });
     const p = new ProjectHost();
     const helper = path.join(dir, "src/helper.ts");
 
-    const service = p.getDiagnosticServiceForFile(helper);
-
-    expect(service).not.toBeNull();
-    expect(service?.getSemanticDiagnostics(helper).map((d) => d.code)).toEqual([]);
+    expect(p.getTypeErrorsForFile(helper)?.map((d) => d.code)).toEqual([]);
   });
 
   test("a reference that names a folder resolves to that folder's tsconfig.json", async ({
@@ -76,14 +77,72 @@ describe("ProjectHost.getDiagnosticServiceForFile", () => {
   }) => {
     const dir = await seedInlineFixture({
       "tsconfig.json": JSON.stringify({ references: [{ path: "./app" }] }),
-      "app/tsconfig.json": JSON.stringify({
-        compilerOptions: { strict: true },
-        include: ["../src/**/*.ts"],
-      }),
+      "app/tsconfig.json": config({}, { include: ["../src/**/*.ts"] }),
       "src/f.ts": "export const x: number = 1;\n",
     });
     const p = new ProjectHost();
 
-    expect(p.getDiagnosticServiceForFile(path.join(dir, "src/f.ts"))).not.toBeNull();
+    expect(p.getTypeErrorsForFile(path.join(dir, "src/f.ts"))?.map((d) => d.code)).toEqual([]);
+  });
+
+  test("lists a file unchecked when the config that reaches it through baseUrl is refused, though a later config reaches it", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": config(
+        { baseUrl: "src", module: "esnext", moduleResolution: "bundler" },
+        { files: ["src/a.ts"] },
+      ),
+      "tsconfig.test.json": config(
+        { strict: false, module: "esnext", moduleResolution: "bundler" },
+        { files: ["t.ts"] },
+      ),
+      "src/a.ts": "import { b } from 'lib/b';\nexport const x = b;\n",
+      "src/lib/b.ts": "export const b = 1;\nexport function f(y) { return y; }\n",
+      "t.ts": "import { b } from './src/lib/b';\nexport const x = b;\n",
+    });
+    const p = new ProjectHost();
+
+    expect(p.getTypeErrorsForFile(path.join(dir, "src/lib/b.ts"))).toBeNull();
+  });
+
+  test("a config edited to add a removed option lists the file unchecked, and removing it checks again", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": config({}, { files: ["a.ts"] }),
+      "a.ts": "export const x: number = 1;\n",
+    });
+    const p = new ProjectHost();
+    const file = path.join(dir, "a.ts");
+
+    expect(p.getTypeErrorsForFile(file)?.map((d) => d.code)).toEqual([]);
+
+    await seedInlineFixture({ "tsconfig.json": config({ baseUrl: "." }, { files: ["a.ts"] }) });
+    p.refreshFile(file);
+
+    expect(p.getTypeErrorsForFile(file)).toBeNull();
+
+    await seedInlineFixture({ "tsconfig.json": config({}, { files: ["a.ts"] }) });
+    p.refreshFile(file);
+
+    expect(p.getTypeErrorsForFile(file)?.map((d) => d.code)).toEqual([]);
+  });
+
+  test("checks a file whose config extends a FIFO instead of hanging on it", async ({
+    dir,
+    seedInlineFixture,
+  }) => {
+    execFileSync("mkfifo", [path.join(dir, "base.json")]);
+    await seedInlineFixture({
+      "tsconfig.json": JSON.stringify({
+        extends: "./base.json",
+        compilerOptions: { strict: true },
+      }),
+      "a.ts": 'export const x: number = "not a number";\n',
+    });
+    const p = new ProjectHost();
+
+    expect(p.getTypeErrorsForFile(path.join(dir, "a.ts"))?.map((d) => d.code)).toEqual([2322]);
   });
 });

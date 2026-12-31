@@ -37,9 +37,7 @@ describe("TsMorphEngine", () => {
     expect((await p.getTypeErrors(file))?.errorCount).toBe(1);
   });
 
-  test("evictAllDiagnosticParses makes the next check read from disk", async ({
-    seedNamedFixture,
-  }) => {
+  test("markCheckStale makes the next check read from disk", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
     const engine = new TsMorphEngine(dir);
     const file = path.join(dir, "src/utils.ts");
@@ -47,7 +45,20 @@ describe("TsMorphEngine", () => {
     expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
 
     fs.writeFileSync(file, 'export const greetUser: number = "not a number";\n');
-    engine.evictAllDiagnosticParses();
+    engine.markCheckStale();
+
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
+  });
+
+  test("stopCheck makes the next check read from disk", async ({ seedNamedFixture }) => {
+    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
+    const engine = new TsMorphEngine(dir);
+    const file = path.join(dir, "src/utils.ts");
+
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
+
+    fs.writeFileSync(file, 'export const greetUser: number = "not a number";\n');
+    engine.stopCheck();
 
     expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });

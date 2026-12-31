@@ -99,7 +99,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
 
   const idleTimer = startIdleTimer({
     now: Date.now,
-    evict: engineProvider.evictAllDiagnosticParses,
+    evict: engineProvider.stopCheck,
   });
   const queue = createRequestQueue(
     (socket: net.Socket, line: string) =>

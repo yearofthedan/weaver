@@ -10,14 +10,20 @@ export interface TsConfigCandidate {
   path: string;
   options: ts.CompilerOptions;
   fileNames: string[];
+  useWalkParse: boolean;
 }
 
-export type ConfigParseCache = Map<string, ts.ParsedCommandLine | undefined>;
+export interface ConfigParse {
+  parsed: ts.ParsedCommandLine | undefined;
+  refused: boolean;
+}
+
+export type ConfigParseCache = Map<string, ConfigParse>;
 
 interface CandidateWalk {
   candidates: TsConfigCandidate[];
   deferred: TsConfigCandidate[];
-  siblings: Array<{ parsed: ts.ParsedCommandLine; path: string }>;
+  siblings: Array<{ parsed: ts.ParsedCommandLine; path: string; refused: boolean }>;
   visited: Set<string>;
   referenced: string[];
   parses: ConfigParseCache;
@@ -50,7 +56,9 @@ function collectCandidates(startDir: string, parses: ConfigParseCache): TsConfig
     walk.referenced.length = 0;
     for (const candidate of walk.deferred) walk.candidates.push(candidate);
     walk.deferred.length = 0;
-    for (const sibling of walk.siblings) recordCandidate(sibling.parsed, sibling.path, walk);
+    for (const sibling of walk.siblings) {
+      recordCandidate(sibling.parsed, sibling.path, walk, sibling.refused);
+    }
     walk.siblings.length = 0;
     const parent = path.dirname(dir);
     if (parent === dir) break;
@@ -86,13 +94,13 @@ function addCandidate(
   if (!firstPass && !reachedByReference) return;
   walk.visited.add(resolved);
 
-  const parsed = parseConfigFile(resolved, walk.parses);
+  const { parsed, refused } = parseConfigFile(resolved, walk.parses);
   if (!parsed) return;
 
   if (own || reachedByReference) {
-    recordCandidate(parsed, resolved, walk);
+    recordCandidate(parsed, resolved, walk, refused);
   } else if (declaresFilesOrInclude(parsed.raw)) {
-    walk.siblings.push({ parsed, path: resolved });
+    walk.siblings.push({ parsed, path: resolved, refused });
   }
 
   if (firstPass) {
@@ -106,41 +114,50 @@ function recordCandidate(
   parsed: ts.ParsedCommandLine,
   resolved: string,
   walk: CandidateWalk,
+  refused: boolean,
 ): void {
   const known =
     walk.candidates.some((candidate) => candidate.path === resolved) ||
     walk.deferred.some((candidate) => candidate.path === resolved);
   if (known) return;
-  const candidate = { path: resolved, options: parsed.options, fileNames: parsed.fileNames };
+  const candidate = {
+    path: resolved,
+    options: parsed.options,
+    fileNames: parsed.fileNames,
+    useWalkParse: refused,
+  };
   const holdsOnlyReferences =
     !declaresFilesOrInclude(parsed.raw) && (parsed.projectReferences?.length ?? 0) > 0;
   if (holdsOnlyReferences) walk.deferred.push(candidate);
   else walk.candidates.push(candidate);
 }
 
-function parseConfigFile(
-  configPath: string,
-  parses: ConfigParseCache,
-): ts.ParsedCommandLine | undefined {
-  if (parses.has(configPath)) return parses.get(configPath);
+function parseConfigFile(configPath: string, parses: ConfigParseCache): ConfigParse {
+  const cached = parses.get(configPath);
+  if (cached) return cached;
+  const refused = { hit: false };
   const parsed = ts.getParsedCommandLineOfConfigFile(
     configPath,
     {},
     {
       ...ts.sys,
-      readFile: readConfigFile,
+      readFile: (fileName) => readConfigFile(fileName, refused),
       onUnRecoverableConfigFileDiagnostic: () => {},
     },
   );
-  parses.set(configPath, parsed);
-  return parsed;
+  const entry = { parsed, refused: refused.hit };
+  parses.set(configPath, entry);
+  return entry;
 }
 
-function readConfigFile(fileName: string): string | undefined {
+function readConfigFile(fileName: string, refused: { hit: boolean }): string | undefined {
   if (!fileName.endsWith(".json")) return undefined;
   try {
     const stat = fs.statSync(fileName);
-    if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) return undefined;
+    if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) {
+      refused.hit = true;
+      return undefined;
+    }
     return fs.readFileSync(fileName, "utf8");
   } catch {
     return undefined;

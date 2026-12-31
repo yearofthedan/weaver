@@ -7,6 +7,7 @@ class EngineProvider {
   private createEngine: EngineFactory | undefined;
 
   useFactory = (createEngine: EngineFactory): void => {
+    this.engine?.stopCheck();
     this.createEngine = createEngine;
     this.engine = undefined;
   };
@@ -27,15 +28,16 @@ class EngineProvider {
     this.engine?.refreshWrittenFile(filePath);
   };
 
-  evictDiagnosticParse = (filePath: string): void => {
-    this.engine?.evictDiagnosticParse(filePath);
+  markCheckStale = (): void => {
+    this.engine?.markCheckStale();
   };
 
-  evictAllDiagnosticParses = (): void => {
-    this.engine?.evictAllDiagnosticParses();
+  stopCheck = (): void => {
+    this.engine?.stopCheck();
   };
 
   invalidateAll = (): void => {
+    this.engine?.stopCheck();
     this.engine = undefined;
   };
 }

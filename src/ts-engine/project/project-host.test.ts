@@ -333,7 +333,7 @@ describe("ProjectHost", () => {
     });
   });
 
-  test("ts-morph project survives evictAllDiagnosticParses", async ({ seedNamedFixture }) => {
+  test("ts-morph project survives stopCheck", async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const engine = new ProjectHost(dir);
     const file = path.join(dir, "src/clean.ts");
@@ -343,7 +343,7 @@ describe("ProjectHost", () => {
       engine.resolveOffset(file, 1, 17),
     );
 
-    engine.evictAllDiagnosticParses();
+    engine.stopCheck();
 
     const refsAfter = await engine.getReferencesAtPosition(file, engine.resolveOffset(file, 1, 17));
 

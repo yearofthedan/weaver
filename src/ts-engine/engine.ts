@@ -52,12 +52,12 @@ export class TsMorphEngine implements Engine {
     this.host.refreshWrittenFile(filePath);
   }
 
-  evictDiagnosticParse(filePath: string): void {
-    this.host.evictDiagnosticParse(filePath);
+  markCheckStale(): void {
+    this.host.markCheckStale();
   }
 
-  evictAllDiagnosticParses(): void {
-    this.host.evictAllDiagnosticParses();
+  stopCheck(): void {
+    this.host.stopCheck();
   }
 
   async deleteFile(targetFile: string, scope: WorkspaceScope): Promise<DeleteFileActionResult> {

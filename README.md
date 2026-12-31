@@ -14,7 +14,7 @@ pnpm add -D @yearofthedan/weaver
 npm install -D @yearofthedan/weaver
 ```
 
-Requires Node.js 22+. Supports `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
+Requires Node.js 22.3+. Supports `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
 
 ## Try it
 
