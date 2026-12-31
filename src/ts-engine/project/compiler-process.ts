@@ -95,7 +95,7 @@ export class CompilerProcess {
   private start(): API {
     if (!this.api) {
       const api = this.options.createApi?.() ?? new API({ cwd: this.options.cwd ?? process.cwd() });
-      // workaround: https://github.com/microsoft/TypeScript/issues/65346 — the sync API reports nothing when its tsc --api child exits.
+      // workaround: typescript 7.1.2 sync API exposes neither its child process nor the child's exit; remove when API reports either.
       const internals = api as unknown as { client?: { channel?: { child?: ProcessChild } } };
       const child = internals.client?.channel?.child;
       this.api = api;

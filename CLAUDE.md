@@ -42,7 +42,6 @@ Every rule has one home, chosen by what it is about. Route new learnings by this
 | The **shape** of a change (where logic lives, boundaries, what's exposed, minimal shape) | [`docs/design-principles.md`](docs/design-principles.md) |
 | A **procedure scoped to one workflow** that only weaver has (scenario tests) | that workflow's **internal** skill in `.claude/skills/` (`internal: true`) |
 | A **domain gotcha** (one command, engine, or tool) | the owning [`docs/internals/`](docs/internals/) or [`docs/tech/`](docs/tech/) doc |
-| Why a **technical choice** was made, where it had real alternatives | [`docs/adr/`](docs/adr/) — its index is the entry point |
 | How an agent **works, communicates and writes**, in any repo | the [dev-skills plugin](https://github.com/yearofthedan/snippets/tree/main/plugins/dev-skills) |
 | How an agent works **in weaver** | this file |
 | Current **state / status** of the project | [`docs/handoff.md`](docs/handoff.md) |
@@ -67,7 +66,7 @@ A `[needs investigation]` or `[needs design]` task cannot be downgraded to a dir
 
 **A change is verified on its real path before it is done.** Drive it through the CLI on a fresh build, the daemon, or a live-model eval, and observe the behaviour the plan promised. A green `pnpm check` is not this: the daemon, watcher and project detection behave differently from the test fixtures. If the real path cannot run in the session (a missing credential, an unavailable service), the change is blocked — say so rather than leaving the check to the user for later.
 
-**What outlives a change goes to its owning place, not to a record of the task.** A design reason goes in a decision record (the `writing-adrs` skill, `docs/adr/`); a measurement taken to decide something goes in a dated spike file in `docs/specs/`; a gotcha goes in its `docs/internals/` or `docs/tech/` doc. Command and internals docs describe shipped behaviour, never planned work. `docs/specs/archive/` holds the specs of the earlier spec/slice workflow as dated records; nothing new is added to it.
+**What outlives a change goes to its owning place, not to a record of the task.** A design reason goes in a decision record (the `writing-adrs` skill, [`docs/adr/`](docs/adr/)); a measurement taken to decide something goes in a dated spike file in `docs/specs/`; a gotcha goes in its `docs/internals/` or `docs/tech/` doc. Command and internals docs describe shipped behaviour, never planned work. `docs/specs/archive/` holds the specs of the earlier spec/slice workflow as dated records; nothing new is added to it.
 
 - **When fixing a handoff entry, remove it from `docs/handoff.md` in the same commit. Only touch entries you actually completed.**
 - **A handoff entry is for work the change did not cause.** Queue what you found around the change: a pre-existing defect, follow-on scope, a limitation the change leaves in place. When the thing you would queue is a cost your own change introduced, or a review finding whose fix is a design call, that is a decision to put to the user — fix it now, accept it, or queue it. Filing it yourself spends their call and hands the next agent the problem with none of the context that produced it.

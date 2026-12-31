@@ -21,7 +21,7 @@ One call finds or replaces across the entire workspace, including barrel files, 
 
 ## Trust the response
 
-`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files weaver could not check — no tsconfig covers them, their tsconfig sets an option TypeScript 7 removed (such as `baseUrl` or `moduleResolution: node`), or the compiler failed to run — so nothing was checked for them. `search-text` results are similarly complete for the given `glob`; don't grep on top.
+`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files that nothing checked. `search-text` results are similarly complete for the given `glob`; don't grep on top.
 
 ## Search: find every occurrence
 
@@ -74,7 +74,7 @@ weaver search-text '{"pattern": "FOO", "glob": "**/*.ts"}'
 weaver replace-text '{"pattern": "FOO", "replacement": "BAR", "glob": "**/*.ts"}'
 ```
 
-Pass `"checkTypeErrors": false` when batching multiple replace calls to check errors once at the end. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers. `filesNotTypeChecked` lists the written TypeScript files weaver could not check — no tsconfig covers them, their tsconfig sets an option TypeScript 7 removed (such as `baseUrl` or `moduleResolution: node`), or the compiler failed to run. The list names the files weaver could not check, not files that are type-correct — a `tsc -p <tsconfig>` run on a config that names one may still report errors in it.
+Pass `"checkTypeErrors": false` when batching multiple replace calls to check errors once at the end. When `typeErrorsTruncated: true`, only the first 100 of `typeErrorCount` total errors are returned; `tsc --noEmit -p <tsconfig>` lists every error in the files that tsconfig covers. `filesNotTypeChecked` lists the written TypeScript files weaver could not check — weaver found no tsconfig covering them, their tsconfig sets an option TypeScript 7 removed (such as `baseUrl` or `moduleResolution: node`), or the compiler failed to run. A `tsc -p <tsconfig>` run on a config that names one may still report errors in it.
 
 ## Scoping: `workspace` vs `glob`
 

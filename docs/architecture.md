@@ -62,7 +62,7 @@ sequenceDiagram
 
 ## Project engine
 
-`src/adapters/daemon/freshness/engine-provider.ts` owns the daemon's project engine. It never imports `ts-engine`: `src/main.ts`, the command's entry, hands `runCli` a factory that builds a `TsMorphEngine`, and `runDaemon` installs it with `useFactory`. The provider's own type for the engine, `ProjectEngine`, is `Engine` plus the three cache-maintenance calls. `getProjectEngine(workspaceRoot)` calls the factory lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `markCheckStale`, `stopCheck` and `invalidateAll`. Dropping the engine — `invalidateAll`, or a new factory — stops the check's compiler process first, so nothing is left running behind a dropped engine.
+The daemon keeps one project engine, in `src/adapters/daemon/freshness/engine-provider.ts`, built on first use so that a text operation loads no compiler. The provider never imports `ts-engine`: `src/main.ts` passes in the factory. Drop an engine only through `invalidateAll` or `useFactory`, which also stop its compiler process.
 
 The engine manages a per-tsconfig cache internally, so in a monorepo each package resolves to its own tsconfig.
 
@@ -131,10 +131,10 @@ The dispatcher constructs a `WorkspaceScope` from the workspace string and a `No
 
 The daemon calls into `src/adapters/daemon/freshness/engine-provider.ts`, which forwards to the project engine. Two callers report outside edits: the file watcher, and the check `dispatchRequest` makes against the disk before each request ([watcher.md](internals/watcher.md)).
 
-- `invalidateFile(path)` — on file change; cheaper than a full rebuild. Refreshes the engine's state for that one path.
+- `invalidateFile(path)` — on file change; cheaper than a full rebuild. Re-reads that one file into the ts-morph project and marks the type check's programs stale.
 - `invalidateAll()` — on file add/remove; drops the engine singleton so the next dispatch builds a fresh one.
 
-The daemon's own writes take the narrower path: `refreshWrittenFile` and `markCheckStale` bring one written path to its new text and keep the engine. The type check rebuilds its programs after every write.
+The daemon's own writes keep the engine: `refreshWrittenFile` re-reads the written file into the ts-morph project, and `markCheckStale` makes the next type check rebuild its programs.
 
 ---
 

@@ -15,7 +15,7 @@ interface ProcessChild {
   once(event: string, listener: () => void): void;
 }
 
-// workaround: https://github.com/microsoft/TypeScript/issues/65346 — the sync API keeps its child process private; remove when it exposes the child.
+// workaround: typescript 7.1.2 sync API exposes neither its child process nor the child's exit; remove when API reports either.
 function childOf(api: API): ProcessChild {
   const internals = api as unknown as { client?: { channel?: { child?: ProcessChild } } };
   const child = internals.client?.channel?.child;

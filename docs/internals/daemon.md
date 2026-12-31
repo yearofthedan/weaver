@@ -81,20 +81,18 @@ Implemented in `src/adapters/daemon/freshness/watcher.ts` using chokidar.
 - Watches the workspace root.
 - Filters to `TS_EXTENSIONS` — `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`.
 - Debounces file events (200ms) to avoid thrash during save bursts.
-- Skips events for writes the daemon made itself. Those writes are observed twice: the check is marked stale as the write lands, and the engine is brought to the written text at the end of the dispatch that wrote. Neither is gated on the post-write type check, so a write that suppresses it still reaches the ts-morph project and the check.
+- Skips events for writes the daemon made itself ([how it recognises them](watcher.md#daemon-own-writes)).
 - The self-write ledger tracks at most 1,000 paths. The largest single operation measured on a real app wrote about 22 files, so a directory move ten times that size still fits and eviction engages only on a pathological run.
 
 The watcher keeps provider state fresh when files are edited outside weaver (editor saves, generators, branch switches). Each request also checks the known files against the disk before it runs. [watcher.md](watcher.md) covers that check, what each event invalidates, and the limits.
 
 ## Memory
 
-The daemon holds two compilers per workspace: a ts-morph project per tsconfig for navigation and refactors, each keeping the source files it parsed, and one `tsc --api` child process (`CompilerProcess`, `src/ts-engine/project/compiler-process.ts`) holding one program per tsconfig for the type check after a write. Measured on this repo after cold start while the in-process whole-project check still existed: 524 MB after a ts-morph-only `find-references`, 876 MB once the diagnostic program was built, 1342 MB with a second tsconfig — the diagnostic half was roughly 350 MB per tsconfig. That check built the program and queried every file in it, so for the write's check those figures are an upper bound. The process has no memory limit of its own.
+The daemon holds two compilers: a ts-morph project per tsconfig, for navigation and refactors, and one `tsc --api` child process holding a program per tsconfig, for the type check after a write. The child process has no memory limit.
 
-`startIdleTimer` (`src/adapters/daemon/lifecycle/idle-eviction.ts`) ends that process after 5 minutes with no dispatch: `engine-provider.ts`'s `stopCheck` reaches `TsMorphEngine.stopCheck` → `CompilerProcess.stop`, which closes the process and forgets the programs. Only the check is dropped; the ts-morph project stays warm, so `find-references`, `rename` and `get-definition` do not reload. The next check pays one process start and one rebuild, against the 5–9 ms warm check measured on 2026-09-12.
+`startIdleTimer` (`src/adapters/daemon/lifecycle/idle-eviction.ts`) ends the child process after 5 minutes with no dispatch. The ts-morph projects stay loaded, so `find-references`, `rename` and `get-definition` do not reload. The next check pays a process start and a rebuild. Any operation request resets the timer; `ping` does not.
 
-One boundary. Both paths leave the ts-morph project alone: the write path marks the check's programs stale, and the idle path ends the process outright. And the timer is reset by `dispatchRequest` after the request completes, so any operation request holds the programs in memory; `ping` short-circuits in `handleSocketRequest` and never reaches the dispatcher, so a health check does not.
-
-The check polls every 60 s and `unref()`s its interval, so eviction can land up to a minute after the 5-minute mark, and the timer alone never keeps the process alive. RSS is a weak observation of any of this — V8 does not reliably return freed heap to the OS — so verify a rebuild (the next check re-reads from disk), not a memory figure.
+The check polls every 60 s and `unref()`s its interval, so eviction can land up to a minute after the 5-minute mark, and the timer alone never keeps the process alive. To verify an eviction, check that the `tsc --api` child is gone.
 
 **Verifying the wiring by hand, since no test can.** `runDaemon`, `handleSocketRequest` and the 5-minute timeout are all out of reach of the test lane (subprocess-only, and the constant is not injectable), so the three properties that live only in the wiring — eviction fires, the next check rebuilds, and `ping` does not reset the countdown — are checked by patching `DEFAULT_TIMEOUT_MS` down to a few seconds, rebuilding, spawning the daemon against a fixture, and driving its socket: a write that triggers a cold type check, a second write, a `ping`, then further idle past the patched timeout. The post-idle check must be slow again (the rebuild) and return the same diagnostics as the warm one. Roughly 30 seconds of wall clock.
 

@@ -50,7 +50,7 @@ The daemon uses newline-delimited JSON over a Unix socket. All values are serial
 
 ### 5. No shell execution of agent input
 
-`spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell.
+`spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell. The type check runs the compiler bundled with the `typescript` package, also with an argument array. `runExternalCode` stays off, so a tsconfig cannot make it start an external content mapper.
 
 ### 6. Unix socket access control
 
@@ -87,13 +87,9 @@ Mitigations outside scope of this project: agent-side sandboxing, response sanit
 
 `searchText` and `replaceText` pattern mode skip a sensitive file silently. `deleteFile` and `replaceText` surgical mode throw `SENSITIVE_FILE` before changing any file.
 
-### 9. The type check's compiler process
+### The type check reads outside the workspace
 
-`CompilerProcess` (`src/ts-engine/project/compiler-process.ts`) starts one `tsc --api` process for the daemon's workspace, on first use, and reuses it for every check. Like the daemon's own spawn it runs an argument array with no shell, and the executable is the one the `typescript` package bundles.
-
-`runExternalCode` is left at its default, so the content mappers a tsconfig can configure — processes TypeScript would otherwise run — are never executed for this process.
-
-The process reads the files the candidate tsconfigs name, which is the reach the check already had when it ran in-process: a config above or outside the workspace still pulls in whatever it lists (see the workspace-boundary limitation on the config walk). It has no memory limit and no deadline, so a check on a very large project grows the process rather than being refused, and a source file that is a FIFO blocks the check.
+The type check after a write reads every file named by the tsconfigs it considers, including a tsconfig above the workspace and files outside it. The boundary checks above do not cover these reads. The compiler process has no memory limit or deadline: a very large project grows it, and a source file that is a FIFO blocks the check.
 
 ### No rate limiting or request size limits
 

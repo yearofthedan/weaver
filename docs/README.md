@@ -31,7 +31,7 @@
 
 - [Design principles](design-principles.md) — the design-time decisions that shape a change (where logic lives, boundaries, what's exposed); consulted while planning a change
 - [Architecture](architecture.md) — engine/operation/dispatcher design; read before touching `src/`
-- [Decision records](adr/) — why a technical choice was made, one record per question, with what it rests on
+- [Decision records](adr/) — why a technical choice was made; read before changing one
 - [Security](security.md) — threat model, controls, known limitations
 - [Internals](internals/) — per-command implementation, technical decisions, and shared infrastructure (daemon, watcher)
 

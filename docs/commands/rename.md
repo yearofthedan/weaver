@@ -50,7 +50,7 @@ weaver rename '{"file": "src/utils.ts", "line": 5, "col": 10, "newName": "calcul
 | `filesSkipped` | string[] | Targets the language service identified outside the workspace boundary. |
 | `nameMatches` | object[] | Identifiers in `filesModified` whose text contains the old name as a substring. Exhaustive (not sampled). Useful for catching derived names like `tsProviderSingleton` after renaming `TsProvider`. |
 | `typeErrors` | object[] | Diagnostics on `filesModified` after the rename. |
-| `filesNotTypeChecked` | string[] | The TypeScript files among `filesModified` that weaver could not check: no tsconfig covers them, their tsconfig sets an option TypeScript 7 removed (such as `baseUrl` or `moduleResolution: node`), or the compiler failed to run. A non-empty list makes `status` `warn` even when `typeErrors` is empty. |
+| `filesNotTypeChecked` | string[] | The TypeScript files among `filesModified` that weaver could not check ([why a file lands here](../reference/response-format.md#mutating-operations)). A non-empty list makes `status` `warn`. |
 
 See [response format](../reference/response-format.md) for `status`, `typeErrors`, and the common shape.
 

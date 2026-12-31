@@ -125,7 +125,7 @@ All `import ... from "ts-morph"` statements are confined to `src/ts-engine/`. No
 | Concern | Approach |
 |---------|----------|
 | Raw TS language service access | `getLanguageServiceForFile(path)` returns `ts.LanguageService` typed by ts-morph's bundled TypeScript, because the object is ts-morph's |
-| Source file refresh | `refreshFile(path)` wraps `sf.refreshFromFileSystemSync()`; a no-op for a file the project does not already track, which `ensureProject` adds on the next lookup anyway |
+| Source file refresh | `refreshFile(path)` re-reads that file into the ts-morph project and marks the type check's programs stale; the ts-morph side is a no-op for a file the project does not already track, which `ensureProject` adds on the next lookup anyway |
 | Diagnostics for a file | `getTypeErrorsForFile(path)` returns the semantic diagnostics of the config's program in the TypeScript 7.1 process, or `null` when no config can judge the file — diagnostics are answered by that process, not ts-morph; see [ts-morph.md](ts-morph.md) |
 | Function metadata | `getFunction(file, name)` returns `{ name, parameters: { name }[] }` — no ts-morph types leak |
 | One-off AST parsing | `createThrowawaySourceFile(path, content)` in `src/ts-engine/imports/throwaway-project.ts` — domain files call this instead of `new Project()` directly. Returns a ts-morph `SourceFile`, so domain files still use ts-morph's AST API through it, but they don't import `Project`. |

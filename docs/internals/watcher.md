@@ -36,7 +36,7 @@ Out-of-band file change (editor, git, codegen…)
          ├─ "change" ──► invalidateFile(path)
          │                   │
          │                   └─ TsMorphEngine → refreshFile(path)
-         │                          (one source file + its diagnostic parse)
+         │                          (one source file; the check's programs marked stale)
          │
          └─ "add" / "unlink" ──► invalidateAll()
                                      │

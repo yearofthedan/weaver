@@ -61,6 +61,28 @@ Measured 2026-12-31 on a copy of weaver's own repo, calling the check in-process
 
 Both versions gave the same errors on a plain type error and on the four shapes above. They differed on a config using `moduleResolution: node10` and `baseUrl`, which 7.1.2 no longer accepts: it reported a TS2307 that 6.0.3 does not.
 
+### Re-run, 2026-12-31
+
+`/tmp/ts71/own.mjs` measured the same call on the shape the check now has: eight iterations per
+target, the file rewritten (a byte appended, then removed) before each check, each check parsing the
+config, building a new program and disposing the previous one, in-process through `typescript/sync`.
+Weaver's repo copy is `/tmp/w71`; the reference fixture is `/tmp/ts71/fx/refs19`.
+
+| Target | First | Warm (7 runs) |
+|---|---|---|
+| weaver's repo, covered (`src/ts-engine/project/project-host.ts`) | 143 ms | 29–43 ms |
+| weaver's repo, uncovered (`vitest.config.ts`) | 114 ms | 32–53 ms |
+| 19 references, covered (`packages/p7/src/m1.ts`) | 51 ms | 4–19 ms |
+| 19 references, uncovered (`eslint.config.ts`) | 145 ms | 57–68 ms |
+
+The same script compared 6's parse with 7.1's own parse on twelve removed or changed options
+(`baseUrl`, `moduleResolution: node10` and `classic`, `target: es5`, `esModuleInterop`,
+`allowSyntheticDefaultImports`, `alwaysStrict`, `outFile`, `downlevelIteration`, `module: amd`,
+`umd`, `system`) and the two agreed on every verdict, and it found the same error codes on all
+thirteen files. `/tmp/ts71/round3.mjs` compared code, message and position over those files: eleven
+matched, and the other two — `monofalse/packages/app/src/b.ts` and `monotrue/packages/app/src/b.ts`
+— differ only in TS6307's text, where 6 names the project's tsconfig path and 7.1 leaves it empty.
+
 ## Not measured
 
 Heap at both scales as a series (one uncontrolled reading of ~935 MB after the nineteen-reference run exists), the same fixtures on macOS or a case-insensitive filesystem, and what a workspace of real packages costs rather than near-empty ones.
