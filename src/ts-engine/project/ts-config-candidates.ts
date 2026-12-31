@@ -141,6 +141,7 @@ function parseConfigFile(configPath: string, parses: ConfigParseCache): ConfigPa
     {},
     {
       ...ts.sys,
+      fileExists: (fileName) => fs.existsSync(fileName),
       readFile: (fileName) => readConfigFile(fileName, refused),
       onUnRecoverableConfigFileDiagnostic: () => {},
     },
@@ -151,7 +152,10 @@ function parseConfigFile(configPath: string, parses: ConfigParseCache): ConfigPa
 }
 
 function readConfigFile(fileName: string, refused: { hit: boolean }): string | undefined {
-  if (!fileName.endsWith(".json")) return undefined;
+  if (!fileName.endsWith(".json")) {
+    refused.hit = true;
+    return undefined;
+  }
   try {
     const stat = fs.statSync(fileName);
     if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) {

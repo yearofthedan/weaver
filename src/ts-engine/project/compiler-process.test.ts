@@ -32,6 +32,65 @@ function candidateFor(dir: string, file: string, config = "tsconfig.json"): TsCo
 }
 
 describe("CompilerProcess", () => {
+  interface FakeChild {
+    exitCode: number | null;
+    signalCode: string | null;
+    on(event: "error", listener: (error: Error) => void): void;
+    emitError(error: Error): void;
+  }
+
+  function fakeApi(calls: string[]): { api: API; child: FakeChild } {
+    const listeners: Array<(error: Error) => void> = [];
+    const child: FakeChild = {
+      exitCode: null,
+      signalCode: null,
+      on: (_event, listener) => {
+        listeners.push(listener);
+      },
+      emitError: (error) => {
+        for (const listener of listeners) listener(error);
+      },
+    };
+    const api = {
+      client: { channel: { child } },
+      parseConfigFile: () => {
+        calls.push("parseConfigFile");
+        return { fileNames: [], options: {} };
+      },
+      createProgram: () => {
+        calls.push("createProgram");
+        return {
+          getProgramDiagnostics: () => [],
+          getSourceFile: () => ({}),
+          getSemanticDiagnostics: () => {
+            calls.push("getSemanticDiagnostics");
+            return [];
+          },
+          dispose: () => {
+            calls.push("dispose");
+          },
+        };
+      },
+      close: () => calls.push("close"),
+    } as unknown as API;
+    return { api, child };
+  }
+
+  const CANDIDATE: TsConfigCandidate = {
+    path: "/proj/tsconfig.json",
+    options: {},
+    fileNames: [],
+    useWalkParse: false,
+  };
+
+  function askFake(compiler: CompilerProcess) {
+    return compiler.ask(CANDIDATE, (program) =>
+      program.getSourceFile("/proj/a.ts") === undefined
+        ? null
+        : program.getSemanticDiagnostics("/proj/a.ts"),
+    );
+  }
+
   test("two configs answer from the new text after one markStale", async ({
     seedInlineFixture,
   }) => {
@@ -112,68 +171,22 @@ describe("CompilerProcess", () => {
   });
 
   test("never calls an API whose child has gone, by a check or by stop", () => {
-    const made: Array<{
-      calls: string[];
-      child: { exitCode: number | null; signalCode: string | null; on: () => void };
-      api: API;
-    }> = [];
+    const made: Array<{ calls: string[]; child: FakeChild }> = [];
     const compiler = new CompilerProcess({
       createApi: () => {
         const calls: string[] = [];
-        const child = {
-          exitCode: null as number | null,
-          signalCode: null as string | null,
-          on: () => {},
-        };
-        const api = {
-          client: { channel: { child } },
-          parseConfigFile: () => {
-            calls.push("parseConfigFile");
-            return { fileNames: [], options: {} };
-          },
-          createProgram: () => {
-            calls.push("createProgram");
-            return {
-              getProgramDiagnostics: () => [],
-              getSourceFile: () => ({}),
-              getSemanticDiagnostics: () => {
-                calls.push("getSemanticDiagnostics");
-                return [];
-              },
-              dispose: () => {},
-            };
-          },
-          close: () => calls.push("close"),
-        } as unknown as API;
-        made.push({ calls, child, api });
+        const { api, child } = fakeApi(calls);
+        made.push({ calls, child });
         return api;
       },
     });
-    const candidate: TsConfigCandidate = {
-      path: "/proj/tsconfig.json",
-      options: {},
-      fileNames: [],
-      useWalkParse: false,
-    };
-    expect(
-      compiler.ask(candidate, (program) =>
-        program.getSourceFile("/proj/a.ts") === undefined
-          ? null
-          : program.getSemanticDiagnostics("/proj/a.ts"),
-      ),
-    ).toEqual([]);
+    expect(askFake(compiler)).toEqual([]);
     expect(made[0].calls).toEqual(["parseConfigFile", "createProgram", "getSemanticDiagnostics"]);
 
     made[0].child.exitCode = 1;
     made[0].calls.length = 0;
 
-    expect(
-      compiler.ask(candidate, (program) =>
-        program.getSourceFile("/proj/a.ts") === undefined
-          ? null
-          : program.getSemanticDiagnostics("/proj/a.ts"),
-      ),
-    ).toEqual([]);
+    expect(askFake(compiler)).toEqual([]);
     expect(made[0].calls).toEqual([]);
     expect(made).toHaveLength(2);
 
@@ -182,6 +195,33 @@ describe("CompilerProcess", () => {
 
     compiler.stop();
     expect(made[1].calls).toEqual([]);
+  });
+
+  test("a late error from a replaced child does not drop its replacement", () => {
+    const made: Array<{ calls: string[]; child: FakeChild }> = [];
+    const compiler = new CompilerProcess({
+      createApi: () => {
+        const calls: string[] = [];
+        const { api, child } = fakeApi(calls);
+        made.push({ calls, child });
+        return api;
+      },
+    });
+    expect(askFake(compiler)).toEqual([]);
+    expect(made).toHaveLength(1);
+
+    made[0].child.exitCode = 1;
+    expect(askFake(compiler)).toEqual([]);
+    expect(made).toHaveLength(2);
+
+    made[0].child.emitError(new Error("the replaced child's error"));
+    made[1].calls.length = 0;
+
+    expect(askFake(compiler)).toEqual([]);
+    expect(made).toHaveLength(2);
+    expect(made[1].calls).toEqual(["getSemanticDiagnostics"]);
+
+    compiler.stop();
   });
 
   test("a binary that cannot run leaves the file unchecked and throws nothing later", async ({
@@ -243,8 +283,37 @@ describe("CompilerProcess", () => {
 
     compiler.markStale();
     expect(compiler.ask(candidateFor(dir, "a.ts"), () => "answer")).toBeUndefined();
-    expect(starts).toBeGreaterThan(2);
+    expect(starts).toBe(4);
 
     compiler.stop();
+  });
+
+  test("stop ends the process", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": CONFIG,
+      "a.ts": "export const x: number = 1;\n",
+    });
+    const spawned: ProcessChild[] = [];
+    const compiler = new CompilerProcess({
+      cwd: dir,
+      createApi: () => {
+        const api = new API({ cwd: dir });
+        spawned.push(childOf(api));
+        return api;
+      },
+    });
+
+    expect(
+      compiler.ask(candidateFor(dir, "a.ts"), (program) =>
+        program.getSemanticDiagnostics(path.join(dir, "a.ts")).map((d) => d.code),
+      ),
+    ).toEqual([]);
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0].exitCode).toBeNull();
+    expect(spawned[0].signalCode).toBeNull();
+
+    compiler.stop();
+
+    await vi.waitFor(() => expect(spawned[0].signalCode ?? spawned[0].exitCode).not.toBeNull());
   });
 });

@@ -238,8 +238,38 @@ describe("findTsConfigsForFile", () => {
     write("tsconfig.json", JSON.stringify({ extends: "./base", include: ["src/**/*.ts"] }));
     write("src/a.ts", "export const a: number = 1;\n");
 
-    expect(pathsFor("src/a.ts")).toHaveLength(1);
-    expect(findTsConfigsForFile(path.join(tmpDir, "src/a.ts"))[0].options.strict).toBeUndefined();
+    const candidates = findTsConfigsForFile(path.join(tmpDir, "src/a.ts"));
+
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0].options.strict).toBeUndefined();
+    expect(candidates[0].useWalkParse).toBe(true);
+  });
+
+  it("marks a config refused when it extends a FIFO or an oversized target", async () => {
+    write(
+      "oversized/tsconfig.json",
+      JSON.stringify({ extends: "./base.json", include: ["**/*.ts"] }),
+    );
+    write(
+      "oversized/base.json",
+      JSON.stringify({ compilerOptions: { strict: true }, padding: "x".repeat(300_000) }),
+    );
+    write("fifo/tsconfig.json", JSON.stringify({ extends: "./base.conf", include: ["**/*.ts"] }));
+    const fifo = path.join(tmpDir, "fifo", "base.conf");
+    execFileSync("mkfifo", [fifo]);
+    const writer = spawn("timeout", ["2", "sh", "-c", `printf '%s' '{}' > '${fifo}'`], {
+      stdio: "ignore",
+    });
+
+    try {
+      for (const dir of ["oversized", "fifo"]) {
+        const candidates = findTsConfigsForFile(path.join(tmpDir, dir, "a.ts"));
+        expect(candidates[0]?.useWalkParse).toBe(true);
+      }
+    } finally {
+      writer.kill();
+      await once(writer, "exit");
+    }
   });
 
   it("finds a candidate in a parent folder", () => {

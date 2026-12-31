@@ -15,6 +15,10 @@ export interface CompilerProcessOptions {
   createApi?: () => API;
 }
 
+function hasGone(child: ProcessChild | undefined): boolean {
+  return child !== undefined && (child.exitCode !== null || child.signalCode !== null);
+}
+
 export class CompilerProcess {
   private readonly options: CompilerProcessOptions;
   private api: API | undefined;
@@ -38,6 +42,7 @@ export class CompilerProcess {
     try {
       return this.run(candidate, key, query);
     } catch {
+      this.drop();
       this.failed.add(key);
       return undefined;
     }
@@ -49,10 +54,12 @@ export class CompilerProcess {
   }
 
   stop(): void {
-    for (const { program } of this.programs.values()) {
-      try {
-        program?.dispose();
-      } catch {}
+    if (!hasGone(this.child)) {
+      for (const { program } of this.programs.values()) {
+        try {
+          program?.dispose();
+        } catch {}
+      }
     }
     this.programs.clear();
     this.failed.clear();
@@ -64,7 +71,7 @@ export class CompilerProcess {
     key: string,
     query: (program: Program) => T,
   ): T | undefined {
-    if (this.child && (this.child.exitCode !== null || this.child.signalCode !== null)) this.drop();
+    if (hasGone(this.child)) this.drop();
     const program = this.programFor(candidate, key);
     return program ? query(program) : undefined;
   }
@@ -91,9 +98,11 @@ export class CompilerProcess {
       // workaround: https://github.com/microsoft/TypeScript/issues/65346 — the sync API reports nothing when its tsc --api child exits.
       const internals = api as unknown as { client?: { channel?: { child?: ProcessChild } } };
       const child = internals.client?.channel?.child;
-      child?.on("error", () => this.drop());
       this.api = api;
       this.child = child;
+      child?.on("error", () => {
+        if (this.child === child) this.drop();
+      });
     }
     return this.api;
   }
@@ -105,7 +114,7 @@ export class CompilerProcess {
     this.child = undefined;
     this.programs.clear();
     if (!api) return;
-    if (child && (child.exitCode !== null || child.signalCode !== null)) return;
+    if (hasGone(child)) return;
     try {
       api.close();
     } catch {}
