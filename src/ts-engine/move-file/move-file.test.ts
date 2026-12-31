@@ -45,7 +45,7 @@ function makeGitRepo(dir: string): void {
 }
 
 describe("tsMoveFile - ProjectHost integration", () => {
-  describe("stale diagnostic parse cache (old path written again after the move)", () => {
+  describe("a stale check (old path written again after the move)", () => {
     test("checks the new content at the moved-away path, not the parse taken before the move", async ({
       seedNamedFixture,
     }) => {

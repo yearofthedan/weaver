@@ -18,7 +18,7 @@ describe("tsMoveDirectory", () => {
     for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
   });
 
-  describe("stale diagnostic parse cache (old path written again after the move)", () => {
+  describe("a stale check (old path written again after the move)", () => {
     test("checks the new content at a moved-away file's old path, not the parse taken before the move", async ({
       seedNamedFixture,
     }) => {

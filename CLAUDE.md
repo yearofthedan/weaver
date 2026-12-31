@@ -42,6 +42,7 @@ Every rule has one home, chosen by what it is about. Route new learnings by this
 | The **shape** of a change (where logic lives, boundaries, what's exposed, minimal shape) | [`docs/design-principles.md`](docs/design-principles.md) |
 | A **procedure scoped to one workflow** that only weaver has (scenario tests) | that workflow's **internal** skill in `.claude/skills/` (`internal: true`) |
 | A **domain gotcha** (one command, engine, or tool) | the owning [`docs/internals/`](docs/internals/) or [`docs/tech/`](docs/tech/) doc |
+| Why a **technical choice** was made, where it had real alternatives | [`docs/adr/`](docs/adr/) — its index is the entry point |
 | How an agent **works, communicates and writes**, in any repo | the [dev-skills plugin](https://github.com/yearofthedan/snippets/tree/main/plugins/dev-skills) |
 | How an agent works **in weaver** | this file |
 | Current **state / status** of the project | [`docs/handoff.md`](docs/handoff.md) |

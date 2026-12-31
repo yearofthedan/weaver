@@ -87,6 +87,14 @@ Mitigations outside scope of this project: agent-side sandboxing, response sanit
 
 `searchText` and `replaceText` pattern mode skip a sensitive file silently. `deleteFile` and `replaceText` surgical mode throw `SENSITIVE_FILE` before changing any file.
 
+### 9. The type check's compiler process
+
+`CompilerProcess` (`src/ts-engine/project/compiler-process.ts`) starts one `tsc --api` process for the daemon's workspace, on first use, and reuses it for every check. Like the daemon's own spawn it runs an argument array with no shell, and the executable is the one the `typescript` package bundles.
+
+`runExternalCode` is left at its default, so the content mappers a tsconfig can configure — processes TypeScript would otherwise run — are never executed for this process.
+
+The process reads the files the candidate tsconfigs name, which is the reach the check already had when it ran in-process: a config above or outside the workspace still pulls in whatever it lists (see the workspace-boundary limitation on the config walk). It has no memory limit and no deadline, so a check on a very large project grows the process rather than being refused, and a source file that is a FIFO blocks the check.
+
 ### No rate limiting or request size limits
 
 The daemon socket has no limit on request size or request rate. A misbehaving agent could send very large payloads or flood the socket. Acceptable for a single-user dev container; would need addressing for multi-tenant deployments.

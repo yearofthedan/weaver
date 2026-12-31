@@ -62,9 +62,11 @@ sequenceDiagram
 
 ## Project engine
 
-`src/adapters/daemon/freshness/engine-provider.ts` owns the daemon's project engine. It never imports `ts-engine`: `src/main.ts`, the command's entry, hands `runCli` a factory that builds a `TsMorphEngine`, and `runDaemon` installs it with `useFactory`. The provider's own type for the engine, `ProjectEngine`, is `Engine` plus the three cache-maintenance calls. `getProjectEngine(workspaceRoot)` calls the factory lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `evictDiagnosticParse`, `evictAllDiagnosticParses` and `invalidateAll`.
+`src/adapters/daemon/freshness/engine-provider.ts` owns the daemon's project engine. It never imports `ts-engine`: `src/main.ts`, the command's entry, hands `runCli` a factory that builds a `TsMorphEngine`, and `runDaemon` installs it with `useFactory`. The provider's own type for the engine, `ProjectEngine`, is `Engine` plus the three cache-maintenance calls. `getProjectEngine(workspaceRoot)` calls the factory lazily on first use, so a dispatch that consults no compiler — a text operation — builds none, and returns it for every operation. The module also forwards cache maintenance to that engine: `invalidateFile`, `refreshWrittenFile`, `markCheckStale`, `stopCheck` and `invalidateAll`. Dropping the engine — `invalidateAll`, or a new factory — stops the check's compiler process first, so nothing is left running behind a dropped engine.
 
 The engine manages a per-tsconfig cache internally, so in a monorepo each package resolves to its own tsconfig.
+
+The type check after a write is answered by a second compiler, TypeScript 7.1 in a child process, while the refactoring operations stay on the TypeScript inside ts-morph — [decision record 1](adr/0001-which-typescript-answers-the-write-check.md) records why.
 
 ---
 
@@ -132,7 +134,7 @@ The daemon calls into `src/adapters/daemon/freshness/engine-provider.ts`, which 
 - `invalidateFile(path)` — on file change; cheaper than a full rebuild. Refreshes the engine's state for that one path.
 - `invalidateAll()` — on file add/remove; drops the engine singleton so the next dispatch builds a fresh one.
 
-The daemon's own writes take the narrower path: `refreshWrittenFile` and `evictDiagnosticParse` bring one written path to its new text and keep the engine. The type check rebuilds its programs after every write, reusing the parses of the other files.
+The daemon's own writes take the narrower path: `refreshWrittenFile` and `markCheckStale` bring one written path to its new text and keep the engine. The type check rebuilds its programs after every write.
 
 ---
 
