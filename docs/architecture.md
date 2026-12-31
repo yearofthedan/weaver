@@ -132,7 +132,7 @@ The daemon calls into `src/adapters/daemon/freshness/engine-provider.ts`, which 
 - `invalidateFile(path)` — on file change; cheaper than a full rebuild. Refreshes the engine's state for that one path.
 - `invalidateAll()` — on file add/remove; drops the engine singleton so the next dispatch builds a fresh one.
 
-The daemon's own writes take the narrower path: `refreshWrittenFile` and `evictDiagnosticParse` bring one written path to its new text without a rebuild.
+The daemon's own writes take the narrower path: `refreshWrittenFile` and `evictDiagnosticParse` bring one written path to its new text and keep the engine. The type check rebuilds its programs after every write, reusing the parses of the other files.
 
 ---
 

@@ -10,7 +10,7 @@ The post-write check decides which config covers a written file by asking each c
 
 ## Method
 
-The built CLI (`node dist/adapters/cli/cli.js`) against fixtures in `/tmp`, writing to a TypeScript file that no config's `include` or `files` names. Wall time with `EPOCHREALTIME` around the CLI call, so the first number includes starting the daemon. One run each, on one machine: order-of-magnitude evidence for a design decision, not a benchmark.
+The built CLI (`node dist/adapters/cli/cli.js` when this was measured; the entry is now `dist/main.js`) against fixtures in `/tmp`, writing to a TypeScript file that no config's `include` or `files` names. Wall time with `EPOCHREALTIME` around the CLI call, so the first number includes starting the daemon. One run each, on one machine: order-of-magnitude evidence for a design decision, not a benchmark.
 
 Two fixtures, because the cost should scale with the number of candidates:
 
@@ -47,11 +47,11 @@ Predicting which writes invalidate a program gave a warm answer that differed fr
 | weaver's own repo | covered | 173 ms | 189 ms |
 | weaver's own repo | uncovered | 121 ms | 253 ms |
 
-The first write after the daemon starts is unchanged: 926 and 1005 ms covered, 3394 and 3356 ms uncovered at 19 references.
+The first write after the daemon starts is unchanged: 926 and 1005 ms covered, 3394 and 3356 ms uncovered at 19 references. In weaver's own repo the covered file is `src/utils/extensions.ts` and the uncovered one is `vitest.config.ts`.
 
 ## TypeScript 7.1
 
-Measured 2026-12-31 on a copy of weaver's own repo, calling the check in-process rather than through the CLI, with the file rewritten before each check. The 7.1.2 script used `typescript/sync`, opened all three root configs and invalidated everything after each write. It picked the first config whose program held the file, a simpler rule than the walk's.
+Measured 2026-12-31 on a copy of weaver's own repo, calling the check in-process rather than through the CLI, with the file rewritten before each check. The covered file is `src/ts-engine/project/project-host.ts`, which costs more to check than the one in the table above; the uncovered one is `vitest.config.ts`. The 7.1.2 script used `typescript/sync`, opened all three root configs and invalidated everything after each write. It picked the first config whose program held the file, a simpler rule than the walk's.
 
 | Check | TypeScript 6.0.3 | TypeScript 7.1.2 |
 |---|---|---|
