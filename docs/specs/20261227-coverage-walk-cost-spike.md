@@ -75,7 +75,10 @@ Weaver's repo copy is `/tmp/w71`; the reference fixture is `/tmp/ts71/fx/refs19`
 | 19 references, covered (`packages/p7/src/m1.ts`) | 51 ms | 4–19 ms |
 | 19 references, uncovered (`eslint.config.ts`) | 145 ms | 57–68 ms |
 
-The same script compared 6's parse with 7.1's own parse on twelve removed or changed options
+`/tmp/ts71/hold.mjs` read the child process's RSS with `ps` while running the same targets: 67–256 MB
+across the four, and 194–275 MB after 150 rebuilds on weaver's repo. The process has no memory limit.
+
+`own.mjs` also compared 6's parse with 7.1's own parse on twelve removed or changed options
 (`baseUrl`, `moduleResolution: node10` and `classic`, `target: es5`, `esModuleInterop`,
 `allowSyntheticDefaultImports`, `alwaysStrict`, `outFile`, `downlevelIteration`, `module: amd`,
 `umd`, `system`) and the two agreed on every verdict, and it found the same error codes on all
