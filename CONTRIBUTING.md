@@ -39,7 +39,7 @@ pnpm test:mutate:eval         # the eval harness lane (seconds); test:mutate:eva
 
 Tests that use `runBuiltCliCommand` (`src/__testHelpers__/process-helpers.ts`) run `dist/`, not `src/`, because build identity is only observable on the built entry. They need `pnpm build` first; `pnpm check` builds before it tests.
 
-`src/__testHelpers__/test-home.ts` points `HOME` at a fresh temporary directory per test file and removes it afterwards, so a test that starts a real daemon never lists or ends one of the developer's. It is listed before `test-cleanup.ts`, and both before anything that loads `paths.ts`, which reads the home directory when it loads. Stryker must run its tests in the `forks` pool: in a worker thread, `os.homedir()` ignores a change to `process.env.HOME`.
+Each test file runs with `HOME` set to its own temporary directory (`src/__testHelpers__/test-home.ts`), so the daemons it starts are separate from yours. Keep that file first in `setupFiles`, because `paths.ts` reads the home directory when it is imported.
 
 `src/__testHelpers__/test-cleanup.ts` deletes git's repository-discovery variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest) from the test process. A git hook exports them, and a child `git` that inherits them ignores its `cwd`. In a linked worktree `GIT_DIR` is absolute, so a test's `git commit` in a temp directory would write into the real repository.
 
