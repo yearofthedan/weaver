@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import * as fs from 'node:fs';
 import * as net from 'node:net';
 import * as os from 'node:os';
@@ -86,5 +87,63 @@ describe('callDaemon against a daemon that closes the connection', () => {
     await expect(callDaemon(sockPath, { method: 'rename', params: {} })).rejects.toMatchObject({
       code: 'ECONNRESET',
     });
+  }, 5000);
+});
+
+describe('callDaemon reply handling', () => {
+  it('resolves with the reply when it arrives in more than one chunk', async () => {
+    const response = { status: 'success', filler: 'x'.repeat(100_000) };
+
+    await listenAgain((conn) => {
+      conn.once('data', () => {
+        const line = `${JSON.stringify(response)}\n`;
+        conn.write(line.slice(0, 65_536));
+        conn.write(line.slice(65_536));
+      });
+    });
+
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 5000)).resolves.toEqual(
+      response,
+    );
+  }, 5000);
+
+  it('resolves with the first line when the reply carries more bytes after it', async () => {
+    const response = { status: 'success', filesModified: [] };
+
+    await listenAgain((conn) => {
+      conn.once('data', () =>
+        conn.write(`${JSON.stringify(response)}\n{"status":"error","error":"UNKNOWN_METHOD"}\n`),
+      );
+    });
+
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 5000)).resolves.toEqual(
+      response,
+    );
+  }, 5000);
+
+  it('rejects with a SyntaxError when the reply line is not JSON', async () => {
+    await listenAgain((conn) => {
+      conn.once('data', () => conn.write('not json\n'));
+    });
+
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 5000)).rejects.toThrow(
+      SyntaxError,
+    );
+  }, 5000);
+
+  it('closes the connection once the reply is read', async () => {
+    const closed: Promise<unknown>[] = [];
+
+    await listenAgain((conn) => {
+      closed.push(once(conn, 'close'));
+      conn.once('data', () => conn.write(`${JSON.stringify({ status: 'success' })}\n`));
+    });
+
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 5000)).resolves.toEqual({
+      status: 'success',
+    });
+
+    expect(closed).toHaveLength(1);
+    await Promise.all(closed);
   }, 5000);
 });
