@@ -1,6 +1,6 @@
 # a value star beside a type star forwards the value
 
-`src/index.ts` reaches the source through `export type *` and `export *`. The type star alone had no value meaning, so the move adds one value re-export for the barrel, and both stars stay.
+`src/index.ts` reaches the source through `export type *` and `export *`. The value star made `moved` importable as a value, so the move adds one value re-export, and both stars stay.
 
 ## Given
 

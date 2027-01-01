@@ -18,7 +18,7 @@ export function forwardThroughStarBarrels(
   for (const barrel of barrels) {
     const starsOfBarrel = stars.filter((star) => star.getSourceFile() === barrel);
     const value = !typeOnly && starsOfBarrel.some((star) => !star.isTypeOnly());
-    if (stillExports(barrel, symbolName, value)) continue;
+    if (exportsTheName(barrel, symbolName, value, new Set())) continue;
     if (!scope.contains(barrel.getFilePath())) {
       scope.recordSkipped(barrel.getFilePath());
       continue;
@@ -30,21 +30,23 @@ export function forwardThroughStarBarrels(
   return changed;
 }
 
-function stillExports(barrel: SourceFile, symbolName: string, value: boolean): boolean {
-  const declarations = barrel.getExportedDeclarations().get(symbolName);
-  if (declarations === undefined) return false;
-  if (!value) return true;
-  return (
-    declarations.some((declaration) => declaration.getSourceFile() === barrel) ||
-    barrel.getExportDeclarations().some((decl) => reExportsAsValue(decl, symbolName))
-  );
-}
-
-function reExportsAsValue(decl: ExportDeclaration, symbolName: string): boolean {
-  if (decl.isTypeOnly()) return false;
-  const named = decl.getNamedExports();
-  if (named.length > 0) return named.some((spec) => spec.getName() === symbolName);
-  return decl.getModuleSpecifierSourceFile()?.getExportedDeclarations().has(symbolName) ?? false;
+function exportsTheName(
+  file: SourceFile,
+  symbolName: string,
+  value: boolean,
+  seen: Set<SourceFile>,
+): boolean {
+  if (file.getSymbol()?.getExport(symbolName) !== undefined) return true;
+  if (seen.has(file)) return false;
+  seen.add(file);
+  return file
+    .getExportDeclarations()
+    .filter((decl) => !decl.hasNamedExports() && decl.getNamespaceExport() === undefined)
+    .filter((decl) => !value || !decl.isTypeOnly())
+    .some((decl) => {
+      const target = decl.getModuleSpecifierSourceFile();
+      return target !== undefined && exportsTheName(target, symbolName, value, seen);
+    });
 }
 
 function addForward(
@@ -69,9 +71,11 @@ function addForward(
 function keepTrailingComment(starEnd: number, forward: ExportDeclaration): void {
   const barrel = forward.getSourceFile();
   const fullText = barrel.getFullText();
-  const [comment] = forward.getTrailingCommentRanges();
-  if (comment === undefined) return;
-  const text = fullText.slice(comment.getPos(), comment.getEnd());
-  barrel.removeText(fullText.slice(0, comment.getPos()).trimEnd().length, comment.getEnd());
+  const comments = forward.getTrailingCommentRanges();
+  const first = comments[0];
+  const last = comments[comments.length - 1];
+  if (first === undefined || last === undefined) return;
+  const text = fullText.slice(first.getPos(), last.getEnd());
+  barrel.removeText(fullText.slice(0, first.getPos()).trimEnd().length, last.getEnd());
   barrel.insertText(starEnd, ` ${text}`);
 }

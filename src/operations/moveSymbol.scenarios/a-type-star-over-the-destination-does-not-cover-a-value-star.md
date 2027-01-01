@@ -1,6 +1,6 @@
 # a type star over the destination does not cover a value star
 
-`src/index.ts` stars the destination with `export type *`, which carries only the type meaning of the arriving symbol. Its value star over the source still needs a value re-export.
+`src/index.ts` stars the destination with `export type *`, which exports the moved symbol only as a type. Its value star over the source still needs a value re-export.
 
 ## Given
 

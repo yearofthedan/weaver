@@ -1,6 +1,6 @@
 # a star barrel keeps its trailing comment
 
-The comment on the star's line describes the star, so the line the move adds goes below it without taking it along.
+The comment describes the star, so it stays on the star's line and the added re-export goes below.
 
 ## Given
 

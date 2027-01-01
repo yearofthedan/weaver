@@ -58,9 +58,8 @@ export async function tsMoveSymbol(
     useDestinationNames(sourceRef.statements, importsFrom(srcSF, absDest));
     includeJavaScriptImporters(project, absDest);
     const barrels = repointReExports(srcSF, symbolName, dstSF, scope);
-    const typeOnly = !sourceRef.declarations.some(
-      (decl) => ((decl.getSymbol()?.getFlags() ?? 0) & SymbolFlags.Value) !== 0,
-    );
+    const typeOnly =
+      ((sourceRef.declarations[0].getSymbol()?.getFlags() ?? 0) & SymbolFlags.Value) === 0;
     const stars = starExportsOf(srcSF);
     const moved = moveToFile(project, sourceRef.statements[0], dstSF, scope);
     removeNamedImports(
