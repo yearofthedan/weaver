@@ -328,7 +328,7 @@ describe('ensureDaemon', () => {
       await expect(ensureDaemon(WORKSPACE, { fs: nodeFs })).rejects.toThrow(/exited unexpectedly/i);
     });
 
-    it("detaches the child's stderr pipe and exit listener and clears the ready timer so the parent can exit", async () => {
+    it('releases the stderr pipe, listeners and ready timer so the parent can exit', async () => {
       vi.useFakeTimers();
       mockIsDaemonAlive.mockReturnValue(false);
       const child = makeFakeChild({ ready: true });
