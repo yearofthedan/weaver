@@ -32,6 +32,7 @@ interface RetireTarget {
 }
 
 const LOCKFILE_NAME = /^[0-9a-f]{16}\.pid$/;
+const PID_SUFFIX = '.pid';
 const SOCKET_SUFFIX = '.sock';
 const DAEMON_ARG = 'daemon';
 const RETIRE_TIMEOUT_MS = 1_000;
@@ -50,7 +51,7 @@ function daemonLockfiles(fs: FileSystem, cacheDir: string): DaemonLockfile[] {
     if (!entry.isFile() || !LOCKFILE_NAME.test(entry.name)) continue;
     const lock = readLockfileAt(path.join(cacheDir, entry.name), fs);
     if (lock === null) continue;
-    const base = entry.name.slice(0, -'.pid'.length);
+    const base = entry.name.slice(0, -PID_SUFFIX.length);
     lockfiles.push({
       pid: lock.pid,
       sockPath: path.join(cacheDir, `${base}${SOCKET_SUFFIX}`),

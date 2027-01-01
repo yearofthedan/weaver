@@ -100,6 +100,19 @@ describe('createBudgetPass', () => {
     expect(daemon.asked).toEqual([]);
   });
 
+  test('asks nothing when the cache directory is not there', async ({ dir }) => {
+    const daemon = await probeAt(dir, DAEMON_A, 'agrees');
+
+    await runPass({
+      dir,
+      fs: new InMemoryFileSystem(),
+      rows: [daemonRow(PID_A, 100)],
+      budgetBytes: 0,
+    });
+
+    expect(daemon.asked).toEqual([]);
+  });
+
   test('asks nothing while the daemons are under the budget', async ({ dir }) => {
     const fs = cacheWith(dir, {
       [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
