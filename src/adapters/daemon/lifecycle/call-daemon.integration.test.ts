@@ -9,11 +9,12 @@ let sockPath: string;
 let server: net.Server;
 const serverSockets = new Set<net.Socket>();
 
-function createHungServer(): Promise<void> {
+function listen(onConnection: (conn: net.Socket) => void): Promise<void> {
   return new Promise((resolve) => {
     server = net.createServer((conn) => {
       serverSockets.add(conn);
       conn.on('close', () => serverSockets.delete(conn));
+      onConnection(conn);
     });
     server.listen(sockPath, resolve);
   });
@@ -25,9 +26,15 @@ async function closeServer(): Promise<void> {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 }
 
+async function listenAgain(onConnection: (conn: net.Socket) => void): Promise<void> {
+  await closeServer();
+  if (fs.existsSync(sockPath)) fs.unlinkSync(sockPath);
+  await listen(onConnection);
+}
+
 beforeEach(async () => {
   sockPath = path.join(os.tmpdir(), `test-daemon-${process.pid}-${Date.now()}.sock`);
-  await createHungServer();
+  await listen(() => {});
 });
 
 afterEach(async () => {
@@ -43,24 +50,41 @@ describe('callDaemon timeout', () => {
   });
 
   it('resolves normally when the daemon responds in time', async () => {
-    await closeServer();
-    if (fs.existsSync(sockPath)) fs.unlinkSync(sockPath);
-
     const response = { status: 'success', filesModified: [] };
 
-    await new Promise<void>((resolve) => {
-      server = net.createServer((conn) => {
-        serverSockets.add(conn);
-        conn.on('close', () => serverSockets.delete(conn));
-        conn.once('data', () => {
-          conn.write(`${JSON.stringify(response)}\n`);
-        });
+    await listenAgain((conn) => {
+      conn.once('data', () => {
+        conn.write(`${JSON.stringify(response)}\n`);
       });
-      server.listen(sockPath, resolve);
     });
 
     await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 1000)).resolves.toEqual(
       response,
     );
   });
+});
+
+describe('callDaemon against a daemon that closes the connection', () => {
+  it('rejects with ECONNRESET when nothing was written', async () => {
+    await listenAgain((conn) => {
+      conn.once('data', () => conn.end());
+    });
+
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} })).rejects.toMatchObject({
+      code: 'ECONNRESET',
+    });
+  }, 5000);
+
+  it('rejects with ECONNRESET when only part of a reply arrived', async () => {
+    await listenAgain((conn) => {
+      conn.once('data', () => {
+        conn.write('{"status":"suc');
+        conn.end();
+      });
+    });
+
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} })).rejects.toMatchObject({
+      code: 'ECONNRESET',
+    });
+  }, 5000);
 });

@@ -19,6 +19,11 @@ describe('classifyDaemonError', () => {
     expect(classifyDaemonError(err)).toBe('DAEMON_STARTING');
   });
 
+  it('returns DAEMON_STARTING for EPIPE (daemon closed the socket before reading the request)', () => {
+    const err = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+    expect(classifyDaemonError(err)).toBe('DAEMON_STARTING');
+  });
+
   it('returns DAEMON_STARTING for timeout (daemon slow to respond)', () => {
     const err = new Error('callDaemon timed out after 30000ms');
     expect(classifyDaemonError(err)).toBe('DAEMON_STARTING');

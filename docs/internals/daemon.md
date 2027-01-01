@@ -52,7 +52,7 @@ If the socket file exists but the process is not running (stale lockfile), the s
 
 An operation command auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the command that created it. Once the ready signal arrives, `spawnDaemon` destroys the child's piped stderr as well as calling `child.unref()`: the pipe is a separate handle, and leaving it open keeps the parent's event loop alive.
 
-Every operation command calls `ensureDaemon` before sending its request. If the daemon has died or exited, the call spawns a new one, and returns `DAEMON_STARTING` if the socket refuses the connection or the call times out (`classifyDaemonError`, `src/adapters/cli/classify-error.ts`).
+Every operation command calls `ensureDaemon` before sending its request. If the daemon has died or exited, the call spawns a new one, and returns `DAEMON_STARTING` if the socket refuses the connection, the daemon closes the connection without a complete reply, or the call times out (`classifyDaemonError`, `src/adapters/cli/classify-error.ts`).
 
 ## Readiness
 

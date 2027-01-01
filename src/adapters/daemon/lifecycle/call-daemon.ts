@@ -32,6 +32,14 @@ export function callDaemon(
       }
     });
 
+    socket.on('close', () => {
+      reject(
+        Object.assign(new Error('daemon closed the connection before sending a complete reply'), {
+          code: 'ECONNRESET',
+        }),
+      );
+    });
+
     socket.on('error', reject);
   });
 }
