@@ -1,5 +1,6 @@
 import * as path from "node:path";
 import {
+  type ExportedDeclarations,
   type ImportDeclaration,
   type ImportSpecifier,
   Node,
@@ -45,9 +46,11 @@ export async function tsMoveSymbol(
   const dstSF = openDestination(project, absDest, scope);
   const destRef = clearDestinationConflict(dstSF, symbolName, absDest, force);
 
+  const movedDeclarations = srcSF.getExportedDeclarations().get(symbolName) ?? [];
   removeNamedImports(
     dstSF,
-    (spec) => spec.getName() === symbolName && reachesTheMovedDeclaration(spec, srcSF),
+    (spec) =>
+      spec.getName() === symbolName && reachesTheMovedDeclaration(spec, srcSF, movedDeclarations),
   );
   if (destRef?.isDirectExport()) destRef.remove();
 
@@ -161,12 +164,16 @@ function removeNamedImports(
   }
 }
 
-function reachesTheMovedDeclaration(spec: ImportSpecifier, srcSF: SourceFile): boolean {
+function reachesTheMovedDeclaration(
+  spec: ImportSpecifier,
+  srcSF: SourceFile,
+  movedDeclarations: readonly ExportedDeclarations[],
+): boolean {
   const moduleFile = spec.getImportDeclaration().getModuleSpecifierSourceFile();
   if (moduleFile === undefined) return false;
   if (moduleFile === srcSF) return true;
-  const declarations = moduleFile.getExportedDeclarations().get(spec.getName());
-  return declarations !== undefined && declarations.some((decl) => decl.getSourceFile() === srcSF);
+  const reached = moduleFile.getExportedDeclarations().get(spec.getName());
+  return reached?.some((decl) => movedDeclarations.includes(decl)) ?? false;
 }
 
 function ensureSourceIsAModule(sourceFile: SourceFile): void {
