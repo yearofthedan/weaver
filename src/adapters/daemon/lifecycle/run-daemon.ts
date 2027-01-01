@@ -119,7 +119,9 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     now: Date.now,
     isBusy: queue.isBusy,
     isWorkspaceGone: createWorkspaceRootCheck(absWorkspace),
+    isLockfileOurs: () => lifecycle.isLockfileOurs(),
     exit: () => lifecycle.shutdown(),
+    retire: () => lifecycle.retire(),
   });
 
   const lifecycle = await runLifecycle({

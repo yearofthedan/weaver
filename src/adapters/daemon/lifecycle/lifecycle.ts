@@ -34,6 +34,7 @@ export interface DaemonLifecycle {
   shutdown: () => void;
   retire: () => void;
   retireIfNotUsedSince: (requested: unknown) => boolean;
+  isLockfileOurs: () => boolean;
   markUsed: () => void;
   usedAt: () => number;
 }
@@ -156,6 +157,7 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
     shutdown,
     retire,
     retireIfNotUsedSince,
+    isLockfileOurs: lockfile.isOurs,
     markUsed: lockfile.markUsed,
     usedAt: lockfile.usedAt,
   };

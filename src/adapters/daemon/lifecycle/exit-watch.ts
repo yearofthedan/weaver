@@ -2,7 +2,9 @@ export interface ExitWatchOpts {
   now: () => number;
   isBusy: () => boolean;
   isWorkspaceGone: () => boolean;
+  isLockfileOurs: () => boolean;
   exit: () => void;
+  retire: () => void;
 }
 
 export interface ExitWatch {
@@ -19,6 +21,10 @@ export function startExitWatch(opts: ExitWatchOpts): ExitWatch {
   const isIdle = () => !opts.isBusy() && opts.now() - lastConnection >= IDLE_TIMEOUT_MS;
 
   const handle = setInterval(() => {
+    if (!opts.isLockfileOurs()) {
+      opts.retire();
+      return;
+    }
     if (isIdle() || opts.isWorkspaceGone()) opts.exit();
   }, CHECK_INTERVAL_MS);
 

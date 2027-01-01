@@ -14,14 +14,17 @@ describe('startExitWatch', () => {
 
   function harness(overrides: Partial<Parameters<typeof startExitWatch>[0]> = {}) {
     const exit = vi.fn();
+    const retire = vi.fn();
     const watch = startExitWatch({
       now: Date.now,
       isBusy: () => false,
       isWorkspaceGone: () => false,
+      isLockfileOurs: () => true,
       exit,
+      retire,
       ...overrides,
     });
-    return { exit, watch };
+    return { exit, retire, watch };
   }
 
   it('exits after 30 minutes without a connection, and not before', () => {
@@ -73,6 +76,31 @@ describe('startExitWatch', () => {
 
     vi.advanceTimersByTime(1);
     expect(exit).toHaveBeenCalledOnce();
+  });
+
+  it('retires, instead of exiting, at the next check once the lockfile no longer names it', () => {
+    let ours = true;
+    const { exit, retire } = harness({ isLockfileOurs: () => ours, isBusy: () => true });
+
+    vi.advanceTimersByTime(1 * MINUTE);
+    expect(retire).not.toHaveBeenCalled();
+
+    ours = false;
+    vi.advanceTimersByTime(59_999);
+    expect(retire).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(retire).toHaveBeenCalledOnce();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it('never retires once stopped', () => {
+    const { retire, watch } = harness({ isLockfileOurs: () => false });
+
+    watch.stop();
+    vi.advanceTimersByTime(60 * MINUTE);
+
+    expect(retire).not.toHaveBeenCalled();
   });
 
   it('never exits once stopped', () => {
