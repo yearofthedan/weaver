@@ -147,16 +147,14 @@ Fixed gaps are removed. Remaining survivors by category:
 | `disk-stamps.ts`, `self-write-ledger.ts` | `catch { return undefined; }` emptied to `{}` in `stampOf` and `digestOf` | Equivalent: a function that falls off the end of an empty `catch` also returns `undefined`. |
 | `self-write-ledger.ts` | `if (oldest !== undefined)` → `if (true)` in the cap eviction | Equivalent: the branch only runs once the map holds more than the cap, so its first key is never `undefined`. The check exists for the type of `keys().next().value`. |
 
-**`ensure-daemon.ts` (scoped run, 73.02%):**
+**`ensure-daemon.ts`:**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
 | `ensure-daemon.ts` | `buildVerified = false → true` in stale-socket cleanup | Intermediate state. After cleanup, the `if (isDaemonAlive)` block is skipped and `spawnDaemon` runs unconditionally; whether `buildVerified` is true or false at that point doesn't change observable behavior for the current call. |
-| `ensure-daemon.ts` | `buildVerified = false → true` / `true → false` assignments inside version-mismatch and version-match branches | Same class — intermediate assignments between two unconditional fall-throughs. Not observable without exporting `buildVerified`. |
 | `ensure-daemon.ts` | `callDaemon(sockPath, {} , ...)` — ping request body emptied | Test servers respond based on version number, not request format. Not observable within the unit-test boundary; the daemon validates the method field in integration. |
 | `ensure-daemon.ts` | `stopDaemon(absWorkspace, { fs })` — options object emptied to `{}` | The unit tests mock `stopDaemon` at the module boundary (`vi.mock("./stop-daemon.js")`) with a stub that only forwards its first argument (`(w) => mockStopDaemon(w)`), so whatever `ensureDaemon` passes as the second argument is never inspected. Not observable without changing the mock to also capture and assert on `opts`. |
-| `ensure-daemon.ts` | `.trim()` variants of the `stderrBuf.slice(consumed, newline).trim()` line | Only observable with multi-line or whitespace-padded stderr output from the spawned process. Single-line ready signal in tests makes both variants equivalent. |
-| `ensure-daemon.ts` | `NoCoverage` — the JSON-parse catch in `spawnDaemon` | Only fires on truly malformed stderr (never in production). |
+| `ensure-daemon.ts` | `.trim()` variants of the `stderrBuf.slice(consumed, newline).trim()` line | Equivalent: `JSON.parse` ignores whitespace around the value. |
 
 **`read-lockfile-at.ts`, `is-daemon-alive.ts`, `run-daemon.ts` and `socket-request.ts` (scoped run, taken before they were split from `daemon.ts`):**
 

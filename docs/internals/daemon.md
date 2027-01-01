@@ -46,7 +46,7 @@ The engine is loaded lazily on the first request; the dispatcher resolves it thr
 
 An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
 
-If the socket file exists but the pid in its lockfile is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned. The same happens when that pid is running but the ping fails with `ECONNREFUSED`. The pid then belongs to another process, so it is never signalled.
+`ensureDaemon` removes the socket and lockfile and spawns a new daemon in two cases: the lockfile's pid is not running, or it is running but the ping fails with `ECONNREFUSED`. In the second case the pid belongs to another process, so `ensureDaemon` does not signal it.
 
 ## Auto-spawn
 
