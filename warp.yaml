@@ -43,7 +43,7 @@ project:
     operations:
       description: One orchestrator per operation, the Engine port it calls, and the result types
       dir: src/operations
-      dependencies: [domain, ports.interface, utils, npm:safe-regex2, 'node:path']
+      dependencies: [domain, ports.interface, utils, npm:safe-regex2, 'node:buffer', 'node:path']
       test:
         modules:
           helpers: { files: '__testHelpers__/**/*.ts', of: [self], dependencies: [testing] }
