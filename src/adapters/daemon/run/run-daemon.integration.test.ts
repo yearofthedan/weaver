@@ -1,5 +1,4 @@
 import * as fs from 'node:fs';
-import * as net from 'node:net';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
@@ -10,6 +9,7 @@ import {
 import {
   callDaemonSocket,
   killDaemon,
+  sendRawToSocket,
   spawnAndWaitForReady,
 } from '../../../__testHelpers__/process-helpers.js';
 import { NodeFileSystem } from '../../../ports/node-filesystem.js';
@@ -19,29 +19,6 @@ import { removeDaemonFiles } from '../lifecycle/remove-daemon-files.js';
 import { runDaemon } from './run-daemon.js';
 
 const nodeFs = new NodeFileSystem();
-
-function sendRawToSocket(dir: string, raw: string): Promise<Record<string, unknown>> {
-  return new Promise((resolve, reject) => {
-    const socket = net.createConnection(daemonFiles(dir).socket);
-    let buf = '';
-    socket.on('connect', () => {
-      socket.write(`${raw}\n`);
-    });
-    socket.on('data', (chunk: Buffer) => {
-      buf += chunk.toString();
-      const nl = buf.indexOf('\n');
-      if (nl !== -1) {
-        try {
-          resolve(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>);
-        } catch (e) {
-          reject(e);
-        }
-        socket.destroy();
-      }
-    });
-    socket.on('error', reject);
-  });
-}
 
 const WORKSPACE_FIXTURE = FIXTURES.simpleTs.name;
 

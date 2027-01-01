@@ -69,12 +69,16 @@ export function callDaemonSocket(
   dir: string,
   req: { method: string; params: Record<string, unknown> },
 ): Promise<Record<string, unknown>> {
+  return sendRawToSocket(dir, JSON.stringify(req));
+}
+
+export function sendRawToSocket(dir: string, raw: string): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(daemonFiles(dir).socket);
     let buf = '';
 
     socket.on('connect', () => {
-      socket.write(`${JSON.stringify(req)}\n`);
+      socket.write(`${raw}\n`);
     });
 
     socket.on('data', (chunk: Buffer) => {
