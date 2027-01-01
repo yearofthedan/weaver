@@ -127,6 +127,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     pid: process.pid,
     fs: opts.fs,
     host: processHost,
+    isBusy: queue.isBusy,
     onShutdown: () => {
       idleTimer.stop();
       exitWatch.stop();

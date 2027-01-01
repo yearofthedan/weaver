@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { InMemoryFileSystem } from '../../../ports/__testHelpers__/in-memory-filesystem.js';
 import type { DaemonHost, DaemonServer, DaemonWatcher } from './lifecycle.js';
 import { runLifecycle } from './lifecycle.js';
@@ -20,15 +20,23 @@ function makeFakeHost(): DaemonHost & {
   };
 }
 
-function makeFakeServer(): DaemonServer & { listenedPath: string | null; closed: boolean } {
+function makeFakeServer(): DaemonServer & {
+  listenedPath: string | null;
+  closed: boolean;
+  connections: number;
+} {
   return {
     listenedPath: null,
     closed: false,
+    connections: 0,
     listen(p) {
       this.listenedPath = p;
     },
     close() {
       this.closed = true;
+    },
+    openConnections() {
+      return this.connections;
     },
   };
 }
@@ -50,6 +58,7 @@ function makeOpts(
     sockPath: SOCK_PATH,
     pidPath: LOCK_PATH,
     pid: 12345,
+    isBusy: () => false,
     ...overrides,
   };
 }
@@ -352,6 +361,120 @@ describe('daemon lifecycle', () => {
       host.capturedHandlers.get('SIGTERM')?.();
 
       expect(onShutdown).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('retiring', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function startRetiring(
+      fs: InMemoryFileSystem,
+      overrides: Partial<LifecycleOpts> = {},
+      host = makeFakeHost(),
+    ) {
+      const server = makeFakeServer();
+      const watcher = makeFakeWatcher();
+      const logger = { cleanup: vi.fn() };
+      const onShutdown = vi.fn();
+      const started = runLifecycle(
+        makeOpts({
+          fs,
+          host,
+          startServer: () => server,
+          startWatcher: () => watcher,
+          signalReady: () => fs.writeFile(SOCK_PATH, ''),
+          logger,
+          onShutdown,
+          ...overrides,
+        }),
+      );
+      return { host, server, watcher, logger, onShutdown, started };
+    }
+
+    it('removes its files at once and keeps the server open while a connection is open', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, watcher, logger, onShutdown, started } = startRetiring(fs);
+      const lifecycle = await started;
+      server.connections = 1;
+
+      lifecycle.retire();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(fs.exists(SOCK_PATH)).toBe(false);
+      expect(fs.exists(LOCK_PATH)).toBe(false);
+      expect(logger.cleanup).toHaveBeenCalledOnce();
+      expect(server.closed).toBe(false);
+      expect(watcher.stop).toHaveBeenCalledOnce();
+      expect(onShutdown).toHaveBeenCalledOnce();
+      expect(host.exitCode).toBeNull();
+    });
+
+    it('exits once the last connection closes', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, started } = startRetiring(fs);
+      const lifecycle = await started;
+      server.connections = 1;
+      lifecycle.retire();
+
+      await vi.advanceTimersByTimeAsync(10);
+      expect(host.exitCode).toBeNull();
+
+      server.connections = 0;
+      await vi.advanceTimersByTimeAsync(10);
+      expect(host.exitCode).toBe(0);
+    });
+
+    it('waits for the queue as well as the connections', async () => {
+      const fs = new InMemoryFileSystem();
+      let busy = true;
+      const { host, started } = startRetiring(fs, { isBusy: () => busy });
+      const lifecycle = await started;
+      lifecycle.retire();
+
+      await vi.advanceTimersByTimeAsync(20);
+      expect(host.exitCode).toBeNull();
+
+      busy = false;
+      await vi.advanceTimersByTimeAsync(10);
+      expect(host.exitCode).toBe(0);
+    });
+
+    it('leaves the files of a daemon that has taken the lockfile over', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, logger, started } = startRetiring(fs);
+      const lifecycle = await started;
+      const otherLock = '{"pid":54321,"startedAt":1700000000000,"usedAt":7}';
+      fs.writeFile(LOCK_PATH, otherLock);
+
+      lifecycle.retire();
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(fs.readFile(LOCK_PATH)).toBe(otherLock);
+      expect(fs.exists(SOCK_PATH)).toBe(true);
+      expect(server.closed).toBe(false);
+      expect(logger.cleanup).not.toHaveBeenCalled();
+      expect(host.exitCode).toBe(0);
+    });
+
+    it('retires once however often it is asked', async () => {
+      const fs = new InMemoryFileSystem();
+      const exit = vi.fn();
+      const host = { ...makeFakeHost(), exit };
+      const { logger, started } = startRetiring(fs, {}, host);
+      const lifecycle = await started;
+
+      lifecycle.retire();
+      lifecycle.retire();
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(logger.cleanup).toHaveBeenCalledOnce();
+      expect(exit).toHaveBeenCalledExactlyOnceWith(0);
     });
   });
 

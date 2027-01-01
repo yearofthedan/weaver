@@ -9,6 +9,7 @@ export interface DaemonHost {
 export interface DaemonServer {
   listen(path: string): void;
   close(): void;
+  openConnections(): number;
 }
 
 export interface DaemonWatcher {
@@ -24,15 +25,19 @@ export interface DaemonLifecycleOpts {
   startServer: () => DaemonServer;
   startWatcher: () => DaemonWatcher;
   signalReady: () => void;
+  isBusy: () => boolean;
   logger?: { cleanup(): void };
   onShutdown?: () => void;
 }
 
 export interface DaemonLifecycle {
   shutdown: () => void;
+  retire: () => void;
   markUsed: () => void;
   usedAt: () => number;
 }
+
+const DRAIN_CHECK_MS = 10;
 
 export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLifecycle> {
   const {
@@ -44,6 +49,7 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
     startServer,
     startWatcher,
     signalReady,
+    isBusy,
     logger,
     onShutdown,
   } = opts;
@@ -52,6 +58,7 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
   let usedAt = startedAt;
   let server: DaemonServer | undefined;
   let watcher: DaemonWatcher | undefined;
+  let retired = false;
 
   function isLockfileOurs(): boolean {
     return readLockfileAt(pidPath, fs)?.pid === pid;
@@ -63,8 +70,7 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
     fs.rename(tmpPath, pidPath);
   }
 
-  function releaseFiles(): void {
-    server?.close();
+  function removeFiles(): void {
     logger?.cleanup();
     for (const path of [sockPath, pidPath]) {
       try {
@@ -73,11 +79,33 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
     }
   }
 
+  function releaseFiles(): void {
+    server?.close();
+    removeFiles();
+  }
+
   function shutdown(): void {
     void watcher?.stop();
     if (isLockfileOurs()) releaseFiles();
     onShutdown?.();
     host.exit(0);
+  }
+
+  function exitWhenDrained(): void {
+    if ((server?.openConnections() ?? 0) === 0 && !isBusy()) {
+      host.exit(0);
+      return;
+    }
+    setTimeout(exitWhenDrained, DRAIN_CHECK_MS);
+  }
+
+  function retire(): void {
+    if (retired) return;
+    retired = true;
+    if (isLockfileOurs()) removeFiles();
+    void watcher?.stop();
+    onShutdown?.();
+    exitWhenDrained();
   }
 
   function markUsed(): void {
@@ -103,5 +131,5 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
 
   signalReady();
 
-  return { shutdown, markUsed, usedAt: () => usedAt };
+  return { shutdown, retire, markUsed, usedAt: () => usedAt };
 }

@@ -4,8 +4,13 @@ export function createRequestServer(opts: {
   enqueue: (socket: net.Socket, line: string) => void;
   onConnection: () => void;
   logError: (err: Error) => void;
-}): net.Server {
-  return net.createServer((socket) => {
+}): net.Server & { openConnections: () => number } {
+  let openConnections = 0;
+  const server = net.createServer((socket) => {
+    openConnections++;
+    socket.on('close', () => {
+      openConnections--;
+    });
     opts.onConnection();
     let buf = '';
     socket.on('data', (chunk: Buffer) => {
@@ -18,4 +23,5 @@ export function createRequestServer(opts: {
     });
     socket.on('error', (err) => opts.logError(err));
   });
+  return Object.assign(server, { openConnections: () => openConnections });
 }
