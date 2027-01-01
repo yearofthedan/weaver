@@ -41,7 +41,7 @@ async function untilConnectionsAreRefused(socket: string): Promise<void> {
   throw new Error(`${socket} is still accepting connections`);
 }
 
-describe('a ping that finds no usable daemon', () => {
+describe('a command that finds no usable daemon', () => {
   test.afterEach(({ dir }) => {
     if (readLockfile(dir, nodeFs)?.pid !== process.pid) killDaemon(dir);
     removeDaemonFiles(dir, nodeFs);
