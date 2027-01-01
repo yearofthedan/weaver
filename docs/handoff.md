@@ -19,11 +19,13 @@ Context that isn't in the command or internals docs — things you need to know 
 5. [`docs/quality.md`](quality.md) — testing and reliability expectations
 
 **Picking up a task?** Tasks have one of three tags:
-- **`[chore]`** → implementation is unambiguous; do it directly, with no plan. Any decision context is in the task description. Use for deferred admin tasks (dependency bumps, doc edits, config changes, dead code removal). Inline refactors spotted during a session don't need an entry — apply them in a separate commit and move on.
-- **`[needs investigation]`** → something is broken, root cause not yet confirmed. Run `investigate` to reproduce the failure and confirm the cause; it writes both into the entry and re-tags it.
-- **`[needs design]`** → problem understood, solution not yet agreed. Run `implement`, which plans the change with the user before building it.
+- **`[chore]`** → implementation is unambiguous; do it directly, with no plan. Any decision context is in the task description. Use for deferred admin tasks (dependency bumps, text and doc edits, small config changes, dead code removal). If you find yourself unsure how to implement it, change the tag to `[needs design]`. Inline refactors spotted during a session don't need an entry — apply them in a separate commit and move on.
+- **`[needs investigation]`** → something is broken, root cause not yet confirmed. Run `investigate` to reproduce the failure and confirm the cause; it writes both into the entry and re-tags it. A bug whose cause is genuinely obvious is `[needs design]` or a `[chore]`, not this.
+- **`[needs design]`** → problem understood, solution not yet agreed. Run `implement`: its plan, once the user approves it, is the design.
 
-An agent discovering new work should add a `[needs design]` entry and move on — do not design it in the same session.
+A `[needs investigation]` or `[needs design]` task cannot be downgraded to a direct fix by *claiming* you already know the cause or the design. The tag is lowered only by running `investigate`, or by the user approving an `implement` plan.
+
+An agent discovering new work asks the user before adding an entry for it, and does not design it in the same session.
 
 **Finishing a task?**
 1. Remove the entry below in the same commit as the fix
