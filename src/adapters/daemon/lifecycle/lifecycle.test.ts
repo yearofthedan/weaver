@@ -317,7 +317,7 @@ describe('daemon lifecycle', () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
 
-      const shutdown = await runLifecycle(
+      const lifecycle = await runLifecycle(
         makeOpts({
           fs,
           host,
@@ -328,7 +328,7 @@ describe('daemon lifecycle', () => {
         }),
       );
 
-      expect(shutdown).not.toThrow();
+      expect(() => lifecycle.shutdown()).not.toThrow();
     });
   });
 
@@ -352,6 +352,88 @@ describe('daemon lifecycle', () => {
       host.capturedHandlers.get('SIGTERM')?.();
 
       expect(onShutdown).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('the lockfile usedAt', () => {
+    function start(fs: InMemoryFileSystem) {
+      return runLifecycle(
+        makeOpts({
+          fs,
+          host: makeFakeHost(),
+          startServer: () => makeFakeServer(),
+          startWatcher: () => makeFakeWatcher(),
+          signalReady: () => {},
+        }),
+      );
+    }
+
+    it('is written at startup, as the same instant as startedAt', async () => {
+      const fs = new InMemoryFileSystem();
+
+      await start(fs);
+
+      const lock = JSON.parse(fs.readFile(LOCK_PATH)) as { startedAt: number; usedAt: number };
+      expect(lock.usedAt).toBe(lock.startedAt);
+    });
+
+    it('moves when the daemon records a use', async () => {
+      const fs = new InMemoryFileSystem();
+      const lifecycle = await start(fs);
+      const atStartup = lifecycle.usedAt();
+      vi.useFakeTimers();
+      vi.setSystemTime(atStartup + 5_000);
+
+      lifecycle.markUsed();
+      vi.useRealTimers();
+
+      expect(lifecycle.usedAt()).toBe(atStartup + 5_000);
+      expect(JSON.parse(fs.readFile(LOCK_PATH))).toMatchObject({ usedAt: atStartup + 5_000 });
+    });
+
+    it('is replaced by a rename of a temp file, never written in place', async () => {
+      const fs = new InMemoryFileSystem();
+      const lifecycle = await start(fs);
+      const writePaths: string[] = [];
+      const written = fs.writeFile.bind(fs);
+      fs.writeFile = (p, c) => {
+        writePaths.push(p);
+        written(p, c);
+      };
+      const rename = vi.spyOn(fs, 'rename');
+
+      lifecycle.markUsed();
+
+      expect(writePaths).toEqual([`${LOCK_PATH}.12345.tmp`]);
+      expect(rename).toHaveBeenCalledExactlyOnceWith(`${LOCK_PATH}.12345.tmp`, LOCK_PATH);
+    });
+
+    it('is left alone, in memory and on disk, when the lockfile names another daemon', async () => {
+      const fs = new InMemoryFileSystem();
+      const lifecycle = await start(fs);
+      const atStartup = lifecycle.usedAt();
+      const otherLock = '{"pid":54321,"startedAt":1700000000000,"usedAt":7}';
+      fs.writeFile(LOCK_PATH, otherLock);
+
+      lifecycle.markUsed();
+
+      expect(fs.readFile(LOCK_PATH)).toBe(otherLock);
+      expect(lifecycle.usedAt()).toBe(atStartup);
+    });
+
+    it('keeps the old value in memory when the write fails', async () => {
+      const fs = new InMemoryFileSystem();
+      const lifecycle = await start(fs);
+      const atStartup = lifecycle.usedAt();
+      const lockBefore = fs.readFile(LOCK_PATH);
+      fs.writeFile = () => {
+        throw new Error('ENOSPC: no space left on device');
+      };
+
+      lifecycle.markUsed();
+
+      expect(lifecycle.usedAt()).toBe(atStartup);
+      expect(fs.readFile(LOCK_PATH)).toBe(lockBefore);
     });
   });
 
@@ -380,7 +462,7 @@ describe('daemon lifecycle', () => {
       const fs = new InMemoryFileSystem();
       const { host, server, watcher, logger, onShutdown, started } = startWithSocket(fs);
 
-      (await started)();
+      (await started).shutdown();
 
       expect(watcher.stop).toHaveBeenCalledOnce();
       expect(server.closed).toBe(true);
@@ -394,11 +476,11 @@ describe('daemon lifecycle', () => {
     it('exits without touching the files of a daemon that has taken the lockfile over', async () => {
       const fs = new InMemoryFileSystem();
       const { host, server, watcher, logger, onShutdown, started } = startWithSocket(fs);
-      const shutdown = await started;
+      const lifecycle = await started;
       const otherLock = '{"pid":54321,"startedAt":1700000000000}';
       fs.writeFile(LOCK_PATH, otherLock);
 
-      shutdown();
+      lifecycle.shutdown();
 
       expect(fs.readFile(LOCK_PATH)).toBe(otherLock);
       expect(fs.exists(SOCK_PATH)).toBe(true);
@@ -415,10 +497,10 @@ describe('daemon lifecycle', () => {
     ])('leaves the socket when the lockfile %s', async (_label, damage) => {
       const fs = new InMemoryFileSystem();
       const { host, started } = startWithSocket(fs);
-      const shutdown = await started;
+      const lifecycle = await started;
       damage(fs);
 
-      shutdown();
+      lifecycle.shutdown();
 
       expect(fs.exists(SOCK_PATH)).toBe(true);
       expect(host.exitCode).toBe(0);

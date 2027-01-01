@@ -118,10 +118,10 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     now: Date.now,
     isBusy: queue.isBusy,
     isWorkspaceGone: createWorkspaceRootCheck(absWorkspace),
-    exit: () => shutdown(),
+    exit: () => lifecycle.shutdown(),
   });
 
-  const shutdown = await runLifecycle({
+  const lifecycle = await runLifecycle({
     sockPath,
     pidPath,
     pid: process.pid,

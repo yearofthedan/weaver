@@ -28,7 +28,13 @@ export interface DaemonLifecycleOpts {
   onShutdown?: () => void;
 }
 
-export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<() => void> {
+export interface DaemonLifecycle {
+  shutdown: () => void;
+  markUsed: () => void;
+  usedAt: () => number;
+}
+
+export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLifecycle> {
   const {
     sockPath,
     pidPath,
@@ -42,8 +48,20 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<() => voi
     onShutdown,
   } = opts;
 
+  const startedAt = Date.now();
+  let usedAt = startedAt;
   let server: DaemonServer | undefined;
   let watcher: DaemonWatcher | undefined;
+
+  function isLockfileOurs(): boolean {
+    return readLockfileAt(pidPath, fs)?.pid === pid;
+  }
+
+  function writeLockfile(at: number): void {
+    const tmpPath = `${pidPath}.${pid}.tmp`;
+    fs.writeFile(tmpPath, JSON.stringify({ pid, startedAt, usedAt: at }));
+    fs.rename(tmpPath, pidPath);
+  }
 
   function releaseFiles(): void {
     server?.close();
@@ -57,15 +75,26 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<() => voi
 
   function shutdown(): void {
     void watcher?.stop();
-    if (readLockfileAt(pidPath, fs)?.pid === pid) releaseFiles();
+    if (isLockfileOurs()) releaseFiles();
     onShutdown?.();
     host.exit(0);
+  }
+
+  function markUsed(): void {
+    if (!isLockfileOurs()) return;
+    const at = Date.now();
+    try {
+      writeLockfile(at);
+    } catch {
+      return;
+    }
+    usedAt = at;
   }
 
   host.onSignal('SIGTERM', shutdown);
   host.onSignal('SIGINT', shutdown);
 
-  fs.writeFile(pidPath, JSON.stringify({ pid, startedAt: Date.now() }));
+  writeLockfile(startedAt);
 
   server = startServer();
   server.listen(sockPath);
@@ -74,5 +103,5 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<() => voi
 
   signalReady();
 
-  return shutdown;
+  return { shutdown, markUsed, usedAt: () => usedAt };
 }

@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { afterEach, describe, expect } from 'vite-plus/test';
 import { fixtureTest as test } from '../../../__testHelpers__/helpers.js';
 import { NodeFileSystem } from '../../../ports/node-filesystem.js';
+import type { DaemonLifecycle } from './lifecycle.js';
 import { runLifecycle } from './lifecycle.js';
 
 describe('two daemons started for one workspace', () => {
@@ -13,11 +14,11 @@ describe('two daemons started for one workspace', () => {
     for (const server of servers.splice(0)) server.close();
   });
 
-  async function start(sockPath: string, pidPath: string, pid: number): Promise<() => void> {
+  async function start(sockPath: string, pidPath: string, pid: number): Promise<DaemonLifecycle> {
     fs.rmSync(sockPath, { force: true });
     const server = net.createServer();
     servers.push(server);
-    const shutdown = await runLifecycle({
+    const lifecycle = await runLifecycle({
       sockPath,
       pidPath,
       pid,
@@ -28,7 +29,7 @@ describe('two daemons started for one workspace', () => {
       signalReady: () => {},
     });
     if (!server.listening) await new Promise((resolve) => server.once('listening', resolve));
-    return shutdown;
+    return lifecycle;
   }
 
   function connects(sockPath: string): Promise<boolean> {
@@ -45,10 +46,10 @@ describe('two daemons started for one workspace', () => {
   test('keeps the second reachable when the first exits on its own', async ({ dir }) => {
     const sockPath = path.join(dir, 'd.sock');
     const pidPath = path.join(dir, 'd.pid');
-    const shutDownFirst = await start(sockPath, pidPath, 11111);
+    const first = await start(sockPath, pidPath, 11111);
     await start(sockPath, pidPath, 22222);
 
-    shutDownFirst();
+    first.shutdown();
 
     expect(JSON.parse(fs.readFileSync(pidPath, 'utf8'))).toMatchObject({ pid: 22222 });
     expect(await connects(sockPath)).toBe(true);
