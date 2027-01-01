@@ -29,7 +29,7 @@ Tests are colocated with the code they exercise (`*.test.ts` beside each source 
 pnpm test        # unit + integration
 pnpm test:eval   # eval-harness invariants (no model server)
 pnpm eval        # full LLM skill eval (needs a local model server — see docs/eval-design.md)
-pnpm check       # vp check + build + coverage + test:eval (full check; also what CI runs)
+pnpm check       # every check CI runs: format, lint, module rules, build, tests with coverage, eval tests, typechecks
 ```
 
 Tests that use `runBuiltCliCommand` (`src/__testHelpers__/process-helpers.ts`) run `dist/`, not `src/`, because build identity is only observable on the built entry. They need `pnpm build` first; `pnpm check` builds before it tests.
@@ -60,7 +60,7 @@ Every push and PR to `main` runs these checks:
 
 | Workflow | What it does |
 |---|---|
-| **CI** (`ci.yml`) | `pnpm audit --prod --audit-level high` → `vp check` (format and lint) → build → full test suite |
+| **CI** (`ci.yml`) | `pnpm check` |
 | **CodeQL** (`codeql.yml`) | Static analysis with GitHub's `security-extended` query suite. Also runs on a weekly cron to catch newly-discovered patterns in existing code |
 | **Quality feedback** (`quality-feedback.yml`) | Stryker mutation testing (weekly + on push to main). Triggers Claude Code triage when mutation score drops below 75 |
 
