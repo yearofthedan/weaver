@@ -23,11 +23,6 @@
       "matchUpdateTypes": ["patch", "minor"],
       "automerge": true,
       "description": "Automerge patch and minor .node-version bumps — CI installs node from this file. Node majors change the runtime the repo is tested on, so they stay manual."
-    },
-    {
-      "matchDepNames": ["vitest", "@vitest/coverage-v8"],
-      "allowedVersions": "<5.0.0",
-      "description": "Vitest 5 matches testNamePattern against the suite chain joined with ' > ', while @stryker-mutator/vitest-runner 10.0.0 builds its filter from space-joined names. No mutant then selects a test to run, so every covered mutant is reported Survived. Unpin when stryker-mutator/stryker-js#6214 ships (issue #6210)."
     }
   ]
 }

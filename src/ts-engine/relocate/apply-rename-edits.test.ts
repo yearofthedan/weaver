@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import type { Engine, FileTextEdit } from "../../operations/engine.js";
 import { applyRenameEdits } from "./apply-rename-edits.js";

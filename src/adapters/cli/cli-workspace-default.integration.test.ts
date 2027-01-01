@@ -1,4 +1,4 @@
-import { afterEach, describe, expect } from "vitest";
+import { afterEach, describe, expect } from "vite-plus/test";
 import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import {
   killDaemon,

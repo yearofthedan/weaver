@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { createLogger, type LogEntry } from "./logger.js";
 import { daemonFiles } from "./paths.js";

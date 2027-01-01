@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { readFileOrThrow } from "./read-file.js";
 
 vi.mock("node:fs", async (importOriginal) => {

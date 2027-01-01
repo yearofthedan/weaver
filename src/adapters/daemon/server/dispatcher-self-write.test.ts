@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { afterEach, describe, expect, vi } from "vitest";
+import { afterEach, describe, expect, vi } from "vite-plus/test";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { TsMorphEngine } from "../../../ts-engine/engine.js";
 import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";

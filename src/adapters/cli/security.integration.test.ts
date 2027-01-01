@@ -1,7 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { FIXTURES, readFile, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import {
   killDaemon,

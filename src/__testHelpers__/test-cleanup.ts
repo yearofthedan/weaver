@@ -1,4 +1,4 @@
-import { afterEach } from "vitest";
+import { afterEach } from "vite-plus/test";
 import { engineProvider } from "../adapters/daemon/freshness/engine-provider.js";
 import { TsMorphEngine } from "../ts-engine/engine.js";
 

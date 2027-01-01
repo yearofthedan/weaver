@@ -23,7 +23,7 @@ const scenarioFiles = testFiles.map((test) => {
   return base;
 });
 
-const run = spawnSync("pnpm", ["exec", "vitest", "run", ...testFiles], {
+const run = spawnSync("pnpm", ["exec", "vp", "test", "run", ...testFiles], {
   cwd: repo,
   stdio: "inherit",
   env: { ...process.env, WEAVER_APPROVE: scenarioFiles.join("\n") },

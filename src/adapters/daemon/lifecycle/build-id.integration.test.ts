@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { afterEach, describe, expect } from "vitest";
+import { afterEach, describe, expect } from "vite-plus/test";
 import { FIXTURES, PROJECT_ROOT, fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import {
   BUILT_CLI_ENTRY,
@@ -40,7 +40,7 @@ function spawnFakeDaemon(workspaceDir: string, buildId: number): Promise<ChildPr
       reject(new Error("Timed out waiting for fake daemon ready signal"));
     }, 15_000);
 
-    // biome-ignore lint/style/noNonNullAssertion: stderr is always available since stdio[2] is "pipe"
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- stderr is always available since stdio[2] is "pipe"
     child.stderr!.on("data", (chunk: Buffer) => {
       buf += chunk.toString();
       for (const line of buf.split("\n")) {

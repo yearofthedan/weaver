@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryFileSystem } from "../../../ports/__testHelpers__/in-memory-filesystem.js";
 import { createDiskStamps } from "./disk-stamps.js";
 import { buildWatcherCallbacks } from "./watcher-callbacks.js";

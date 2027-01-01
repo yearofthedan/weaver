@@ -1,5 +1,10 @@
-savePrefix: '' # pin exact versions on `pnpm add` — no auto-updating range prefixes
+savePrefix: "" # pin exact versions on `pnpm add` — no auto-updating range prefixes
 allowBuilds:
   esbuild: false # platform binary comes from optional deps; no build step needed
 minimumReleaseAgeExclude:
-  - '@yearofthedan/warp@0.14.0'
+  - "@yearofthedan/warp@0.14.0"
+overrides:
+  vite@*: "catalog:"
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0

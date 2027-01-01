@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
-import { afterEach, describe, expect } from "vitest";
+import { afterEach, describe, expect } from "vite-plus/test";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { NodeFileSystem } from "../../../ports/node-filesystem.js";
 import { runLifecycle } from "./lifecycle.js";

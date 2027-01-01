@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import { EngineError } from "../../domain/errors.js";
 import { ProjectHost } from "./project-host.js";

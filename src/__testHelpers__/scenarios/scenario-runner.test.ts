@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { fixtureTest as test } from "../helpers.js";
 import {
   assertResponseMatches,
@@ -168,7 +168,7 @@ function scenarioOf(parts: {
     description: parts.description,
     given: { files: BEFORE },
     when: parts.when,
-    // biome-ignore lint/suspicious/noThenProperty: the Given/When/Then vocabulary of the format under test.
+    // oxlint-disable-next-line unicorn/no-thenable -- the Given/When/Then vocabulary of the format under test.
     then: parts.outcome,
   };
 }

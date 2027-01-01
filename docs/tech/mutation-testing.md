@@ -81,7 +81,7 @@ Compare the survivor *positions*, not the headline score. Two runs can both read
 `pnpm check` runs `rm -rf dist && tsc` and the full test suite. Two heavy vitest jobs on one machine kill the Stryker run part-way, silently — it stops mid-progress rather than reporting an error. Sequence the work: finish the run, read the numbers, then check.
 
 **Kill stryker processes before cleaning `.stryker-tmp`.**
-Stryker's sandbox directories (`.stryker-tmp/sandbox-*`) can't be removed by `rm -rf` while worker processes still have them open. Run `pkill -f stryker` and wait a moment before cleaning. Stale sandboxes also cause Biome to error with "Found a nested root configuration" — run `rm -rf .stryker-tmp` before `pnpm check`.
+Stryker's sandbox directories (`.stryker-tmp/sandbox-*`) can't be removed by `rm -rf` while worker processes still have them open. Run `pkill -f stryker` and wait a moment before cleaning. Run `rm -rf .stryker-tmp` before `pnpm check`.
 
 ## Triaging survivors
 

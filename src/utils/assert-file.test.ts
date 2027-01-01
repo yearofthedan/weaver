@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EngineError } from "../domain/errors.js";
 import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { assertFileExists, assertSupportedSourceFile } from "./assert-file.js";

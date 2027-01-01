@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { FrontLoadedCase } from "../cases/cases.js";
 import type { ModelStep } from "./agentic-loop.js";
 import type { ModelResponse, ToolCall } from "./call-model.js";

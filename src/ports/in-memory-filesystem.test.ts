@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { conformanceSuite } from "./__testHelpers__/filesystem-conformance.js";
 import { InMemoryFileSystem } from "./__testHelpers__/in-memory-filesystem.js";
 

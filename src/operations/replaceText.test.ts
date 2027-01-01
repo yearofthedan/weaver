@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { makeThrowingScope } from "../ports/__testHelpers__/throwing-filesystem.js";

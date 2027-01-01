@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FIXTURES, fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { killDaemon, spawnAndWaitForReady } from "../../../__testHelpers__/process-helpers.js";
 import { InMemoryFileSystem } from "../../../ports/__testHelpers__/in-memory-filesystem.js";

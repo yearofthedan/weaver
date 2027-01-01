@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { afterEach, describe, expect } from "vitest";
+import { afterEach, describe, expect } from "vite-plus/test";
 import {
   FIXTURES,
   type FixtureName,

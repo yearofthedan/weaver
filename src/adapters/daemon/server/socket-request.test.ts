@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { handleSocketRequest } from "./socket-request.js";
 
 function harness(buildId: number | null = 1700000000000) {

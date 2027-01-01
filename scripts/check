@@ -1,5 +1,5 @@
 #!/bin/sh
-# help: Run every local check: biome, the module rules warp.yaml allows, the build, coverage, the eval suite and both typechecks.
+# help: Run every local check: format and lint, the module rules warp.yaml allows, the build, coverage, the eval suite and both typechecks.
 
 set -eu
 

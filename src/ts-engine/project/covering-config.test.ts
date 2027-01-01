@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import * as path from "node:path";
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import { ProjectHost } from "./project-host.js";
 

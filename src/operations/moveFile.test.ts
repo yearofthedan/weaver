@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { WorkspaceScope } from "../domain/workspace-scope.js";
 import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";

@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { NodeFileSystem } from "../../ports/node-filesystem.js";

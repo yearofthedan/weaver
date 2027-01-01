@@ -1,8 +1,8 @@
 export function isHostedEndpointConfigured(): boolean {
   return Boolean(
     process.env.WEAVER_EVAL_BASE_URL &&
-      process.env.WEAVER_EVAL_MODEL &&
-      process.env.WEAVER_EVAL_API_KEY,
+    process.env.WEAVER_EVAL_MODEL &&
+    process.env.WEAVER_EVAL_API_KEY,
   );
 }
 

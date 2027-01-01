@@ -1,4 +1,4 @@
-import { afterAll, describe } from "vitest";
+import { afterAll, describe } from "vite-plus/test";
 import { fixtureTest as test } from "../helpers.js";
 import { writeApprovedResponses } from "./scenario-approve.js";
 import { executeScenario, loadScenarios, type Run } from "./scenario-runner.js";

@@ -1,5 +1,5 @@
 import { type Diagnostic, DiagnosticCategory, type RootedFilePath } from "typescript/sync";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { semanticErrorReport } from "./semantic-error-report.js";
 
 function diagnostic(overrides: Partial<Diagnostic> = {}): Diagnostic {

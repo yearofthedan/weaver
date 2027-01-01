@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as net from "node:net";
 import * as path from "node:path";
-import { afterEach, describe, expect, vi } from "vitest";
+import { afterEach, describe, expect, vi } from "vite-plus/test";
 import {
   FIXTURES,
   type FixtureName,

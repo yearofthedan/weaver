@@ -36,7 +36,7 @@ export const scenario = z
     description: z.string().optional(),
     given: fixtureBody,
     when: z.array(step).min(1),
-    // biome-ignore lint/suspicious/noThenProperty: `then` is the Given/When/Then vocabulary these files are written in; renaming it internally would put a mapping layer between the case file and the parsed object, and a scenario is never awaited so being thenable is inert.
+    // oxlint-disable-next-line unicorn/no-thenable -- `then` is the Given/When/Then vocabulary these files are written in; renaming it internally would put a mapping layer between the case file and the parsed object, and a scenario is never awaited so being thenable is inert.
     then: z.object({ response: response.optional(), files }),
   })
   .refine((value) => value.when.length > 1 || value.then.response !== undefined, {

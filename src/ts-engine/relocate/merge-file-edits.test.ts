@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { FileTextEdit } from "../../operations/engine.js";
 import { mergeFileEdits } from "./merge-file-edits.js";
 

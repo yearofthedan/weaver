@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { readTree } from "../../../__testHelpers__/scenarios/scenario-runner.js";
 import { dispatchRequest } from "./dispatcher.js";
@@ -17,7 +17,6 @@ const TSCONFIG_MATCHING_SFC = JSON.stringify({
 });
 
 const UTILS_CONTENT =
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: file content intentionally contains a template literal
   "export function greetUser(name: string): string {\n  return `Hello, ${name}`;\n}\n";
 const APP_VUE_CONTENT = `<script setup lang="ts">
 import { greetUser } from "./utils";

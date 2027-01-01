@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { InMemoryFileSystem } from "../../ports/__testHelpers__/in-memory-filesystem.js";
 import { rewriteMovedFileOwnImports } from "./rewrite-own-imports.js";
@@ -70,7 +70,7 @@ describe("rewriteMovedFileOwnImports", () => {
 
   describe("non-relative specifiers", () => {
     it("leaves bare module specifiers unchanged", () => {
-      const content = `import { describe } from "vitest";\n`;
+      const content = `import { describe } from "vite-plus/test";\n`;
       const scope = makeScope({
         "/project/src/counter.test.ts": content,
       });
@@ -80,7 +80,7 @@ describe("rewriteMovedFileOwnImports", () => {
         scope,
       );
       const result = scope.fs.readFile("/project/src/counter.test.ts");
-      expect(result).toContain(`from "vitest"`);
+      expect(result).toContain(`from "vite-plus/test"`);
     });
 
     it("leaves node: protocol specifiers unchanged", () => {

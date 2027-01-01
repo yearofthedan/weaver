@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import type { Engine } from "../engine.js";
 export function makeMockCompiler(overrides: Partial<Engine> = {}): Engine {
   return {

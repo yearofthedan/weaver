@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { expect } from "vite-plus/test";
 import type { DispatchResponse } from "../../adapters/daemon/server/dispatcher.js";
 import { expandResponseSugar } from "./scenario-schema.js";
 

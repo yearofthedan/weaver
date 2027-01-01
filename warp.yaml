@@ -166,9 +166,9 @@ project:
       dependencies: [adapters.cli, ts-engine]
   test:
     ruleset: { extends: [warp:test], rules: { local/single-value-export: off } }
-    provides: { testing: [npm:vitest, npm:tmp, 'node:*', shared, ports.helpers] }
+    provides: { testing: [npm:vite-plus, npm:tmp, 'node:*', shared, ports.helpers] }
     modules:
-      shared: { description: 'Test helpers, fixture projects and the scenario runner', dir: src/__testHelpers__, dependencies: [npm:vitest, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, adapters.daemon, npm:zod] }
+      shared: { description: 'Test helpers, fixture projects and the scenario runner', dir: src/__testHelpers__, dependencies: [npm:vite-plus, 'node:*', domain, ports.node-filesystem, utils.helpers, ts-engine, adapters.daemon, npm:zod] }
       tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure]

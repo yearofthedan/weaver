@@ -1,5 +1,5 @@
 import * as nodePath from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { InMemoryFileSystem } from "../../ports/__testHelpers__/in-memory-filesystem.js";
 import { type InstallSkillsContext, runInstallSkills } from "./install-skills.js";
 

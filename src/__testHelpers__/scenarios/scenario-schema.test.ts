@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { expandResponseSugar, scenarioFile } from "./scenario-schema.js";
 
 const SUCCESS = { response: { status: "success" } };
@@ -8,7 +8,7 @@ function scenarioOf(parts: { when?: unknown; outcome?: unknown } = {}): unknown 
     name: "a scenario",
     given: { files: { "a.ts": "" } },
     when: parts.when ?? [{ moveFile: { oldPath: "a.ts", newPath: "b.ts" } }],
-    // biome-ignore lint/suspicious/noThenProperty: the Given/When/Then vocabulary of the format under test.
+    // oxlint-disable-next-line unicorn/no-thenable -- the Given/When/Then vocabulary of the format under test.
     then: "outcome" in parts ? parts.outcome : SUCCESS,
   };
 }

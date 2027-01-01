@@ -1,4 +1,4 @@
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { fixtureTest as test } from "../__testHelpers__/helpers.js";
 import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
 import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
