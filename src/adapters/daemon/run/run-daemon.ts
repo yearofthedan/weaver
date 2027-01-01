@@ -1,7 +1,11 @@
 import type * as net from 'node:net';
+import * as os from 'node:os';
 import type { FileSystem } from '../../../ports/filesystem.js';
 import { TS_EXTENSIONS } from '../../../utils/extensions.js';
 import { walkFiles } from '../../../utils/file-walk.js';
+import { afterHandledRequest } from '../budget/after-handled-request.js';
+import { budgetBytes } from '../budget/budget-bytes.js';
+import { createBudgetPass } from '../budget/budget-pass.js';
 import { daemonSelfWrites } from '../freshness/daemon-self-writes.js';
 import type { EngineFactory } from '../freshness/engine-factory.js';
 import { engineProvider } from '../freshness/engine-provider.js';
@@ -28,6 +32,7 @@ interface DaemonOpts {
   workspace: string;
   fs: FileSystem;
   createEngine: EngineFactory;
+  budgetBytes?: number;
   verbose?: boolean;
 }
 
@@ -97,6 +102,18 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
   const { absWorkspace, sockPath, pidPath, logger } = prepareDaemonWorkspace(opts);
   recordWorkspaceStamps(absWorkspace);
 
+  const startBudgetPass = createBudgetPass({
+    cacheDir: daemonFiles(absWorkspace).dir,
+    budgetBytes:
+      opts.budgetBytes ??
+      budgetBytes({
+        totalMemBytes: os.totalmem(),
+        constrainedBytes: process.constrainedMemory(),
+      }),
+    fs: opts.fs,
+    usedAt: () => lifecycle.usedAt(),
+  });
+
   const idleTimer = startIdleTimer({
     now: Date.now,
     evict: engineProvider.stopCheck,
@@ -109,6 +126,11 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
         onActivity: idleTimer.reset,
         retire: (requested) => lifecycle.retireIfNotUsedSince(requested),
         onHandled: (method, durationMs, response) => {
+          afterHandledRequest({
+            method,
+            markUsed: () => lifecycle.markUsed(),
+            startPass: startBudgetPass,
+          });
           if (method !== 'ping') logger?.log(buildLogEntry(method, durationMs, response));
         },
       }),

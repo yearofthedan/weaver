@@ -10,11 +10,11 @@ const CLI_ENTRY = path.join(PROJECT_ROOT, 'src', 'main.ts');
 
 export function spawnAndWaitForReady(
   args: string[],
-  opts: { timeoutMs?: number; pipeStdin?: boolean; cwd?: string } = {},
+  opts: { timeoutMs?: number; pipeStdin?: boolean; cwd?: string; entry?: string } = {},
 ): Promise<ChildProcess> {
-  const { timeoutMs = 30_000, pipeStdin = false, cwd } = opts;
+  const { timeoutMs = 30_000, pipeStdin = false, cwd, entry = CLI_ENTRY } = opts;
   return new Promise((resolve, reject) => {
-    const child = spawn(TSX_BIN, [CLI_ENTRY, ...args], {
+    const child = spawn(TSX_BIN, [entry, ...args], {
       stdio: [pipeStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
       ...(cwd ? { cwd } : {}),
