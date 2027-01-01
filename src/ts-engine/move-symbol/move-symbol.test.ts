@@ -235,6 +235,111 @@ describe("tsMoveSymbol", () => {
     );
   });
 
+  test("keeps the CRLF line endings of a source the move leaves a statement in", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": 'export const first = 1;\r\n\r\nconsole.log("side effect");\r\n',
+      "src/index.ts": 'export * from "./a";\r\n',
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/a.ts")).toBe('console.log("side effect");\r\nexport {};\r\n');
+  });
+
+  test("keeps a destination's import of the name from a module that does not resolve", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": "export const first = 1;\n",
+      "src/b.ts": 'import { first } from "./missing";\n\nexport const kept = 1;\n',
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/b.ts")).toBe(
+      'import { first } from "./missing";\n\nexport const kept = 1;\n\nexport const first = 1;\n',
+    );
+  });
+
+  test("moves a symbol out of a source holding an import that does not resolve", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": 'import { absent } from "./missing";\n\nexport const first = 1;\n',
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/b.ts")).toBe("export const first = 1;\n");
+  });
+
+  test("keeps a destination's import of the name from a module that does not export it", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": "export const first = 1;\n",
+      "src/legacy.ts": "export const other = 1;\n",
+      "src/b.ts": 'import { first } from "./legacy";\n\nexport const kept = 1;\n',
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/b.ts")).toBe(
+      'import { first } from "./legacy";\n\nexport const kept = 1;\n\nexport const first = 1;\n',
+    );
+  });
+
+  test("moves a symbol between files the tsconfig does not include", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": '{"compilerOptions":{"strict":true},"include":["src/**/*.ts"]}',
+      "src/keep.ts": "export const kept = 1;\n",
+      "lib/a.ts": "export const first = 1;\n",
+      "lib/b.ts": "",
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "lib/a.ts"),
+      "first",
+      path.join(dir, "lib/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "lib/b.ts")).toBe("export const first = 1;\n");
+  });
+
   test("escapes a destination name holding a quote in the line a barrel gains", async ({
     seedInlineFixture,
   }) => {
