@@ -100,6 +100,23 @@ describe('createBudgetPass', () => {
     expect(daemon.asked).toEqual([]);
   });
 
+  test('asks nothing while the daemons are under the budget', async ({ dir }) => {
+    const fs = cacheWith(dir, {
+      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, 100),
+    });
+    const daemon = await probeAt(dir, DAEMON_A, 'agrees');
+
+    await runPass({
+      dir,
+      fs,
+      rows: [daemonRow(SELF_PID, 150), daemonRow(PID_A, 100)],
+      budgetBytes: 300 * MEGABYTE,
+    });
+
+    expect(daemon.asked).toEqual([]);
+  });
+
   test('asks nothing when the daemons hold exactly the budget', async ({ dir }) => {
     const fs = cacheWith(dir, {
       [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
