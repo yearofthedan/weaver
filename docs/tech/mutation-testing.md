@@ -194,7 +194,22 @@ Fixed gaps are removed. Remaining survivors by category:
 | `dispatcher.ts` | ObjectLiteral drops an invoke-body call argument to `{}` (`moveSymbol`'s `{ force }`, `searchText`'s `{ glob, excludeGlob, context, maxResults }`) | Pre-existing, untouched by this fix — the dispatcher-level `"dispatches moveSymbol/searchText and returns result shape"` smoke tests don't exercise `force`-conflict or glob-filtering behaviour, so dropping the whole options object doesn't change their observed output. Real per-operation option coverage gap at the dispatcher-integration layer (the options themselves are covered at the `operations/*.test.ts` unit layer), not something this routing fix touches. |
 | `dispatcher.ts` | `typeof result.typeErrorCount === "number"` forced to `true` (L421, `warn`-vs-`success` status derivation) | `result.typeErrorCount` is only ever `number \| undefined` in practice — set from `diagnostics.typeErrorCount` (always a number) or left untouched (always `undefined`). Measured 2026-11-29: applying this mutant by hand fails three tests in `dispatcher-post-write-diagnostics.test.ts`, so it is not equivalent — Stryker's vitest runner reports it as Survived regardless, the same classification behaviour the static `ObjectLiteral` rows above describe. |
 
-**`ts-engine/project/project-host.ts` (scoped run, 85.25% on 2026-12-08 — `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches it). This code sat in `engine.ts` until the module split; the line numbers below are from then:**
+**`ts-engine/project/compiler-process.ts` (scoped run 2027-01-01, 88.06% — only an explicit `--mutate` run reaches it):**
+
+| Area | Survivor | Why accepted |
+|------|----------|-------------|
+| `compiler-process.ts` | `markStale`'s `this.generation += 1` → `-= 1` | Equivalent: a program is current only when its generation equals the counter, so any change of the counter makes it stale. |
+| `compiler-process.ts` | `entry?.program?.dispose()` and `api?.close()` made non-optional | Equivalent: each sits in a `try` whose empty `catch` absorbs the throw. |
+| `compiler-process.ts` | `internals.client?.channel?.child` and `child?.on(...)` made non-optional | The chain reads private fields of TypeScript's API, which 7.1.2 always sets. It guards against a later release that renames them, where the check should go on without watching the child. |
+| `compiler-process.ts`, `project-host.ts` | The `cwd` handed to `new API(...)` dropped, or its `workspaceRoot \|\| undefined` forced either way | No difference found: every path the check passes is absolute, and both config parses carry the config's own path. Probed 2027-01-01 with a `types` package that only the config's folder holds: the answer was the same from the workspace, another folder and no `cwd`, on both parses. |
+
+**`adapters/daemon/freshness/engine-provider.ts` (scoped run 2027-01-01, 90.00%):**
+
+| Area | Survivor | Why accepted |
+|------|----------|-------------|
+| `engine-provider.ts` | `if (!this.createEngine) throw ...` → `if (false)`, and the throw uncovered | `runDaemon` and the test setup both set a factory before anything asks for an engine. Without the guard the next line throws a `TypeError` instead. |
+
+**`ts-engine/project/project-host.ts` (scoped run, 86.26% on 2027-01-01 — `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches it). This code sat in `engine.ts` until the module split; the line numbers below are from then:**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
@@ -202,6 +217,7 @@ Fixed gaps are removed. Remaining survivors by category:
 | `project-host.ts` | The null-and-empty guards on the LS returns — `getRenameLocations` (L308), `getReferencesAtPosition` (L337), `getFileReferences` (L348), including each `length === 0` clause | The TS LS never returns null or an empty array for an in-range position. |
 | `project-host.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}` (L314), `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` (L322–323), and `localizedErrorMessage ?? "Symbol cannot be renamed"` → `&&` (L317) | No test renames an import specifier, and the fallback message differs only for a non-renameable symbol the LS reports without a message. |
 | `project-host.ts` | `getEditsForFileRename`'s `if (!project.getSourceFile(oldPath))` → `true` (L387) and its `textChanges.length > 0` filter dropped or loosened (L394–395) | `addSourceFileAtPath` is idempotent, and the LS never returns file-rename edits with zero text changes. |
+| `project-host.ts` | `candidatesFor`'s `if (!candidates)` → `if (true)`, and its `candidateCache.set(...)` removed | The cache only saves repeating the config walk; the walk gives the same candidates until a signal clears it. |
 
 **`ts-engine/project/ts-config-candidates.ts` (scoped run 2026-12-26 — this file is new, and `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches it):**
 
@@ -217,7 +233,6 @@ Fixed gaps are removed. Remaining survivors by category:
 | `ts-config-candidates.ts` | `readConfigFile`'s `catch { return undefined; }` emptied to `{}` (L145) | Equivalent: falling off the end of an empty `catch` also returns `undefined`. Hand-applied: green. |
 | `ts-config-candidates.ts` | `configsInFolder`'s `catch` emptied — **no coverage** (L66) | The branch needs a directory `readdirSync` rejects; no fixture builds one. |
 | `ts-config-candidates.ts` | The four timeouts: the `for (;;)` body → `{}` (L43), `if (parent === dir) break;` → `if (false)` (L56), `if (firstPass)` → `if (true)` (L98), `walk.visited.add(resolved);` → `;` (L87) | Each stops the walk terminating or re-enqueues a reference forever. Counted as detected; hand-applied, the candidate test file exceeds a 40 s wall clock. |
-| `project-host.ts` | `invalidateProject`'s `this.candidateCache.clear()` removed | Equivalent on every path the scoped tests drive: a check refreshes each written file first, and `refreshFile` clears the same cache. Hand-applied: 488 tests across `src/ts-engine/project` and `src/daemon` stay green. Kept rather than deleted because nothing pins the refresh-first invariant. |
 
 **Stryker's Survived verdicts on this file are stale often enough that hand-applying is the only classification.** Scoped runs of this file have reported three mutants as Survived that hand-application kills: `configsInFolder`'s `names.filter(...)` → `names`, and `holdsOnlyReferences`' `> 0` → `true` and → `>= 0` — the same untrustworthiness of scoped runs that the configuration section warns about. Every Survived verdict above is therefore recorded with its hand-applied result, and the three stale ones are marked **Not equivalent**. **Enforce a cap in one place.** The 20-config limit was split across two loop conditions and the guard in `addCandidate`, and that left every one of the three mutants masked by the other two: hand-applying each alone kept the suite green, so no test could pin the cap. With the loops uncapped and the guard as the single enforcement point, the cap's own mutant is killed by `stops after the config cap`. **Scores on this file, all scoped runs:** 87.59 and 91.34 (2026-12-26, before and after the survivor cleanup), 91.04 (2026-12-26, after the walk rework — 134 mutants, 118 killed, 4 timeout, 11 survived, 1 no-coverage), against a break threshold of 75.
 
