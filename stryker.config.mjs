@@ -7,6 +7,7 @@ const config = {
   vitest: {
     configFile: 'vitest.stryker.config.ts',
     related: false,
+    pool: 'forks',
   },
   mutate: [
     // simplified: mutates utils, domain and ports only; upgrade when a run that adds ts-engine, operations and adapters finishes within the CI job's 90-minute timeout.

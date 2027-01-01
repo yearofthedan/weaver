@@ -46,6 +46,11 @@ describe('daemonFiles', () => {
   it('socket and lockfile paths are different for the same workspace', () => {
     expect(daemonFiles(WORKSPACE_A).socket).not.toBe(daemonFiles(WORKSPACE_A).lockfile);
   });
+
+  it('keeps the cache directory inside the test home, not the real one', () => {
+    expect(daemonFiles(WORKSPACE_A).dir).toBe(path.join(os.homedir(), '.cache', 'weaver'));
+    expect(os.homedir().startsWith(os.tmpdir())).toBe(true);
+  });
 });
 
 describe('isDaemonAlive', () => {

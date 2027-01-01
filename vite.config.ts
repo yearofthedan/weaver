@@ -28,7 +28,7 @@ export default defineConfig({
     testTimeout: 60_000,
     include: ['src/**/*.test.ts'],
     exclude: [...configDefaults.exclude, 'src/__testHelpers__/fixtures/*/**'],
-    setupFiles: ['./src/__testHelpers__/test-cleanup.ts'],
+    setupFiles: ['./src/__testHelpers__/test-home.ts', './src/__testHelpers__/test-cleanup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
