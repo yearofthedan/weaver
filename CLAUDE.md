@@ -14,7 +14,7 @@ pnpm test:mutate:file <path>  # one file (minutes); test:mutate:eval[:file] for 
 pnpm eval                     # LLM eval of skill files on a local Ollama model (docs/eval-design.md)
 ```
 
-dev-skills refuses a piped `./do` or `tsc` but doesn't watch `pnpm`, so send `pnpm check`'s output straight to a file (`> /tmp/check.log 2>&1`), then read its exit status and the file instead of re-running.
+Send the check's output straight to a file (`pnpm check > /tmp/check.log 2>&1`), then read its exit status and the file instead of re-running.
 
 ## Agent rules
 
@@ -42,7 +42,7 @@ Command and internals docs describe shipped behaviour, never planned work. `docs
 
 `implement` (dev-skills) is how every change gets built, with `investigate` first when a bug's cause is not confirmed. Tasks in `docs/handoff.md` carry a tag, defined there under *Start here*, that says which applies.
 
-Planning stays frontier-led, because a weaker model silently makes expensive design mistakes: a Sonnet-class main session only builds a plan the user has already approved.
+Plan on a frontier model, because a weaker one silently makes expensive design mistakes: a Sonnet-class main session only builds a plan the user has already approved.
 
 **Reproduce and verify on the real path, not a fixture copy.** The daemon, watcher, singleton compiler and project detection behave differently with real `node_modules`, a real `tsconfig.json` and cached compiler state, so a green `pnpm check` is not enough. Before a change is done, observe the promised behaviour through the CLI on a fresh build, the daemon, or a live-model eval. If that can't run in the session, the change is blocked: say so rather than leaving the check to the user.
 
