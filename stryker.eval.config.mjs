@@ -33,7 +33,7 @@ const config = {
     '.pnpm-store',
     'dist',
     'docs',
-    '.husky',
+    '.vite-hooks',
     '.claude/agent-notes',
     '.claude/agent-memory',
     '.github',

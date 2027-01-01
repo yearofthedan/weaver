@@ -36,7 +36,7 @@ const config = {
     'dist',
     'docs',
     'eval',
-    '.husky',
+    '.vite-hooks',
     '.claude',
     '.github',
     '.devcontainer',
