@@ -106,6 +106,44 @@ describe("ProjectHost.getTypeErrorsForFile", () => {
     expect(p.getTypeErrorsForFile(path.join(dir, "src/lib/b.ts"))).toBeNull();
   });
 
+  test("a file the first config does not reach is judged by a later config that does", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": config({}, { files: ["a.ts"] }),
+      "tsconfig.test.json": config({}, { files: ["t.ts"] }),
+      "a.ts": "export const x: number = 1;\n",
+      "t.ts": 'import { helper } from "./helper";\nexport const y: number = helper();\n',
+      "helper.ts": 'export function helper(): number {\n  return "not a number";\n}\n',
+    });
+    const p = new ProjectHost();
+
+    expect(p.getTypeErrorsForFile(path.join(dir, "helper.ts"))?.map((d) => d.code)).toEqual([2322]);
+  });
+
+  for (const signal of ["refreshFile", "invalidateProject"] as const) {
+    test(`after ${signal}, a config edited to name the file judges it`, async ({
+      seedInlineFixture,
+    }) => {
+      const dir = await seedInlineFixture({
+        "tsconfig.json": config({ strict: false }, { files: ["a.ts"] }),
+        "tsconfig.strict.json": config({}, { files: ["t.ts"] }),
+        "a.ts": 'import { helper } from "./helper";\nexport const x = helper("a");\n',
+        "t.ts": "export const y = 1;\n",
+        "helper.ts": "export function helper(label) {\n  return label;\n}\n",
+      });
+      const p = new ProjectHost();
+      const helper = path.join(dir, "helper.ts");
+
+      expect(p.getTypeErrorsForFile(helper)?.map((d) => d.code)).toEqual([]);
+
+      await seedInlineFixture({ "tsconfig.strict.json": config({}, { files: ["helper.ts"] }) });
+      p[signal](helper);
+
+      expect(p.getTypeErrorsForFile(helper)?.map((d) => d.code)).toEqual([7006]);
+    });
+  }
+
   test("a config edited to add a removed option lists the file unchecked, and removing it checks again", async ({
     seedInlineFixture,
   }) => {

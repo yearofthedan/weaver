@@ -78,6 +78,22 @@ describe("invalidation of the loaded engine", () => {
     expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
   });
 
+  test("markCheckStale makes the next check read from disk", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": "export const value: number = 1;\n",
+    });
+    const file = path.join(dir, "src/a.ts");
+    const engine = await getProjectEngine(dir);
+
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(0);
+
+    fs.writeFileSync(file, 'export const value: number = "not a number";\n');
+    markCheckStale();
+
+    expect((await engine.getTypeErrors(file))?.errorCount).toBe(1);
+  });
+
   test("refreshWrittenFile keeps the diagnostic program the post-write check built", async ({
     seedInlineFixture,
   }) => {

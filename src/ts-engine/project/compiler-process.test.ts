@@ -36,21 +36,10 @@ describe("CompilerProcess", () => {
     exitCode: number | null;
     signalCode: string | null;
     on(event: "error", listener: (error: Error) => void): void;
-    emitError(error: Error): void;
   }
 
-  function fakeApi(calls: string[]): { api: API; child: FakeChild } {
-    const listeners: Array<(error: Error) => void> = [];
-    const child: FakeChild = {
-      exitCode: null,
-      signalCode: null,
-      on: (_event, listener) => {
-        listeners.push(listener);
-      },
-      emitError: (error) => {
-        for (const listener of listeners) listener(error);
-      },
-    };
+  function fakeApi(calls: string[], programCodes: number[]): { api: API; child: FakeChild } {
+    const child: FakeChild = { exitCode: null, signalCode: null, on: () => {} };
     const api = {
       client: { channel: { child } },
       parseConfigFile: () => {
@@ -60,7 +49,7 @@ describe("CompilerProcess", () => {
       createProgram: () => {
         calls.push("createProgram");
         return {
-          getProgramDiagnostics: () => [],
+          getProgramDiagnostics: () => programCodes.map((code) => ({ code })),
           getSourceFile: () => ({}),
           getSemanticDiagnostics: () => {
             calls.push("getSemanticDiagnostics");
@@ -74,6 +63,19 @@ describe("CompilerProcess", () => {
       close: () => calls.push("close"),
     } as unknown as API;
     return { api, child };
+  }
+
+  function fakeCompiler(programCodes: number[] = []) {
+    const made: Array<{ calls: string[]; child: FakeChild }> = [];
+    const compiler = new CompilerProcess({
+      createApi: () => {
+        const calls: string[] = [];
+        const { api, child } = fakeApi(calls, programCodes);
+        made.push({ calls, child });
+        return api;
+      },
+    });
+    return { compiler, made };
   }
 
   const CANDIDATE: TsConfigCandidate = {
@@ -170,58 +172,70 @@ describe("CompilerProcess", () => {
     compiler.stop();
   });
 
-  test("never calls an API whose child has gone, by a check or by stop", () => {
-    const made: Array<{ calls: string[]; child: FakeChild }> = [];
-    const compiler = new CompilerProcess({
-      createApi: () => {
-        const calls: string[] = [];
-        const { api, child } = fakeApi(calls);
-        made.push({ calls, child });
-        return api;
-      },
-    });
-    expect(askFake(compiler)).toEqual([]);
-    expect(made[0].calls).toEqual(["parseConfigFile", "createProgram", "getSemanticDiagnostics"]);
+  for (const gone of [{ exitCode: 1 }, { signalCode: "SIGKILL" }]) {
+    test(`never calls an API whose child has gone with ${JSON.stringify(gone)}, by a check or by stop`, () => {
+      const { compiler, made } = fakeCompiler();
+      expect(askFake(compiler)).toEqual([]);
+      expect(made[0].calls).toEqual(["parseConfigFile", "createProgram", "getSemanticDiagnostics"]);
 
-    made[0].child.exitCode = 1;
+      Object.assign(made[0].child, gone);
+      made[0].calls.length = 0;
+
+      expect(askFake(compiler)).toEqual([]);
+      expect(made[0].calls).toEqual([]);
+      expect(made).toHaveLength(2);
+
+      Object.assign(made[1].child, gone);
+      made[1].calls.length = 0;
+
+      compiler.stop();
+      expect(made[1].calls).toEqual([]);
+    });
+  }
+
+  test("a rebuild after markStale reuses the process and releases the old program", () => {
+    const { compiler, made } = fakeCompiler();
+    expect(askFake(compiler)).toEqual([]);
     made[0].calls.length = 0;
 
-    expect(askFake(compiler)).toEqual([]);
-    expect(made[0].calls).toEqual([]);
-    expect(made).toHaveLength(2);
+    compiler.markStale();
 
-    made[1].child.exitCode = 1;
-    made[1].calls.length = 0;
-
-    compiler.stop();
-    expect(made[1].calls).toEqual([]);
-  });
-
-  test("a late error from a replaced child does not drop its replacement", () => {
-    const made: Array<{ calls: string[]; child: FakeChild }> = [];
-    const compiler = new CompilerProcess({
-      createApi: () => {
-        const calls: string[] = [];
-        const { api, child } = fakeApi(calls);
-        made.push({ calls, child });
-        return api;
-      },
-    });
     expect(askFake(compiler)).toEqual([]);
     expect(made).toHaveLength(1);
+    expect(made[0].calls).toEqual([
+      "parseConfigFile",
+      "createProgram",
+      "dispose",
+      "getSemanticDiagnostics",
+    ]);
+  });
 
-    made[0].child.exitCode = 1;
-    expect(askFake(compiler)).toEqual([]);
-    expect(made).toHaveLength(2);
+  test("a program refused for a removed option is released and not built again", () => {
+    const { compiler, made } = fakeCompiler([5102]);
 
-    made[0].child.emitError(new Error("the replaced child's error"));
-    made[1].calls.length = 0;
+    expect(askFake(compiler)).toBeUndefined();
+    expect(askFake(compiler)).toBeUndefined();
 
-    expect(askFake(compiler)).toEqual([]);
-    expect(made).toHaveLength(2);
-    expect(made[1].calls).toEqual(["getSemanticDiagnostics"]);
+    expect(made).toHaveLength(1);
+    expect(made[0].calls).toEqual(["parseConfigFile", "createProgram", "dispose"]);
+  });
+
+  test("stop lets a config that failed be tried again", () => {
+    let starts = 0;
+    const compiler = new CompilerProcess({
+      createApi: () => {
+        starts += 1;
+        throw new Error("cannot start");
+      },
+    });
+    expect(askFake(compiler)).toBeUndefined();
+    expect(askFake(compiler)).toBeUndefined();
+    expect(starts).toBe(2);
 
     compiler.stop();
+
+    expect(askFake(compiler)).toBeUndefined();
+    expect(starts).toBe(4);
   });
 
   test("a binary that cannot run leaves the file unchecked and throws nothing later", async ({

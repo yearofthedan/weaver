@@ -54,14 +54,6 @@ export class CompilerProcess {
   }
 
   stop(): void {
-    if (!hasGone(this.child)) {
-      for (const { program } of this.programs.values()) {
-        try {
-          program?.dispose();
-        } catch {}
-      }
-    }
-    this.programs.clear();
     this.failed.clear();
     this.drop();
   }
@@ -94,15 +86,13 @@ export class CompilerProcess {
 
   private start(): API {
     if (!this.api) {
-      const api = this.options.createApi?.() ?? new API({ cwd: this.options.cwd ?? process.cwd() });
+      const api = this.options.createApi?.() ?? new API({ cwd: this.options.cwd });
       // workaround: typescript 7.1.2 sync API exposes neither its child process nor the child's exit; remove when API reports either.
       const internals = api as unknown as { client?: { channel?: { child?: ProcessChild } } };
       const child = internals.client?.channel?.child;
       this.api = api;
       this.child = child;
-      child?.on("error", () => {
-        if (this.child === child) this.drop();
-      });
+      child?.on("error", () => {});
     }
     return this.api;
   }
@@ -113,10 +103,9 @@ export class CompilerProcess {
     this.api = undefined;
     this.child = undefined;
     this.programs.clear();
-    if (!api) return;
     if (hasGone(child)) return;
     try {
-      api.close();
+      api?.close();
     } catch {}
   }
 }
