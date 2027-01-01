@@ -194,30 +194,29 @@ Fixed gaps are removed. Remaining survivors by category:
 | `dispatcher.ts` | ObjectLiteral drops an invoke-body call argument to `{}` (`moveSymbol`'s `{ force }`, `searchText`'s `{ glob, excludeGlob, context, maxResults }`) | Pre-existing, untouched by this fix — the dispatcher-level `"dispatches moveSymbol/searchText and returns result shape"` smoke tests don't exercise `force`-conflict or glob-filtering behaviour, so dropping the whole options object doesn't change their observed output. Real per-operation option coverage gap at the dispatcher-integration layer (the options themselves are covered at the `operations/*.test.ts` unit layer), not something this routing fix touches. |
 | `dispatcher.ts` | `typeof result.typeErrorCount === "number"` forced to `true` (L421, `warn`-vs-`success` status derivation) | `result.typeErrorCount` is only ever `number \| undefined` in practice — set from `diagnostics.typeErrorCount` (always a number) or left untouched (always `undefined`). Measured 2026-11-29: applying this mutant by hand fails three tests in `dispatcher-post-write-diagnostics.test.ts`, so it is not equivalent — Stryker's vitest runner reports it as Survived regardless, the same classification behaviour the static `ObjectLiteral` rows above describe. |
 
-**`ts-engine/project/compiler-process.ts` (scoped run 2027-01-01, 88.06% — only an explicit `--mutate` run reaches it):**
+**`ts-engine/project/compiler-process.ts` (scoped run 2027-01-01):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
 | `compiler-process.ts` | `markStale`'s `this.generation += 1` → `-= 1` | Equivalent: a program is current only when its generation equals the counter, so any change of the counter makes it stale. |
 | `compiler-process.ts` | `entry?.program?.dispose()` and `api?.close()` made non-optional | Equivalent: each sits in a `try` whose empty `catch` absorbs the throw. |
-| `compiler-process.ts` | `internals.client?.channel?.child` and `child?.on(...)` made non-optional | The chain reads private fields of TypeScript's API, which 7.1.2 always sets. It guards against a later release that renames them, where the check should go on without watching the child. |
-| `compiler-process.ts`, `project-host.ts` | The `cwd` handed to `new API(...)` dropped, or its `workspaceRoot \|\| undefined` forced either way | No difference found: every path the check passes is absolute, and both config parses carry the config's own path. Probed 2027-01-01 with a `types` package that only the config's folder holds: the answer was the same from the workspace, another folder and no `cwd`, on both parses. |
+| `compiler-process.ts` | `internals.client?.channel?.child` and `child?.on(...)` made non-optional | TypeScript 7.1.2 always sets these private fields. If a later release renames them, the check still runs but can no longer tell that the compiler process has died. |
+| `compiler-process.ts`, `project-host.ts` | The `cwd` handed to `new API(...)` dropped, or its `workspaceRoot \|\| undefined` forced either way | No difference found. Every path the check passes is absolute, and a `types` package that only the config's folder holds is found whatever `cwd` is, whether TypeScript 7.1 or the config walk parsed the config. |
 
-**`adapters/daemon/freshness/engine-provider.ts` (scoped run 2027-01-01, 90.00%):**
+**`adapters/daemon/freshness/engine-provider.ts` (scoped run 2027-01-01):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
-| `engine-provider.ts` | `if (!this.createEngine) throw ...` → `if (false)`, and the throw uncovered | `runDaemon` and the test setup both set a factory before anything asks for an engine. Without the guard the next line throws a `TypeError` instead. |
+| `engine-provider.ts` | `if (!this.createEngine) throw ...` → `if (false)`; no test reaches the `throw` itself | `runDaemon` and the test setup both set a factory before anything asks for an engine. Without the guard the next line throws a `TypeError` instead. |
 
-**`ts-engine/project/project-host.ts` (scoped run, 86.26% on 2027-01-01 — `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches it). This code sat in `engine.ts` until the module split; the line numbers below are from then:**
+**`ts-engine/project/project-host.ts` (scoped run 2027-01-01):**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
 | `project-host.ts` | `addWorkspaceFiles`' `if (!this.workspaceRoot) return` and `new Project({ useInMemoryFileSystem: false })` → `{}` | `walkFiles` over an absent root yields nothing, and the options object matches ts-morph's defaults, so the project holds the same files either way. |
-| `project-host.ts` | The null-and-empty guards on the LS returns — `getRenameLocations` (L308), `getReferencesAtPosition` (L337), `getFileReferences` (L348), including each `length === 0` clause | The TS LS never returns null or an empty array for an in-range position. |
-| `project-host.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}` (L314), `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` (L322–323), and `localizedErrorMessage ?? "Symbol cannot be renamed"` → `&&` (L317) | No test renames an import specifier, and the fallback message differs only for a non-renameable symbol the LS reports without a message. |
-| `project-host.ts` | `getEditsForFileRename`'s `if (!project.getSourceFile(oldPath))` → `true` (L387) and its `textChanges.length > 0` filter dropped or loosened (L394–395) | `addSourceFileAtPath` is idempotent, and the LS never returns file-rename edits with zero text changes. |
-| `project-host.ts` | `candidatesFor`'s `if (!candidates)` → `if (true)`, and its `candidateCache.set(...)` removed | The cache only saves repeating the config walk; the walk gives the same candidates until a signal clears it. |
+| `project-host.ts` | The null-and-empty guards on the LS returns — `getRenameLocations`, `getReferencesAtPosition`, `getFileReferences`, including each `length === 0` clause | The TS LS never returns null or an empty array for an in-range position. |
+| `project-host.ts` | The rename options: `getRenameInfo`'s `{ allowRenameOfImportPath: false }` → `{}`, and `findRenameLocations`' `false, false, { allowRenameOfImportPath: false }` → `true`/`{}` | No test renames an import specifier, or asserts that a rename leaves strings and comments alone. |
+| `project-host.ts` | `candidatesFor`'s `if (!candidates)` → `if (true)`, and its `candidateCache.set(...)` removed | The cache saves repeating the config walk. Without it the answer differs only when a config is added or removed on disk before the cache is next cleared, and no test does that. |
 
 **`ts-engine/project/ts-config-candidates.ts` (scoped run 2026-12-26 — this file is new, and `src/ts-engine/**` is not in `stryker.config.mjs`'s `mutate` list, so only an explicit `--mutate` run reaches it):**
 
@@ -243,15 +242,6 @@ Fixed gaps are removed. Remaining survivors by category:
 | `sensitive-file.ts` | Regex mutations on `SENSITIVE_BASENAME_PATTERNS[0]` — `^` anchor drop, `$` drop, `.*` → `.` | Even without `^`, `service-account*.json` still matches all real filenames. Minor permissiveness; accepted. |
 | `sensitive-file.ts` | Regex mutation on `SENSITIVE_BASENAME_PATTERNS[1]` — `$` drop from `/-key\.json$/` | Slightly more permissive without `$`; still blocks all real key files. Accepted. |
 | `relative-path.ts` | Regex `.cts$` → `.cts` (drop `$` anchor) | `.cts` only appears at the end of filenames in practice; functional difference is zero. |
-| `engine.ts` | `if (!project) → if (true)` (caching guard line 17) and `if (tsConfigPath) → if (true)` (branch line 18) | Always rebuilding the project is slower but produces identical results. Caching is a performance concern, not a correctness concern. |
-| `engine.ts` | `new Project({ useInMemoryFileSystem: false }) → new Project({})` (line 24) | The default for ts-morph Project when no tsconfig is given; functionally equivalent for standalone file analysis. |
-| `engine.ts` | `refreshFile` whole-body no-op and related boolean mutations (lines 45–49) | `refreshFile` effects are only visible via subsequent compiler queries. Tests don't assert on post-refresh content; adding such tests would require disk writes and re-queries — a reasonable tradeoff to leave as-is. |
-| `engine.ts` | `if (!sourceFile) → if (true)` at lines 55, 68, 95, 115 | `addSourceFileAtPath` is idempotent; calling it on an already-loaded file is a no-op. The mutation `if (true)` is semantically equivalent when the file is already in the project. `if (false)` variants were killed by the no-tsconfig tests. |
-| `engine.ts` | Null guards `if (!locs \|\| locs.length === 0)`, `if (!refs \|\| ...)`, `if (!defs \|\| ...)` | TypeScript LS always returns non-empty arrays for any position that passes `getRenameInfo`/`canRename`. These are defensive guards that the TS LS never triggers in practice. |
-| `engine.ts` | `findRenameLocations` boolean params (`findInStrings: false → true`, `findInComments: false → true`) | Enabling string/comment search would only add more results to the returned set; no test asserts that rename locations are ABSENT from strings or comments. |
-| `engine.ts` | `allowRenameOfImportPath: false → true` in `getRenameInfo` and `findRenameLocations` | Tests don't attempt to rename an import specifier, so this option is never exercised in a way that distinguishes `true` from `false`. |
-| `engine.ts` | `getEditsForFileRename` filter (`textChanges.length > 0 → true`, `>= 0`) (line 140) | The TS LS never returns file rename edits with zero text changes; defensive guard. |
-| `engine.ts` | `afterFileRename` out-of-project scan survivors (lines 176–222) | Requires a fixture with files outside `tsconfig.include` that import the moved file. The existing moveFile tests use project-internal files only. Accepted for now — the logic is exercised by the moveFile integration tests indirectly. |
 | `operations/replaceText.ts` | `if (!scope.contains(filePath)) continue;` forced to `if (false)` (pattern-mode loop) | Only false when a symlink under the workspace resolves outside it — not reproducible without constructing a real filesystem symlink escaping the fixture root. |
 | `operations/replaceText.ts` | `if (!hits) continue;` forced to `if (false)` (pattern-mode loop, after the `hits.length === 0` dead branch was removed) | Skipping it is an optimisation, not a correctness guard: a file with no regex matches always round-trips through `content.replace()` unchanged, so the `updated !== content` check two lines later catches it anyway. Equivalent mutant. |
 | `idle-eviction.ts` | `handle.unref()` removed | `unref` only decides whether this timer alone keeps the event loop alive, which no in-process assertion can observe. |

@@ -89,9 +89,12 @@ it empty.
 ### Through the CLI, 2026-12-31
 
 The in-process figures above overstate the gain. This run timed whole `replace-text` calls through the
-built CLI, on the build before the change and the build after it, with a warm daemon. Each figure is the
-average of two rounds' medians, twelve writes a round with the check on, alternating with twelve with
-`checkTypeErrors: false`. The check's share is the difference between the two.
+built CLI, with a warm daemon, on the build at `2681a87a` and on the build that replaced it with the
+7.1 check. The covered files are `src/ts-engine/project/project-host.ts` in weaver's repo and
+`packages/p7/src/m1.ts` in the fixture; the uncovered ones are `vitest.config.ts` and
+`eslint.config.ts`. Each round made twelve writes with the check on, alternating with twelve that
+passed `checkTypeErrors: false`. Each figure is the average of the two rounds' medians, and the check's
+share is the difference between the two kinds of write.
 
 | Written file | Whole call, before | Whole call, after | Check's share, before | Check's share, after |
 |---|---|---|---|---|
