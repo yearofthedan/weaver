@@ -15,6 +15,7 @@ const DAEMON_A = 'bb'.repeat(8);
 const DAEMON_B = 'cc'.repeat(8);
 const DAEMON_M = 'dd'.repeat(8);
 const DAEMON_O = 'ee'.repeat(8);
+const DAEMON_STALE = 'ff'.repeat(8);
 
 const SELF_PID = 901;
 const PID_A = 902;
@@ -197,6 +198,30 @@ describe('createBudgetPass', () => {
       budgetBytes: 250 * MEGABYTE,
     });
 
+    expect(daemon.asked).toEqual([]);
+  });
+
+  test('counts a daemon once when a stale lockfile names the pid it now runs as', async ({
+    dir,
+  }) => {
+    const fs = cacheWith(dir, {
+      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
+      [`${DAEMON_STALE}.pid`]: lockfile(PID_M, 50),
+      [`${DAEMON_M}.pid`]: lockfile(PID_M, 50),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, 100),
+    });
+    const stale = await probeAt(dir, DAEMON_STALE, 'agrees');
+    const named = await probeAt(dir, DAEMON_M, 'agrees');
+    const daemon = await probeAt(dir, DAEMON_A, 'agrees');
+
+    await runPass({
+      dir,
+      fs,
+      rows: [daemonRow(SELF_PID, 150), daemonRow(PID_M, 100), daemonRow(PID_A, 100)],
+      budgetBytes: 300 * MEGABYTE,
+    });
+
+    expect([...stale.asked, ...named.asked]).toEqual([50]);
     expect(daemon.asked).toEqual([]);
   });
 
