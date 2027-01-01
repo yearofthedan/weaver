@@ -61,6 +61,13 @@ function createPingServer(sockPath: string, buildId: number): Promise<net.Server
   });
 }
 
+function createResettingServer(sockPath: string): Promise<net.Server> {
+  return new Promise((resolve) => {
+    const server = net.createServer((conn) => conn.destroy());
+    server.listen(sockPath, () => resolve(server));
+  });
+}
+
 function closeServer(server: net.Server): Promise<void> {
   return new Promise((resolve) => server.close(() => resolve()));
 }
@@ -199,14 +206,30 @@ describe('ensureDaemon', () => {
       });
     });
 
-    describe('ping fails unexpectedly', () => {
-      it('marks as verified and returns without spawning', async () => {
+    describe('ping fails', () => {
+      it('removes the daemon files and spawns when the socket refuses the connection', async () => {
+        nodeFs.writeFile(currentSockPath, '');
         mockIsDaemonAlive.mockReturnValue(true);
+        mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
         await ensureDaemon(WORKSPACE, { fs: nodeFs });
 
-        expect(mockSpawn).not.toHaveBeenCalled();
+        expect(mockRemoveDaemonFiles).toHaveBeenCalledWith(WORKSPACE);
         expect(mockStopDaemon).not.toHaveBeenCalled();
+        expect(mockSpawn).toHaveBeenCalledOnce();
+      });
+
+      it('marks as verified and spawns nothing when the ping fails for another reason', async () => {
+        const server = await createResettingServer(currentSockPath);
+        activeServers.push(server);
+        mockIsDaemonAlive.mockReturnValue(true);
+        mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
+
+        await ensureDaemon(WORKSPACE, { fs: nodeFs });
+
+        expect(mockRemoveDaemonFiles).not.toHaveBeenCalled();
+        expect(mockStopDaemon).not.toHaveBeenCalled();
+        expect(mockSpawn).not.toHaveBeenCalled();
       });
     });
   });

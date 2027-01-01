@@ -33,9 +33,12 @@ export async function ensureDaemon(
         return;
       }
       await stopDaemon(absWorkspace, { fs });
-    } catch {
-      buildVerified = true;
-      return;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ECONNREFUSED') {
+        buildVerified = true;
+        return;
+      }
+      removeDaemonFiles(absWorkspace, fs);
     }
   }
 

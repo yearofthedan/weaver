@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as net from 'node:net';
 import { describe, expect } from 'vite-plus/test';
@@ -47,7 +48,7 @@ function daemonPidOrNull(dir: string): number | null {
   return typeof parsed.pid === 'number' ? parsed.pid : null;
 }
 
-describe('a daemon that goes away between the ping and the request', () => {
+describe('a ping that finds no usable daemon', () => {
   test.afterEach(({ dir }) => {
     if (daemonPidOrNull(dir) !== process.pid) killDaemon(dir);
     removeDaemonFiles(dir, nodeFs);
@@ -70,6 +71,38 @@ describe('a daemon that goes away between the ping and the request', () => {
       expect(isDaemonAlive(dir, nodeFs)).toBe(true);
     } finally {
       await close(server);
+    }
+  }, 120_000);
+
+  test('starts another daemon when the lockfile names a live process that is not a daemon', async ({
+    seedNamedFixture,
+  }) => {
+    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
+    const { socket, lockfile } = daemonFiles(dir);
+    const unrelated = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      stdio: 'ignore',
+    });
+    unrelated.unref();
+    const server = await startFakeDaemonServer(dir);
+    closeLeavingSocketFile(server, socket);
+    await untilConnectionsAreRefused(socket);
+    fs.writeFileSync(lockfile, JSON.stringify({ pid: unrelated.pid, startedAt: Date.now() }));
+
+    try {
+      expect(isDaemonAlive(dir, nodeFs)).toBe(true);
+
+      const { exitCode, stdout } = await runBuiltCliCommand(
+        ['find-references', '--workspace', dir, '{"file":"src/utils.ts","line":1,"col":17}'],
+        60_000,
+      );
+
+      expect(JSON.parse(stdout)).toMatchObject({ status: 'success' });
+      expect(exitCode).toBe(0);
+      expect(unrelated.exitCode).toBeNull();
+      expect(unrelated.signalCode).toBeNull();
+    } finally {
+      await close(server);
+      unrelated.kill();
     }
   }, 120_000);
 
