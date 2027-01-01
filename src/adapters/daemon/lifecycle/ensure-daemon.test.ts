@@ -114,6 +114,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   for (const server of activeServers.splice(0)) await closeServer(server);
   tmpDir.removeCallback();
   vi.unstubAllEnvs();
@@ -284,11 +285,34 @@ describe('ensureDaemon', () => {
       ]);
     });
 
-    it('rejects when the daemon exits before signalling ready', async () => {
+    it('rejects when the daemon exits before signalling ready, leaving no timer pending', async () => {
+      vi.useFakeTimers();
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockReturnValue(makeFakeChild({ exitCode: 1 }));
 
-      await expect(ensureDaemon(WORKSPACE, { fs: nodeFs })).rejects.toThrow(/exited unexpectedly/i);
+      const spawned = ensureDaemon(WORKSPACE, { fs: nodeFs });
+      const rejection = expect(spawned).rejects.toThrow(/exited unexpectedly/i);
+      await vi.advanceTimersByTimeAsync(0);
+      await rejection;
+
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('rejects at 30 s, and not before, when the daemon never signals ready', async () => {
+      vi.useFakeTimers();
+      mockIsDaemonAlive.mockReturnValue(false);
+      mockSpawn.mockReturnValue(makeFakeChild({ ready: false }));
+
+      let rejection: Error | undefined;
+      void ensureDaemon(WORKSPACE, { fs: nodeFs }).catch((err: Error) => {
+        rejection = err;
+      });
+
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(rejection).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(rejection?.message).toBe('Timed out waiting for daemon ready signal');
     });
 
     it('rejects rather than resolving on a non-ready stderr line before crash', async () => {
@@ -304,16 +328,21 @@ describe('ensureDaemon', () => {
       await expect(ensureDaemon(WORKSPACE, { fs: nodeFs })).rejects.toThrow(/exited unexpectedly/i);
     });
 
-    it("detaches the child's stderr pipe and exit listener so the parent can exit", async () => {
+    it("detaches the child's stderr pipe and exit listener and clears the ready timer so the parent can exit", async () => {
+      vi.useFakeTimers();
       mockIsDaemonAlive.mockReturnValue(false);
       const child = makeFakeChild({ ready: true });
       mockSpawn.mockReturnValue(child);
 
-      await ensureDaemon(WORKSPACE, { fs: nodeFs });
+      const spawned = ensureDaemon(WORKSPACE, { fs: nodeFs });
+      await vi.advanceTimersByTimeAsync(0);
+      await spawned;
 
       expect(child.stderr.destroy).toHaveBeenCalled();
       expect(child.unref).toHaveBeenCalled();
       expect(child.listenerCount('exit')).toBe(0);
+      expect(child.stderr.listenerCount('data')).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it('skips ping on the next call after a successful spawn', async () => {
