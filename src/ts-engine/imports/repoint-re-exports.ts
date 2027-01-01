@@ -1,7 +1,7 @@
-import * as path from "node:path";
-import { type ExportDeclaration, NewLineKind, type SourceFile, SyntaxKind } from "ts-morph";
+import { type ExportDeclaration, type SourceFile, SyntaxKind } from "ts-morph";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { computeRelativeImportPath, toRelBase } from "../../utils/relative-path.js";
+import { matchNewLine } from "../project/match-new-line.js";
+import { repoint } from "./repoint.js";
 
 export function repointReExports(
   source: SourceFile,
@@ -38,11 +38,7 @@ function splitOff(reExport: ExportDeclaration, symbolName: string): ExportDeclar
   if (reExportedNames(reExport).every((name) => name === symbolName)) return reExport;
 
   const barrel = reExport.getSourceFile();
-  barrel.getProject().manipulationSettings.set({
-    newLineKind: barrel.getFullText().includes("\r\n")
-      ? NewLineKind.CarriageReturnLineFeed
-      : NewLineKind.LineFeed,
-  });
+  matchNewLine(barrel);
   barrel.insertStatements(reExport.getChildIndex() + 1, reExport.getText());
   const split = reExport.getNextSiblingIfKindOrThrow(SyntaxKind.ExportDeclaration);
   removeNames(reExport, (name) => name === symbolName);
@@ -53,18 +49,5 @@ function splitOff(reExport: ExportDeclaration, symbolName: string): ExportDeclar
 function removeNames(decl: ExportDeclaration, shouldRemove: (name: string) => boolean): void {
   for (const spec of decl.getNamedExports()) {
     if (shouldRemove(spec.getName())) spec.remove();
-  }
-}
-
-function repoint(reExport: ExportDeclaration, destFile: string): void {
-  const fromFile = reExport.getSourceFile().getFilePath();
-  const ending = path.extname(reExport.getModuleSpecifierValue() ?? "");
-  const relBase = toRelBase(path.dirname(fromFile), destFile);
-  if (/^\.[cm]?tsx?$/.test(ending)) {
-    reExport.setModuleSpecifier(`${relBase}${path.extname(destFile)}`);
-  } else if (/^\.[cm]?jsx?$/.test(ending)) {
-    reExport.setModuleSpecifier(computeRelativeImportPath(fromFile, destFile));
-  } else {
-    reExport.setModuleSpecifier(relBase);
   }
 }

@@ -1,10 +1,19 @@
 import * as path from "node:path";
-import type { ImportDeclaration, Project, SourceFile } from "ts-morph";
+import {
+  type ImportDeclaration,
+  type ImportSpecifier,
+  Node,
+  type Project,
+  type SourceFile,
+} from "ts-morph";
 import { EngineError } from "../../domain/errors.js";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
 import { JS_EXTENSIONS } from "../../utils/extensions.js";
+import { forwardThroughStarBarrels } from "../imports/forward-star-barrel-exports.js";
 import { mergeNamedImports } from "../imports/merge-named-imports.js";
 import { repointReExports } from "../imports/repoint-re-exports.js";
+import { starExportsOf } from "../imports/star-exports-of.js";
+import { matchNewLine } from "../project/match-new-line.js";
 import { persistSourceFile } from "../project/persist-source-file.js";
 import type { ProjectHost } from "../project/project-host.js";
 import { moveToFile } from "./move-to-file.js";
@@ -36,17 +45,30 @@ export async function tsMoveSymbol(
   const dstSF = openDestination(project, absDest, scope);
   const destRef = clearDestinationConflict(dstSF, symbolName, absDest, force);
 
-  removeNamedImports(dstSF, absSource, (name) => name === symbolName);
+  removeNamedImports(
+    dstSF,
+    (spec) => spec.getName() === symbolName && reachesTheMovedDeclaration(spec, srcSF),
+  );
   if (destRef?.isDirectExport()) destRef.remove();
 
   try {
     useDestinationNames(sourceRef.statements, importsFrom(srcSF, absDest));
     includeJavaScriptImporters(project, absDest);
     const barrels = repointReExports(srcSF, symbolName, dstSF, scope);
+    const typeOnly = sourceRef.statements.every(
+      (stmt) => Node.isTypeAliasDeclaration(stmt) || Node.isInterfaceDeclaration(stmt),
+    );
+    const stars = starExportsOf(srcSF);
     const moved = moveToFile(project, sourceRef.statements[0], dstSF, scope);
-    removeNamedImports(dstSF, absDest, () => true);
+    removeNamedImports(
+      dstSF,
+      (spec) =>
+        spec.getImportDeclaration().getModuleSpecifierSourceFile()?.getFilePath() === absDest,
+    );
+    if (stars.length > 0) ensureSourceIsAModule(srcSF);
+    const forwarding = forwardThroughStarBarrels(stars, symbolName, dstSF, scope, typeOnly);
 
-    const changed = new Set([...barrels, ...moved]);
+    const changed = new Set([...barrels, ...moved, ...forwarding]);
     for (const sf of changed) {
       if (sf !== dstSF) mergeNamedImports(sf, importsFrom(sf, absDest));
     }
@@ -124,11 +146,10 @@ function findExport(sourceFile: SourceFile, symbolName: string): SymbolRef | nul
 
 function removeNamedImports(
   sourceFile: SourceFile,
-  fromFile: string,
-  shouldRemove: (name: string) => boolean,
+  shouldRemove: (spec: ImportSpecifier) => boolean,
 ): void {
-  for (const decl of importsFrom(sourceFile, fromFile)) {
-    const matching = decl.getNamedImports().filter((spec) => shouldRemove(spec.getName()));
+  for (const decl of sourceFile.getImportDeclarations()) {
+    const matching = decl.getNamedImports().filter(shouldRemove);
     if (matching.length === 0) continue;
     for (const spec of matching) {
       spec.removeAliasWithRename();
@@ -138,6 +159,29 @@ function removeNamedImports(
       decl.remove();
     }
   }
+}
+
+function reachesTheMovedDeclaration(spec: ImportSpecifier, srcSF: SourceFile): boolean {
+  const moduleFile = spec.getImportDeclaration().getModuleSpecifierSourceFile();
+  if (moduleFile === undefined) return false;
+  if (moduleFile === srcSF) return true;
+  const declarations = moduleFile.getExportedDeclarations().get(spec.getName());
+  return declarations !== undefined && declarations.some((decl) => decl.getSourceFile() === srcSF);
+}
+
+function ensureSourceIsAModule(sourceFile: SourceFile): void {
+  if (isModule(sourceFile)) return;
+  matchNewLine(sourceFile);
+  sourceFile.insertStatements(sourceFile.getStatements().length, "export {};");
+}
+
+function isModule(sourceFile: SourceFile): boolean {
+  return (
+    sourceFile.getImportDeclarations().length > 0 ||
+    sourceFile.getExportDeclarations().length > 0 ||
+    sourceFile.getExportAssignments().length > 0 ||
+    sourceFile.getStatements().some((stmt) => Node.isExportable(stmt) && stmt.hasExportKeyword())
+  );
 }
 
 function importsFrom(sourceFile: SourceFile, fromFile: string): ImportDeclaration[] {

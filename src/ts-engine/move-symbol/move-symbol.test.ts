@@ -62,6 +62,30 @@ describe("tsMoveSymbol", () => {
       expect(readFile(dir, "lib/index.ts")).toBe('export { first } from "../src/a";\n');
     });
 
+    test("records a star barrel outside the workspace boundary as skipped", async ({
+      seedInlineFixture,
+    }) => {
+      const dir = await seedInlineFixture({
+        "tsconfig.json": TSCONFIG,
+        "src/a.ts": "export const first = 1;\n",
+        "lib/index.ts": 'export * from "../src/a";\n',
+      });
+      const scope = makeScope(path.join(dir, "src"));
+
+      await tsMoveSymbol(
+        new ProjectHost(),
+        path.join(dir, "src/a.ts"),
+        "first",
+        path.join(dir, "src/b.ts"),
+        scope,
+      );
+
+      expect(scope.skipped).toEqual([path.join(dir, "lib/index.ts")]);
+      expect(scope.modified).toEqual([path.join(dir, "src/a.ts"), path.join(dir, "src/b.ts")]);
+      expect(readFile(dir, "lib/index.ts")).toBe('export * from "../src/a";\n');
+      expect(readFile(dir, "src/a.ts")).toBe("export {};\n");
+    });
+
     test("skipped includes dirty source file outside the workspace root", async ({
       seedInlineFixture,
     }) => {
@@ -190,4 +214,46 @@ describe("tsMoveSymbol", () => {
       ]);
     },
   );
+
+  test("keeps the CRLF line endings of a star barrel", async ({ seedInlineFixture }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": "export const first = 1;\r\n\r\nexport const second = 2;\r\n",
+      "src/index.ts": 'export * from "./a";\r\n',
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/b.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/index.ts")).toBe(
+      'export * from "./a";\r\nexport { first } from "./b";\r\n',
+    );
+  });
+
+  test("escapes a destination name holding a quote in the line a barrel gains", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": TSCONFIG,
+      "src/a.ts": "export const first = 1;\nexport const second = 2;\n",
+      "src/index.ts": "export * from './a'\n",
+    });
+
+    await tsMoveSymbol(
+      new ProjectHost(),
+      path.join(dir, "src/a.ts"),
+      "first",
+      path.join(dir, "src/it's.ts"),
+      makeScope(dir),
+    );
+
+    expect(readFile(dir, "src/index.ts")).toBe(
+      "export * from './a'\nexport { first } from './it\\'s'\n",
+    );
+  });
 });
