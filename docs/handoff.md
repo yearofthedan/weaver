@@ -101,7 +101,7 @@ Real gains that nothing else is blocked on.
 
 Cheap and unblocked first — none of these needs a spec session.
 
-- **Type casts are not linted** `[needs design]` — **Measured 2027-01-01:** `typescript/consistent-type-assertions` with `assertionStyle: "never"`, which [working title](https://github.com/yearofthedan/working-title) runs, reports 196 casts in `src` and `eval`, 45 of them outside tests and test helpers. [Code standards](code-standards.md) allows a cast only at a system boundary, and nothing checks that. Design: whether the rule covers tests, how a boundary cast is allowed, and whether the casts are removed in one change or with the code that holds them.
+- **Type casts are not linted** `[needs design]` — **Measured 2027-01-01:** `typescript/consistent-type-assertions` with `assertionStyle: "never"` reports 196 casts in `src` and `eval`, 45 of them outside tests and test helpers. [Code standards](code-standards.md) allows a cast only at a system boundary, and nothing checks that. Design: whether the rule covers tests, how a boundary cast is allowed, and whether the casts are removed in one change or with the code that holds them.
 
 - **Two one-line wipes on the move path** `[chore]` — found by the review pass over the `filesModified` fix on 2026-12-21, both outside that change's range. `src/ts-engine/imports/rewrite-own-imports.ts:50-51` calls the `scope.modified` getter twice to answer two membership tests, and the getter copies the whole set on every call (`src/domain/workspace-scope.ts:64`); snapshot it once and test the snapshot. `src/ts-engine/relocate/relocate.ts:34-36` asks `exists(destDir)` before `mkdir(destDir, { recursive: true })`, which is already idempotent — one redundant stat per call, and the check-then-act shape.
 
