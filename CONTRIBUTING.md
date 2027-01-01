@@ -21,7 +21,7 @@ The repo includes a dev container configuration in `.devcontainer/`, which the h
 pnpm run build
 ```
 
-## Test
+## Checks
 
 Tests are colocated with the code they exercise (`*.test.ts` beside each source file; cross-cutting integration tests as `*.integration.test.ts`).
 
@@ -29,10 +29,10 @@ Tests are colocated with the code they exercise (`*.test.ts` beside each source 
 pnpm check                    # every check CI runs: format, lint, module rules, build, tests with coverage, eval tests, typechecks
 pnpm test                     # unit + integration (accepts file args)
 pnpm test:eval                # eval-harness invariants (no model server)
-pnpm eval                     # LLM eval of the skill files on a local Ollama model (see docs/eval-design.md)
+pnpm eval                     # LLM eval of the skill files on a hosted model, paid (setup in eval/README.md)
 pnpm format                   # format and sort imports
 pnpm exec vp check --fix      # format plus safe lint fixes
-pnpm test:mutate              # full mutation run (hours)
+pnpm test:mutate              # full mutation run, slow (see docs/tech/mutation-testing.md)
 pnpm test:mutate:file <path>  # one file (minutes)
 pnpm test:mutate:eval         # the eval harness lane (seconds); test:mutate:eval:file <path> for one file
 ```

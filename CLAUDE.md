@@ -9,9 +9,9 @@ pnpm check   # every check CI runs
 pnpm test    # main tests (accepts file args)
 ```
 
-Send the check's output straight to a file (`pnpm check > /tmp/check.log 2>&1`), then read its exit status and the file instead of re-running.
+Formatting, lint-fix, mutation and eval commands are in [`CONTRIBUTING.md`](CONTRIBUTING.md#checks).
 
-The rest are in [`CONTRIBUTING.md`](CONTRIBUTING.md#test).
+Send the check's output straight to a file (`pnpm check > /tmp/check.log 2>&1`), then read its exit status and the file instead of re-running.
 
 ## Agent rules
 

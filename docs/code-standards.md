@@ -30,7 +30,7 @@ Before writing a new helper, utility, or abstraction:
 
 ## Comments
 
-Follow the dev-skills [comment rule](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/rules/comments.md). `pnpm lint` refuses a comment without an allowed prefix ([`scripts/lint-comments.mjs`](../scripts/lint-comments.mjs)). In weaver, a reason that outlives the change goes to the doc that owns it: a gotcha to its `docs/internals/` or `docs/tech/` page, a design reason to a decision record. A lint disable is `oxlint-disable-next-line <rule> -- <reason>`.
+Follow the dev-skills [comment rule](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/rules/comments.md). A lint disable is `oxlint-disable-next-line <rule> -- <reason>`.
 
 **Never reference spec identifiers** (AC numbers, spec slugs, task IDs) in code, test names or allowed comments. Describe the *behaviour*, not the changeset that introduced it.
 

@@ -9,7 +9,7 @@ const config = {
     related: false,
   },
   mutate: [
-    // simplified: mutates utils, domain and ports only; upgrade when this lane's incremental cache is stable enough to add ts-engine, operations and adapters.
+    // simplified: mutates utils, domain and ports only; upgrade when a run that adds ts-engine, operations and adapters finishes within the CI job's 90-minute timeout.
     'src/utils/**/*.ts',
     'src/domain/**/*.ts',
     'src/ports/**/*.ts',
