@@ -25,7 +25,7 @@ Context that isn't in the command or internals docs — things you need to know 
 
 A `[needs investigation]` or `[needs design]` task cannot be downgraded to a direct fix by *claiming* you already know the cause or the design. The tag is lowered only by running `investigate`, or by the user approving an `implement` plan.
 
-An agent discovering new work asks the user before adding an entry for it, and does not design it in the same session.
+Don't design newly discovered work in the same session.
 
 **Finishing a task?**
 1. Remove the entry below in the same commit as the fix
