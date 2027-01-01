@@ -5,16 +5,13 @@ A refactoring bridge between AI coding agents and compiler APIs: a ts-morph (Typ
 ## Commands
 
 ```bash
-pnpm check        # vp check (format and lint), warp diff against origin/main, build, tests with coverage, eval tests, eval and test typechecks
-pnpm test         # main tests (accepts file args)
-pnpm format       # format and sort imports
-pnpm exec vp check --fix  # format plus safe lint fixes
-pnpm test:mutate              # full mutation run (hours)
-pnpm test:mutate:file <path>  # one file (minutes); test:mutate:eval[:file] for eval/harness (seconds)
-pnpm eval                     # LLM eval of skill files on a local Ollama model (docs/eval-design.md)
+pnpm check   # every check CI runs
+pnpm test    # main tests (accepts file args)
 ```
 
 Send the check's output straight to a file (`pnpm check > /tmp/check.log 2>&1`), then read its exit status and the file instead of re-running.
+
+The rest are in [`CONTRIBUTING.md`](CONTRIBUTING.md#test).
 
 ## Agent rules
 
