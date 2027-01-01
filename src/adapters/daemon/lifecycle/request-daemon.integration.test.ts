@@ -8,6 +8,7 @@ import { killDaemon, runBuiltCliCommand } from '../../../__testHelpers__/process
 import { NodeFileSystem } from '../../../ports/node-filesystem.js';
 import { isDaemonAlive } from './is-daemon-alive.js';
 import { daemonFiles } from './paths.js';
+import { readLockfile } from './read-lockfile.js';
 import { removeDaemonFiles } from './remove-daemon-files.js';
 
 const nodeFs = new NodeFileSystem();
@@ -40,17 +41,9 @@ async function untilConnectionsAreRefused(socket: string): Promise<void> {
   throw new Error(`${socket} is still accepting connections`);
 }
 
-function daemonPidOrNull(dir: string): number | null {
-  const { lockfile } = daemonFiles(dir);
-  if (!fs.existsSync(lockfile)) return null;
-  const parsed: unknown = JSON.parse(fs.readFileSync(lockfile, 'utf8'));
-  if (typeof parsed !== 'object' || parsed === null || !('pid' in parsed)) return null;
-  return typeof parsed.pid === 'number' ? parsed.pid : null;
-}
-
 describe('a ping that finds no usable daemon', () => {
   test.afterEach(({ dir }) => {
-    if (daemonPidOrNull(dir) !== process.pid) killDaemon(dir);
+    if (readLockfile(dir, nodeFs)?.pid !== process.pid) killDaemon(dir);
     removeDaemonFiles(dir, nodeFs);
   });
 
