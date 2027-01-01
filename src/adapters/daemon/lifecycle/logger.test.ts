@@ -9,7 +9,7 @@ import { daemonFiles } from './paths.js';
 const CACHE_DIR = path.join(os.homedir(), '.cache', 'weaver');
 const WORKSPACE_A = '/tmp/test-logger-workspace-a';
 const WORKSPACE_B = '/tmp/test-logger-workspace-b';
-// shortcut: 10 MB duplicated from logger.ts's unexported MAX_LOG_SIZE — revisit if that value changes, since the boundary case below only sits on the boundary while the two agree.
+// simplified: MAX_LOG_SIZE is copied from logger.ts, which doesn't export it; upgrade when logger.ts exports it.
 const MAX_LOG_SIZE = 10 * 1024 * 1024;
 const TS = '2026-03-21T00:00:00.000Z';
 

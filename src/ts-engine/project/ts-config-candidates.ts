@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { ts } from 'ts-morph';
 
 const MAX_CONFIG_BYTES = 256 * 1024;
-// shortcut: 20 configs is the walk's cap; raise it when a workspace's reference chain needs more than 20 covering candidates.
+// simplified: the walk stops at 20 covering configs; upgrade when a reference chain in a real workspace has more than 20.
 const MAX_CONFIGS = 20;
 
 export interface TsConfigCandidate {
