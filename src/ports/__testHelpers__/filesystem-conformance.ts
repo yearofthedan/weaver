@@ -37,6 +37,14 @@ export function conformanceSuite(
       });
     });
 
+    describe("readBytes", () => {
+      it("returns the file's exact bytes", () => {
+        const p = `${root}/bytes.txt`;
+        vfs.writeFile(p, "né");
+        expect([...vfs.readBytes(p)]).toEqual([0x6e, 0xc3, 0xa9]);
+      });
+    });
+
     describe("exists", () => {
       it("returns true for a file that has been written", () => {
         const p = `${root}/exists.txt`;

@@ -15,6 +15,10 @@ export class RecordingFileSystem implements FileSystem {
     return this.inner.readFile(path);
   }
 
+  readBytes(path: string): Buffer {
+    return this.inner.readBytes(path);
+  }
+
   writeFile(path: string, content: string): void {
     this.inner.writeFile(path, content);
     this.ledger.recordWrite(path);

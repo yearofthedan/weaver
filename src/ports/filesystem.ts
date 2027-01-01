@@ -13,6 +13,7 @@ export interface FileStat {
 
 export interface FileSystem {
   readFile(path: string): string;
+  readBytes(path: string): Buffer;
   writeFile(path: string, content: string): void;
   exists(path: string): boolean;
   mkdir(path: string, options?: { recursive?: boolean; mode?: number }): void;

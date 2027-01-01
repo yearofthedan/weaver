@@ -19,6 +19,10 @@ export class InMemoryFileSystem implements FileSystem {
     return file.content;
   }
 
+  readBytes(path: string): Buffer {
+    return Buffer.from(this.readFile(path), "utf8");
+  }
+
   writeFile(path: string, content: string): void {
     this.writes++;
     const ino = this.store.get(path)?.ino ?? this.writes;

@@ -9,6 +9,10 @@ export function makeThrowingScope(dir: string, failPath: string): WorkspaceScope
       if (p === failPath) throw new Error("EACCES: permission denied");
       return base.readFile(p);
     },
+    readBytes: (p) => {
+      if (p === failPath) throw new Error("EACCES: permission denied");
+      return base.readBytes(p);
+    },
     writeFile: (p, c) => base.writeFile(p, c),
     exists: (p) => base.exists(p),
     mkdir: (p, o) => base.mkdir(p, o),

@@ -7,6 +7,10 @@ export class NodeFileSystem implements FileSystem {
     return nodeFs.readFileSync(path, "utf8");
   }
 
+  readBytes(path: string): Buffer {
+    return nodeFs.readFileSync(path);
+  }
+
   writeFile(path: string, content: string): void {
     nodeFs.writeFileSync(path, content, "utf8");
   }
