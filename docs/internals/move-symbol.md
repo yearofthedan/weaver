@@ -27,7 +27,12 @@ tool call
   │   │     apply the edits to each file inside the workspace; others go to filesSkipped
   │   │     put the declaration's own text in the destination, after a blank line
   │   │     drop a namespace or default import the destination already had
-  │   ├─ drop the destination's imports from itself, merge each importer's imports of it
+  │   ├─ drop the destination's imports from itself
+  │   ├─ ensureSourceIsAModule()
+  │   │     a starred source left with no import and no export gains `export {};`
+  │   ├─ forwardThroughStarBarrels()
+  │   │     a star barrel that no longer exports the symbol gains `export { X } from` the destination
+  │   ├─ merge each importer's imports of the destination
   │   ├─ write the changed files
   │   └─ invalidateProject(sourceFile), also when the move fails
   ▼ dispatcher appends type errors for filesModified (unless checkTypeErrors: false)
@@ -44,6 +49,10 @@ tool call
 
 **Quotes.** The refactor takes one quote style for all files, so weaver asks once for each style and picks per file. A file's style is that of its first string literal, or of the source's when it has none.
 
+**A star barrel gains a named re-export (2027-01-01).** A star barrel is a file holding `export * from` the source. It exported the symbol before the move and must still export it after. Repointing the barrel's importers was rejected: it changes what the barrel exports, so a name another module re-exports through it stops resolving, and it misses a consumer outside the workspace. Removing the star was rejected because it drops the source's side effects and its other exports. Only a barrel that stars the source directly needs the line, because a barrel that stars that one gets the symbol from it. An interface or type alias gets `export type { X }`, because `isolatedModules` rejects `export { X }` for it with TS1205.
+
+**A starred source stays a module (2027-01-01).** When a move leaves the source with no import and no export, TypeScript stops treating it as a module, and every file that stars it fails with TS2306. weaver appends `export {};` to the source. Removing the stars instead would leave a barrel outside the workspace broken.
+
 **The declaration's text comes from the source.** The refactor reprints the declaration with its own indentation and punctuation. weaver discards that insertion and appends the text the refactor removes from the source, with the comments attached to it. A comment that a blank line separates from the declaration, such as a licence or a section heading, stays in the source. So does a comment that a tool reads for the whole file: `/*! … */`, `// @ts-check`, `// @ts-nocheck` and `/// <reference … />`.
 
 **Line endings.** Each file keeps its own. A new destination takes the source's.
@@ -55,7 +64,8 @@ tool call
 - **TypeScript 6.0.2 carries `import * as path from "node:path"` across as `import type * as path`,** even when the declaration calls through it. The same happens to a default import of an `export =` module. `settleModuleBindings` makes a default or namespace import a value import when the declaration uses it as a value.
 - **TypeScript 6.0.2 throws "Changes overlap"** when it moves the first statement from below a comment and adds an import to the source. `moveToFile` takes all the comments above that statement off before asking, then puts each back in the source or above the declaration.
 - **The refactor adds a second copy of a namespace or default import the destination already has,** above or below it. `settleModuleBindings` drops the copy, which it knows by the text TypeScript inserted.
-- **The refactor leaves re-exports alone,** and one that still names the old file is broken. `export * from` the source is not handled: the barrel stops exporting the symbol, and since the move doesn't modify the barrel's importers, the response reports no type error.
+- **The refactor leaves re-exports alone.** `repointReExports` repairs `export { X } from` the source, and `forwardThroughStarBarrels` repairs `export * from` it. Nothing repairs `export * as ns from` it, so `ns.<symbol>` breaks. The response reports no type error, because the check reads only modified files and the move doesn't modify the file that uses `ns.<symbol>`.
+- **ts-morph's `insertStatements` writes the project's newline kind, not the file's,** so a CRLF file gains an LF line. Call `matchNewLine` on the file before inserting.
 - **The refactor adds no import for what the declaration used from the destination,** so a name the source gave it is undefined there. `useDestinationNames` first renames an alias (`import { y as why } from "./b"`, moved into `b`) to the destination's name throughout the source. It leaves the alias alone when the source uses the destination's name for something else, because the rename could then change what the code reads. In that case, and for a default or namespace import of the destination, the declaration keeps the undefined name and the response reports the type error.
 - **ts-morph 28.0.0's `ImportDeclaration.remove()` also takes the blank line beside it** when the import is the first or last. `removeImportLines` removes only the import's own line.
 - **An added import has a semicolon in a new file,** even when the source uses none: TypeScript decides by the file it writes to.
