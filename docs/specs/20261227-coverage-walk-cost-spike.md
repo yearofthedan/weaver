@@ -86,6 +86,24 @@ ten small fixture configs. The codes matched on all thirteen. Message and positi
 the other two differ only in TS6307's text, where 6 names the project's tsconfig path and 7.1 leaves
 it empty.
 
+### Through the CLI, 2026-12-31
+
+The in-process figures above overstate the gain. This run timed whole `replace-text` calls through the
+built CLI, on the build before the change and the build after it, with a warm daemon. Each figure is the
+average of two rounds' medians, twelve writes a round with the check on, alternating with twelve with
+`checkTypeErrors: false`. The check's share is the difference between the two.
+
+| Written file | Whole call, before | Whole call, after | Check's share, before | Check's share, after |
+|---|---|---|---|---|
+| weaver's repo, covered | 180 ms | 124 ms | 73 ms | 26 ms |
+| weaver's repo, uncovered | 231 ms | 144 ms | 127 ms | 46 ms |
+| 19 references, covered | 121 ms | 123 ms | 15 ms | 14 ms |
+| 19 references, uncovered | 162 ms | 171 ms | 47 ms | 63 ms |
+
+The first write after the daemon starts, one run each, went from 1664 ms to 531 ms for weaver's covered
+file. Why TypeScript 6 measured 372–475 ms in-process for a check that costs about 73 ms here was not
+found.
+
 ## Not measured
 
 Heap at both scales as a series (one uncontrolled reading of ~935 MB after the nineteen-reference run exists), the same fixtures on macOS or a case-insensitive filesystem, and what a workspace of real packages costs rather than near-empty ones.
