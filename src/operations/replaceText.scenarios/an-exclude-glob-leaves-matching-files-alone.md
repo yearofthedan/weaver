@@ -24,6 +24,7 @@ weaver replace-text '{"pattern": "v1", "replacement": "v2", "excludeGlob": "docs
   "filesModified": [
     "src/a.ts"
   ],
+  "filesSkipped": [],
   "replacementCount": 1,
   "typeErrors": [],
   "typeErrorCount": 0,

@@ -2,6 +2,7 @@ import safeRegex from "safe-regex2";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { walkWorkspaceFiles } from "../utils/file-walk.js";
+import { readTextFile } from "./read-text-file.js";
 import type { SearchMatch, SearchTextResult } from "./types.js";
 
 const DEFAULT_MAX_RESULTS = 500;
@@ -29,14 +30,7 @@ function readSearchableFile(scope: WorkspaceScope, filePath: string): string | n
   }
   if (scope.isSensitive(filePath)) return null;
 
-  let content: string;
-  try {
-    content = scope.fs.readFile(filePath);
-  } catch {
-    scope.recordSkipped(filePath);
-    return null;
-  }
-  return content.slice(0, 512).includes("\0") ? null : content;
+  return readTextFile(scope, filePath);
 }
 
 function appendMatchesInText(

@@ -297,6 +297,7 @@ console.log(greetUser("World"));
           response: {
             status: "success",
             filesModified: ["src/utils.ts"],
+            filesSkipped: [],
             replacementCount: 1,
             typeErrors: "none",
           },

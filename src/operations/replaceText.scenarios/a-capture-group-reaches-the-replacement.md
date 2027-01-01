@@ -36,6 +36,7 @@ weaver replace-text '{"pattern": "(greet)User", "replacement": "$1Person"}'
     "src/main.ts",
     "src/utils.ts"
   ],
+  "filesSkipped": [],
   "replacementCount": 3,
   "typeErrors": "none"
 }

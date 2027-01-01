@@ -60,11 +60,11 @@ Exactly one mode must be provided — `pattern` + `replacement` *or* `edits`, no
 }
 ```
 
-`replacementCount` is the total number of replacements across all files. See [response format](../reference/response-format.md).
+`replacementCount` is the total number of replacements across the files written. In pattern mode, `filesSkipped` lists every file weaver could not read or whose bytes are not valid UTF-8, whether or not the pattern occurs in it. It also lists a file whose replacement would leave an unpaired surrogate — half of a character such as an emoji, which UTF-16 stores as two units, and a pattern can produce that because `.` matches one unit. In surgical mode the list is always empty. See [response format](../reference/response-format.md).
 
 ## Error codes
 
-`PARSE_ERROR`, `REDOS`, `INVALID_GLOB`, `TEXT_MISMATCH`, `WORKSPACE_VIOLATION`, `SENSITIVE_FILE`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
+`PARSE_ERROR`, `REDOS`, `INVALID_GLOB`, `TEXT_MISMATCH`, `WORKSPACE_VIOLATION`, `SENSITIVE_FILE`, `NOT_SUPPORTED`, `VALIDATION_ERROR`. See [error codes](../reference/error-codes.md).
 
 ## Examples
 
@@ -83,9 +83,9 @@ weaver replace-text '{"edits":[{"file":"/repo/src/api.ts","line":42,"col":1,"old
 ## Limitations
 
 - Pattern mode replaces all matches with no per-file or per-match confirmation. Use `search-text` first to preview.
-- Pattern mode silently skips files outside the workspace boundary or flagged sensitive.
-- Surgical mode validates every edit up front — any validation failure means no file is modified. A write error partway through the writes (for example a read-only file) leaves the files already written as they are and returns `INTERNAL_ERROR`.
-- `edits` combined with `glob`/`excludeGlob` is rejected with `VALIDATION_ERROR` — surgical edits already name their target files, so there is nothing for a glob to filter.
+- Pattern mode skips a file that is outside the workspace, sensitive, or binary (a null byte in its first 512 bytes) without listing it in `filesSkipped`.
+- Surgical mode returns `NOT_SUPPORTED` and writes nothing when a file is not valid UTF-8 or an edit would leave an unpaired surrogate. A null byte alone does not stop it.
+- In surgical mode, a write error partway through the writes (for example a read-only file) leaves the files already written as they are and returns `INTERNAL_ERROR`.
 - Surgical edits within the same file must not overlap.
 - Post-write type checking covers `.ts`/`.tsx`/`.mts`/`.cts` — other types in `filesModified` are silently skipped for type checking.
 

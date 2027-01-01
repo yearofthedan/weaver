@@ -35,6 +35,7 @@ weaver replace-text '{"pattern": "greetUser", "replacement": "welcomeUser", "glo
   "filesModified": [
     "src/utils.ts"
   ],
+  "filesSkipped": [],
   "replacementCount": 1,
   "typeErrors": "none"
 }

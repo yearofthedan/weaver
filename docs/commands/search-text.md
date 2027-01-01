@@ -2,7 +2,7 @@
 
 Find where a text pattern appears across the workspace. Returns structured matches that feed directly into [`replace-text`](./replace-text.md)'s surgical-edit mode.
 
-Read-only. Respects `.gitignore`, skips binary files, skips sensitive files (`.env`, keys, certs), and rejects ReDoS-prone patterns.
+Read-only. Respects `.gitignore`, skips binary files and files that are not valid UTF-8, skips sensitive files (`.env`, keys, certs), and rejects ReDoS-prone patterns.
 
 ## When to use
 
@@ -50,7 +50,7 @@ weaver search-text '{"pattern": "calculateTotal", "glob": "**/*.ts", "context": 
 | --- | --- |
 | `matches` | Each entry: `file`, 1-based `line`/`col`, `matchText`. `surroundingText` is included only when `context > 0`. |
 | `truncated` | `true` when more matches existed than `maxResults`. Narrow the pattern or glob. |
-| `filesSkipped` | Paths found but not searched — one resolving outside the workspace, or one that could not be read. An empty `matches` beside entries here means that part of the tree was not searched. |
+| `filesSkipped` | Paths found but not searched — one resolving outside the workspace, one that could not be read, or one whose bytes are not valid UTF-8. An empty `matches` beside entries here means that part of the tree was not searched. |
 
 See [response format](../reference/response-format.md).
 
@@ -76,9 +76,7 @@ weaver search-text '{"pattern":"oldName","excludeGlob":"docs/archive/**"}'
 
 - ECMAScript regex syntax — no atomic groups or possessive quantifiers.
 - Per-line matching — patterns matching across `\n` are not supported.
-- Glob supports brace groups (`{a,b}`) but not character classes (`[abc]`) or nested braces. Passing unsupported syntax throws `INVALID_GLOB`.
 - No fixed-string mode; literal regex metacharacters must be escaped.
-- Binary files and sensitive files are skipped automatically.
-- A path that resolves outside the workspace is skipped and listed in `filesSkipped`.
+- Binary files (a null byte in the first 512 bytes) and sensitive files are skipped without being listed in `filesSkipped`.
 
 → Internals: [docs/internals/search-text.md](../internals/search-text.md)

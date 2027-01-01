@@ -89,6 +89,7 @@ export interface TextEdit {
 
 export interface ReplaceTextResult {
   filesModified: string[];
+  filesSkipped: string[];
   replacementCount: number;
 }
 

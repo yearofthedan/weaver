@@ -21,7 +21,9 @@ One call finds or replaces across the entire workspace, including barrel files, 
 
 ## Trust the response
 
-`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files that nothing checked. `search-text` results are similarly complete for the given `glob`; don't grep on top.
+`replace-text` returns `filesModified` (exhaustive list of every file changed) and `replacementCount` (total edits made). **Do not re-read modified files to verify** — those numbers are the proof. `typeErrors` is the verification surface: empty means the files the check could judge are clean, and `filesNotTypeChecked` names written TypeScript files that nothing checked. `search-text` results are complete for the given `glob`, apart from the skipped files below; don't grep on top.
+
+`filesSkipped` lists files that were not searched or not changed, so the pattern may still occur in them. `search-text` and pattern-mode `replace-text` list a file weaver could not read and one that is not valid UTF-8. `search-text` also lists a path that resolves outside the workspace, and pattern-mode `replace-text` a file where the replacement would split a character such as an emoji. Binary files (a null byte in the first 512 bytes) and sensitive files are skipped without being listed. Surgical mode returns `NOT_SUPPORTED` for a file that is not valid UTF-8 or an edit that would split a character.
 
 ## Search: find every occurrence
 

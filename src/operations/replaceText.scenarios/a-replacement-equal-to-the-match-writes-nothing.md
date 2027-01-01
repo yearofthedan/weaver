@@ -35,6 +35,7 @@ weaver replace-text '{"pattern": "greetUser", "replacement": "greetUser"}'
 {
   "status": "success",
   "filesModified": [],
+  "filesSkipped": [],
   "replacementCount": 0
 }
 ```

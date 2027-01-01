@@ -49,7 +49,7 @@ With type errors after the write:
 | Field | Description |
 | --- | --- |
 | `filesModified` | Absolute paths of files written. |
-| `filesSkipped` | Files the operation would have written but skipped because they fell outside the workspace boundary. Agents should surface this to the user. |
+| `filesSkipped` | Files the operation left unwritten and is reporting. For the refactoring commands these are files outside the workspace boundary; [`replace-text`](../commands/replace-text.md#output) lists different ones. Agents should surface this to the user. |
 | `typeErrors` | Type errors in `filesModified`, up to 100 entries. `.js` and `.jsx` files are not checked, and are not listed in `filesNotTypeChecked`. |
 | `typeErrorCount` | True total even when capped. |
 | `typeErrorsTruncated` | `true` when the cap was hit. |

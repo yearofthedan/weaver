@@ -38,6 +38,7 @@ weaver replace-text '{"edits": [{"file": "dist/gen.ts", "line": 1, "col": 26, "o
   "filesModified": [
     "dist/gen.ts"
   ],
+  "filesSkipped": [],
   "replacementCount": 1,
   "typeErrors": [],
   "typeErrorCount": 0,

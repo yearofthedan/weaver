@@ -33,6 +33,7 @@ weaver replace-text '{"pattern": "zzz_not_present_zzz", "replacement": "replaced
 {
   "status": "success",
   "filesModified": [],
+  "filesSkipped": [],
   "replacementCount": 0
 }
 ```

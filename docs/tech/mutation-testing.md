@@ -243,7 +243,7 @@ Fixed gaps are removed. Remaining survivors by category:
 | `sensitive-file.ts` | Regex mutation on `SENSITIVE_BASENAME_PATTERNS[1]` — `$` drop from `/-key\.json$/` | Slightly more permissive without `$`; still blocks all real key files. Accepted. |
 | `relative-path.ts` | Regex `.cts$` → `.cts` (drop `$` anchor) | `.cts` only appears at the end of filenames in practice; functional difference is zero. |
 | `operations/replaceText.ts` | `if (!scope.contains(filePath)) continue;` forced to `if (false)` (pattern-mode loop) | Only false when a symlink under the workspace resolves outside it — not reproducible without constructing a real filesystem symlink escaping the fixture root. |
-| `operations/replaceText.ts` | `if (!hits) continue;` forced to `if (false)` (pattern-mode loop, after the `hits.length === 0` dead branch was removed) | Skipping it is an optimisation, not a correctness guard: a file with no regex matches always round-trips through `content.replace()` unchanged, so the `updated !== content` check two lines later catches it anyway. Equivalent mutant. |
+| `operations/replaceText.ts` | `if (!hits) continue;` forced to `if (false)` (pattern-mode loop, after the `hits.length === 0` dead branch was removed) | Skipping it is an optimisation, not a correctness guard: a file with no regex matches always round-trips through `content.replace()` unchanged, so the `updated === content` check below catches it anyway. Equivalent mutant. |
 | `idle-eviction.ts` | `handle.unref()` removed | `unref` only decides whether this timer alone keeps the event loop alive, which no in-process assertion can observe. |
 | `domain/workspace-scope.ts` / `operations/moveDirectory.ts` | `isSensitive`'s and `isNonEmptyDir`'s `catch { return false; }` emptied to `catch {}` (workspace-scope.ts:44, moveDirectory.ts:13) | Each `return false` stands in for a `realpath` or `readdir` that threw. Every caller tests the result in an `if`, where the `undefined` an emptied body returns takes the same branch as `false`, so no test can tell them apart. |
 
@@ -305,7 +305,7 @@ The replacement template always outputs `from ${quote}${rel}${quote}` (single sp
 **`globToRegex("*.ts")` does NOT match root-level files.**
 The implementation prepends `**/` for patterns without `/`, producing regex `^.*/[^/]*\.ts$`. This requires at least one directory separator before the basename. Root-level files (e.g. `"foo.ts"`) never match. Tests must assert `"src/foo.ts"` not `"foo.ts"`.
 
-**`isBinaryBuffer` is exercised by writing a real file with a null byte.**
+**The binary skip (`readTextFile`, `src/operations/read-text-file.ts`) is exercised by writing a real file with a null byte.**
 Use `Buffer.concat([Buffer.from("text"), Buffer.from([0x00]), Buffer.from("more")])` and write via `fs.writeFileSync`. The binary skip is only triggered when the file is read during `searchText`, not during the glob walk.
 
 **`filter(Boolean)` in the git path is an equivalent mutant.**

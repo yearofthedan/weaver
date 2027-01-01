@@ -1,9 +1,13 @@
+import { isUtf8 } from "node:buffer";
 import * as path from "node:path";
 import safeRegex from "safe-regex2";
 import { EngineError } from "../domain/errors.js";
 import type { WorkspaceScope } from "../domain/workspace-scope.js";
 import { walkWorkspaceFiles } from "../utils/file-walk.js";
+import { readTextFile } from "./read-text-file.js";
 import type { ReplaceTextResult, TextEdit } from "./types.js";
+
+const UNPAIRED_SURROGATE = /\p{Surrogate}/u;
 
 export async function replaceText(
   scope: WorkspaceScope,
@@ -58,13 +62,8 @@ function applyPatternReplace(
     if (!scope.contains(filePath)) continue;
     if (scope.isSensitive(filePath)) continue;
 
-    let content: string;
-    try {
-      content = scope.fs.readFile(filePath);
-    } catch {
-      scope.recordSkipped(filePath);
-      continue;
-    }
+    const content = readTextFile(scope, filePath);
+    if (content === null) continue;
 
     re.lastIndex = 0;
     const hits = content.match(re);
@@ -73,13 +72,18 @@ function applyPatternReplace(
     re.lastIndex = 0;
     const updated = content.replace(re, replacement);
 
-    if (updated !== content) {
-      scope.writeFile(filePath, updated);
-      replacementCount += hits.length;
+    if (updated === content) continue;
+
+    if (UNPAIRED_SURROGATE.test(updated)) {
+      scope.recordSkipped(filePath);
+      continue;
     }
+
+    scope.writeFile(filePath, updated);
+    replacementCount += hits.length;
   }
 
-  return { filesModified: scope.modified, replacementCount };
+  return { filesModified: scope.modified, filesSkipped: scope.skipped, replacementCount };
 }
 
 function groupEditsByFile(scope: WorkspaceScope, edits: TextEdit[]): Map<string, TextEdit[]> {
@@ -141,7 +145,20 @@ function applySurgicalEdits(scope: WorkspaceScope, edits: TextEdit[]): ReplaceTe
 
   const writes: [string, string][] = [];
   for (const [filePath, fileEdits] of byFile) {
-    const updated = applyEditsLastToFirst(filePath, scope.fs.readFile(filePath), fileEdits);
+    const bytes = scope.fs.readBytes(filePath);
+    if (!isUtf8(bytes)) {
+      throw new EngineError(
+        `file is not valid UTF-8 and cannot be edited: ${filePath}`,
+        "NOT_SUPPORTED",
+      );
+    }
+    const updated = applyEditsLastToFirst(filePath, bytes.toString("utf8"), fileEdits);
+    if (UNPAIRED_SURROGATE.test(updated)) {
+      throw new EngineError(
+        `the edit would leave an unpaired surrogate in: ${filePath}`,
+        "NOT_SUPPORTED",
+      );
+    }
     writes.push([filePath, updated]);
   }
 
@@ -149,5 +166,9 @@ function applySurgicalEdits(scope: WorkspaceScope, edits: TextEdit[]): ReplaceTe
     scope.writeFile(filePath, content);
   }
 
-  return { filesModified: scope.modified, replacementCount: edits.length };
+  return {
+    filesModified: scope.modified,
+    filesSkipped: scope.skipped,
+    replacementCount: edits.length,
+  };
 }

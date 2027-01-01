@@ -25,6 +25,7 @@ weaver replace-text '{"edits": []}'
 {
   "status": "success",
   "filesModified": [],
+  "filesSkipped": [],
   "replacementCount": 0
 }
 ```

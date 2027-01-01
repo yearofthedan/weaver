@@ -31,6 +31,7 @@ weaver replace-text '{"edits": [{"file": "src/lib.ts", "line": 1, "col": 15, "ol
   "filesModified": [
     "src/lib.ts"
   ],
+  "filesSkipped": [],
   "replacementCount": 1,
   "typeErrors": "none"
 }

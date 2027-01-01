@@ -33,6 +33,7 @@ describe("replaceText operation", () => {
 
       expect(result).toEqual({
         filesModified: [path.join(dir, "plain.txt")],
+        filesSkipped: [],
         replacementCount: 1,
       });
       expect(readFile(dir, ".env")).toBe("API_KEY=secret\n");
@@ -45,9 +46,85 @@ describe("replaceText operation", () => {
       });
       const unreadable = path.join(dir, "src/secret.ts");
       const scope = makeThrowingScope(dir, unreadable);
-      await replaceText(scope, { pattern: "foo", replacement: "baz" });
+      const result = await replaceText(scope, { pattern: "foo", replacement: "baz" });
 
-      expect(scope.skipped).toContain(unreadable);
+      expect(result.filesSkipped).toEqual([unreadable]);
+    });
+
+    test("leaves a file it cannot decode byte-identical, lists it, and edits its neighbours", async ({
+      dir,
+    }) => {
+      const latin1 = path.join(dir, "latin1.txt");
+      const latin1Bytes = Buffer.concat([
+        Buffer.from("caf"),
+        Buffer.from([0xe9]),
+        Buffer.from(" MARK\n"),
+      ]);
+      fs.writeFileSync(latin1, latin1Bytes);
+      fs.writeFileSync(path.join(dir, "ok.txt"), "MARK\n");
+
+      const result = await replaceText(makeScope(dir), { pattern: "MARK", replacement: "MXRK" });
+
+      expect(result).toEqual({
+        filesModified: [path.join(dir, "ok.txt")],
+        filesSkipped: [latin1],
+        replacementCount: 1,
+      });
+      expect(fs.readFileSync(latin1)).toEqual(latin1Bytes);
+    });
+
+    test("skips a binary file that is not valid UTF-8 without listing it", async ({ dir }) => {
+      const binary = path.join(dir, "blob.bin");
+      const bytes = Buffer.concat([
+        Buffer.from("MARK"),
+        Buffer.from([0x00, 0xff, 0xfe, 0x80]),
+        Buffer.from("rest"),
+      ]);
+      fs.writeFileSync(binary, bytes);
+
+      const result = await replaceText(makeScope(dir), { pattern: "MARK", replacement: "MXRK" });
+
+      expect(result).toEqual({ filesModified: [], filesSkipped: [], replacementCount: 0 });
+      expect(fs.readFileSync(binary)).toEqual(bytes);
+    });
+
+    test("skips a binary file that is valid UTF-8 without listing it", async ({ dir }) => {
+      const nulled = path.join(dir, "nulled.txt");
+      const bytes = Buffer.from("MARK\x00rest\n", "utf8");
+      fs.writeFileSync(nulled, bytes);
+
+      const result = await replaceText(makeScope(dir), { pattern: "MARK", replacement: "MXRK" });
+
+      expect(result).toEqual({ filesModified: [], filesSkipped: [], replacementCount: 0 });
+      expect(fs.readFileSync(nulled)).toEqual(bytes);
+    });
+
+    test("keeps a BOM and still edits a literal U+FFFD", async ({ dir }) => {
+      const bom = path.join(dir, "bom.txt");
+      const bomPrefix = Buffer.from([0xef, 0xbb, 0xbf]);
+      fs.writeFileSync(bom, Buffer.concat([bomPrefix, Buffer.from("MARK\n")]));
+      const replacementChar = path.join(dir, "replacement-char.txt");
+      fs.writeFileSync(replacementChar, "MARK \ufffd\n");
+
+      const result = await replaceText(makeScope(dir), { pattern: "MARK", replacement: "MXRK" });
+
+      expect(result.filesModified.sort()).toEqual([bom, replacementChar]);
+      expect(result.replacementCount).toBe(2);
+      expect(fs.readFileSync(bom)).toEqual(Buffer.concat([bomPrefix, Buffer.from("MXRK\n")]));
+      expect(fs.readFileSync(replacementChar, "utf8")).toBe("MXRK \ufffd\n");
+    });
+
+    test("does not write a file whose replacement would leave a half character", async ({
+      dir,
+    }) => {
+      const emoji = path.join(dir, "emoji.txt");
+      const bytes = Buffer.from("x😀 tail\n", "utf8");
+      fs.writeFileSync(emoji, bytes);
+
+      const result = await replaceText(makeScope(dir), { pattern: "x.", replacement: "Y" });
+
+      expect(result).toEqual({ filesModified: [], filesSkipped: [emoji], replacementCount: 0 });
+      expect(fs.readFileSync(emoji)).toEqual(bytes);
     });
 
     test("throws VALIDATION_ERROR when only pattern is provided without replacement", async ({
@@ -136,6 +213,63 @@ describe("replaceText operation", () => {
       expect(readFile(dir, "src/utils.ts")).toBe(
         `export function hi(name: string): string {\n  return \`Hey, \${name}\`;\n}\n`,
       );
+    });
+
+    test("refuses a file it cannot decode, writing neither it nor the file edited before it", async ({
+      dir,
+    }) => {
+      const ok = path.join(dir, "ok.ts");
+      fs.writeFileSync(ok, "const MARK = 1;\n");
+      const okBytes = fs.readFileSync(ok);
+      const latin1 = path.join(dir, "latin1.txt");
+      const latin1Bytes = Buffer.concat([
+        Buffer.from("caf"),
+        Buffer.from([0xe9]),
+        Buffer.from(" MARK\n"),
+      ]);
+      fs.writeFileSync(latin1, latin1Bytes);
+
+      await expect(
+        replaceText(makeScope(dir), {
+          edits: [
+            { file: ok, line: 1, col: 7, oldText: "MARK", newText: "MXRK" },
+            { file: latin1, line: 1, col: 5, oldText: "MARK", newText: "MXRK" },
+          ],
+        }),
+      ).rejects.toMatchObject({
+        code: "NOT_SUPPORTED",
+        message: expect.stringContaining("latin1.txt"),
+      });
+
+      expect(fs.readFileSync(ok)).toEqual(okBytes);
+      expect(fs.readFileSync(latin1)).toEqual(latin1Bytes);
+    });
+
+    test("edits a valid UTF-8 file with a null byte near its start", async ({ dir }) => {
+      const file = path.join(dir, "nulled.txt");
+      fs.writeFileSync(file, "MARK\x00tail\n");
+
+      const result = await replaceText(makeScope(dir), {
+        edits: [{ file, line: 1, col: 1, oldText: "MARK", newText: "MXRK" }],
+      });
+
+      expect(result.filesModified).toEqual([file]);
+      expect(result.replacementCount).toBe(1);
+      expect(fs.readFileSync(file, "utf8")).toBe("MXRK\x00tail\n");
+    });
+
+    test("refuses an edit whose result would leave a half character", async ({ dir }) => {
+      const emoji = path.join(dir, "emoji.txt");
+      const bytes = Buffer.from("😀\n", "utf8");
+      fs.writeFileSync(emoji, bytes);
+
+      await expect(
+        replaceText(makeScope(dir), {
+          edits: [{ file: emoji, line: 1, col: 1, oldText: "\ud83d", newText: "Y" }],
+        }),
+      ).rejects.toMatchObject({ code: "NOT_SUPPORTED" });
+
+      expect(fs.readFileSync(emoji)).toEqual(bytes);
     });
   });
 });

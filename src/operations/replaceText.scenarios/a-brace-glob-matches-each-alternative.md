@@ -29,6 +29,7 @@ weaver replace-text '{"pattern": "MARKER", "replacement": "REPLACED", "glob": "*
     "src/app.js",
     "src/app.ts"
   ],
+  "filesSkipped": [],
   "replacementCount": 2,
   "typeErrors": [],
   "typeErrorCount": 0,

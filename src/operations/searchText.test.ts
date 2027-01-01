@@ -28,6 +28,33 @@ describe("searchText operation", () => {
     const result = await searchText("greetUser", makeScope(dir));
 
     expect(result.matches.map((m) => m.file)).toEqual([path.join(dir, "text.ts")]);
+    expect(result.filesSkipped).toEqual([]);
+  });
+
+  fixtureTest("leaves out a file that is not valid UTF-8 and lists it", async ({ dir }) => {
+    fs.writeFileSync(path.join(dir, "plain.txt"), "greetUser\n");
+    const latin1 = path.join(dir, "latin1.txt");
+    fs.writeFileSync(
+      latin1,
+      Buffer.concat([Buffer.from("caf"), Buffer.from([0xe9]), Buffer.from(" greetUser\n")]),
+    );
+
+    const result = await searchText("greetUser", makeScope(dir));
+
+    expect(result.matches.map((m) => m.file)).toEqual([path.join(dir, "plain.txt")]);
+    expect(result.filesSkipped).toEqual([latin1]);
+  });
+
+  fixtureTest("counts the binary sniff window in bytes, not characters", async ({ dir }) => {
+    const accented = path.join(dir, "accented.txt");
+    fs.writeFileSync(
+      accented,
+      Buffer.concat([Buffer.from("é".repeat(300)), Buffer.from([0x00]), Buffer.from("needle\n")]),
+    );
+
+    const result = await searchText("needle", makeScope(dir));
+
+    expect(result.matches.map((m) => m.file)).toEqual([accented]);
   });
 
   fixtureTest(
