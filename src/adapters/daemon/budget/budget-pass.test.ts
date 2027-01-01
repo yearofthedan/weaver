@@ -185,6 +185,7 @@ describe('createBudgetPass', () => {
         `{"pid":${PID_M},"startedAt":1,"usedAt":1e999}`,
       ],
       ['a temp file', `${DAEMON_M}.pid.7.tmp`, lockfile(PID_M, SELF_USED_AT + 1_000)],
+      ['a directory named like a lockfile', `${DAEMON_M}.pid`, null],
     ] as const)('%s', async ([, name, content], { dir }) => {
       const malformed = await probeAt(dir, DAEMON_M, 'agrees');
       const daemon = await probeAt(dir, DAEMON_A, 'agrees');
@@ -192,10 +193,10 @@ describe('createBudgetPass', () => {
         dir,
         {
           [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
-          [name]: content,
           [`${DAEMON_A}.pid`]: lockfile(PID_A, 100),
+          ...(content === null ? {} : { [name]: content }),
         },
-        name.endsWith('.pid') ? [name] : [],
+        content === null ? [name] : [],
       );
 
       await runPass({
