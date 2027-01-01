@@ -39,7 +39,7 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "calculateTotal
 
 Imports and re-exports of the symbol keep the ending (`./a`, `./a.js`, `./a.ts`), quotes and alias of the ones they replace. An import that only the moved declaration used goes with it, and a non-exported declaration it uses is exported from the source so the destination can import it. The declaration keeps its text and the comments attached to it.
 
-A file that re-exports the source with `export * from` gains a named re-export of the symbol from `destFile` below the star, unless it still exports the symbol without one. The new line keeps the star's path ending, quotes and semicolon. It is an `export type` when the star is `export type *` or the symbol is an interface or type alias. If the move leaves such a source with no imports or exports, the source gains `export {};` so that it stays a module.
+A file that re-exports the source with `export * from` gains a named re-export of the symbol from `destFile` below the star, unless it still exports the symbol without one. A star never forwards a default, so moving one adds no line. The new line keeps the star's path ending, quotes and semicolon. It is an `export type` when the star is `export type *` or the symbol is an interface or type alias. If the move leaves such a source with no imports or exports, the source gains `export {};` so that it stays a module.
 
 ## Error codes
 

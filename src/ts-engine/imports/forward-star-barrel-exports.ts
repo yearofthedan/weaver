@@ -11,6 +11,7 @@ export function forwardThroughStarBarrels(
   typeOnly: boolean,
 ): SourceFile[] {
   const changed: SourceFile[] = [];
+  if (symbolName === "default") return changed;
   for (const star of stars) {
     const barrel = star.getSourceFile();
     if (barrel.getExportedDeclarations().has(symbolName)) continue;
