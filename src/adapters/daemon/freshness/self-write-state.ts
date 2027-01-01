@@ -1,6 +1,6 @@
-import type { FileSystem } from "../../../ports/filesystem.js";
-import { RecordingFileSystem } from "./recording-filesystem.js";
-import { createSelfWriteLedger } from "./self-write-ledger.js";
+import type { FileSystem } from '../../../ports/filesystem.js';
+import { RecordingFileSystem } from './recording-filesystem.js';
+import { createSelfWriteLedger } from './self-write-ledger.js';
 
 export interface SelfWriteState {
   fileSystem: FileSystem;

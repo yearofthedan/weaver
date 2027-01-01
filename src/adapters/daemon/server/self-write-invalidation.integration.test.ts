@@ -1,12 +1,12 @@
-import * as nodeFs from "node:fs";
-import * as path from "node:path";
-import { afterEach, describe, expect, vi } from "vite-plus/test";
-import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
-import { TS_EXTENSIONS } from "../../../utils/extensions.js";
-import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";
-import { buildWatcherCallbacks } from "../freshness/watcher-callbacks.js";
-import type { WatcherHandle } from "../freshness/watcher.js";
-import { startWatcher } from "../freshness/watcher.js";
+import * as nodeFs from 'node:fs';
+import * as path from 'node:path';
+import { afterEach, describe, expect, vi } from 'vite-plus/test';
+import { fixtureTest as test } from '../../../__testHelpers__/helpers.js';
+import { TS_EXTENSIONS } from '../../../utils/extensions.js';
+import { daemonSelfWrites } from '../freshness/daemon-self-writes.js';
+import { buildWatcherCallbacks } from '../freshness/watcher-callbacks.js';
+import type { WatcherHandle } from '../freshness/watcher.js';
+import { startWatcher } from '../freshness/watcher.js';
 
 const DEBOUNCE_MARGIN_MS = 500;
 
@@ -36,7 +36,7 @@ function watchWithSpies(dir: string) {
   return { handle, invalidateFile, invalidateAll, calls };
 }
 
-describe("daemon self-write invalidation", () => {
+describe('daemon self-write invalidation', () => {
   const handles: WatcherHandle[] = [];
 
   afterEach(async () => {
@@ -44,40 +44,40 @@ describe("daemon self-write invalidation", () => {
   });
 
   describe.each([
-    ["a .ts file", "src/util.ts"],
-    ["a .tsx file", "src/App.tsx"],
-  ])("for %s", (_label, relativePath) => {
-    test("suppresses invalidateFile for a change the daemon itself wrote", async ({ dir }) => {
+    ['a .ts file', 'src/util.ts'],
+    ['a .tsx file', 'src/App.tsx'],
+  ])('for %s', (_label, relativePath) => {
+    test('suppresses invalidateFile for a change the daemon itself wrote', async ({ dir }) => {
       const file = path.join(dir, relativePath);
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
-      nodeFs.writeFileSync(file, "original content\n");
+      nodeFs.writeFileSync(file, 'original content\n');
 
       const { handle, invalidateFile } = watchWithSpies(dir);
       handles.push(handle);
       await handle.ready;
 
-      daemonSelfWrites.fileSystem.writeFile(file, "written by the daemon\n");
+      daemonSelfWrites.fileSystem.writeFile(file, 'written by the daemon\n');
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateFile).not.toHaveBeenCalled();
     });
 
-    test("still invalidates a change made by something other than the daemon", async ({ dir }) => {
+    test('still invalidates a change made by something other than the daemon', async ({ dir }) => {
       const file = path.join(dir, relativePath);
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
-      nodeFs.writeFileSync(file, "original content\n");
+      nodeFs.writeFileSync(file, 'original content\n');
 
       const { handle, invalidateFile } = watchWithSpies(dir);
       handles.push(handle);
       await handle.ready;
 
-      nodeFs.writeFileSync(file, "written by an editor\n");
+      nodeFs.writeFileSync(file, 'written by an editor\n');
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateFile).toHaveBeenCalledExactlyOnceWith(file);
     });
 
-    test("suppresses invalidateAll for a file the daemon itself created", async ({ dir }) => {
+    test('suppresses invalidateAll for a file the daemon itself created', async ({ dir }) => {
       const file = path.join(dir, relativePath);
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
 
@@ -85,13 +85,13 @@ describe("daemon self-write invalidation", () => {
       handles.push(handle);
       await handle.ready;
 
-      daemonSelfWrites.fileSystem.writeFile(file, "created by the daemon\n");
+      daemonSelfWrites.fileSystem.writeFile(file, 'created by the daemon\n');
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateAll).not.toHaveBeenCalled();
     });
 
-    test("still invalidates a file created by something other than the daemon", async ({ dir }) => {
+    test('still invalidates a file created by something other than the daemon', async ({ dir }) => {
       const file = path.join(dir, relativePath);
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
 
@@ -99,16 +99,16 @@ describe("daemon self-write invalidation", () => {
       handles.push(handle);
       await handle.ready;
 
-      nodeFs.writeFileSync(file, "created by an editor\n");
+      nodeFs.writeFileSync(file, 'created by an editor\n');
       await wait(DEBOUNCE_MARGIN_MS);
 
       expect(invalidateAll).toHaveBeenCalledOnce();
     });
 
-    test("suppresses invalidateAll for a file the daemon itself deleted", async ({ dir }) => {
+    test('suppresses invalidateAll for a file the daemon itself deleted', async ({ dir }) => {
       const file = path.join(dir, relativePath);
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
-      nodeFs.writeFileSync(file, "about to be removed by the daemon\n");
+      nodeFs.writeFileSync(file, 'about to be removed by the daemon\n');
 
       const { handle, invalidateAll } = watchWithSpies(dir);
       handles.push(handle);
@@ -120,10 +120,10 @@ describe("daemon self-write invalidation", () => {
       expect(invalidateAll).not.toHaveBeenCalled();
     });
 
-    test("still invalidates a file deleted by something other than the daemon", async ({ dir }) => {
+    test('still invalidates a file deleted by something other than the daemon', async ({ dir }) => {
       const file = path.join(dir, relativePath);
       nodeFs.mkdirSync(path.dirname(file), { recursive: true });
-      nodeFs.writeFileSync(file, "about to be removed by an editor\n");
+      nodeFs.writeFileSync(file, 'about to be removed by an editor\n');
 
       const { handle, invalidateAll, calls } = watchWithSpies(dir);
       handles.push(handle);
@@ -139,17 +139,17 @@ describe("daemon self-write invalidation", () => {
   test("an external write landing on top of the daemon's own write is not suppressed", async ({
     dir,
   }) => {
-    const file = path.join(dir, "src/racing.ts");
+    const file = path.join(dir, 'src/racing.ts');
     nodeFs.mkdirSync(path.dirname(file), { recursive: true });
-    nodeFs.writeFileSync(file, "original content\n");
+    nodeFs.writeFileSync(file, 'original content\n');
 
     const { handle, invalidateFile } = watchWithSpies(dir);
     handles.push(handle);
     await handle.ready;
 
-    daemonSelfWrites.fileSystem.writeFile(file, "written by the daemon\n");
+    daemonSelfWrites.fileSystem.writeFile(file, 'written by the daemon\n');
     await wait(20);
-    nodeFs.writeFileSync(file, "then overwritten by an editor\n");
+    nodeFs.writeFileSync(file, 'then overwritten by an editor\n');
     await wait(DEBOUNCE_MARGIN_MS);
 
     expect(invalidateFile).toHaveBeenCalledExactlyOnceWith(file);

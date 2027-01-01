@@ -1,4 +1,4 @@
-import type { GatingModel } from "./config.js";
+import type { GatingModel } from './config.js';
 
 export interface GateRunPlan {
   modelId: string;
@@ -12,7 +12,7 @@ export interface GatePlanOptions {
 }
 
 function resolveTrials(model: GatingModel, trialsOverride: string | undefined): number {
-  if (trialsOverride === undefined || trialsOverride === "") {
+  if (trialsOverride === undefined || trialsOverride === '') {
     return model.baseTrials;
   }
   const parsed = Number(trialsOverride);
@@ -30,7 +30,7 @@ export function buildGatePlans(
   return roster.map((model) => ({
     modelId: model.id,
     trials: resolveTrials(model, options.trialsOverride),
-    argv: ["eval", "--disable-console-intercept", ...extraArgv],
+    argv: ['eval', '--disable-console-intercept', ...extraArgv],
   }));
 }
 

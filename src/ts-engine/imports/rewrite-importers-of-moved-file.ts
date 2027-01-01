@@ -1,10 +1,10 @@
-import * as path from "node:path";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { FileSystem } from "../../ports/filesystem.js";
-import { NodeFileSystem } from "../../ports/node-filesystem.js";
-import { JS_EXTENSIONS, JS_TS_PAIRS } from "../../utils/extensions.js";
-import { toRelBase } from "../../utils/relative-path.js";
-import { createThrowawaySourceFile } from "./throwaway-project.js";
+import * as path from 'node:path';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import type { FileSystem } from '../../ports/filesystem.js';
+import { NodeFileSystem } from '../../ports/node-filesystem.js';
+import { JS_EXTENSIONS, JS_TS_PAIRS } from '../../utils/extensions.js';
+import { toRelBase } from '../../utils/relative-path.js';
+import { createThrowawaySourceFile } from './throwaway-project.js';
 
 const nodeFs = new NodeFileSystem();
 

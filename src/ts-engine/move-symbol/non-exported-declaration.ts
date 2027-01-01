@@ -6,7 +6,7 @@ import {
   type SourceFile,
   type TypeAliasDeclaration,
   type VariableStatement,
-} from "ts-morph";
+} from 'ts-morph';
 
 type RemovableDeclaration =
   | FunctionDeclaration

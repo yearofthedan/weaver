@@ -1,7 +1,7 @@
-import { type ExportDeclaration, type SourceFile, SyntaxKind } from "ts-morph";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { matchNewLine } from "../project/match-new-line.js";
-import { repoint } from "./repoint.js";
+import { type ExportDeclaration, type SourceFile, SyntaxKind } from 'ts-morph';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { matchNewLine } from '../project/match-new-line.js';
+import { repoint } from './repoint.js';
 
 export function repointReExports(
   source: SourceFile,

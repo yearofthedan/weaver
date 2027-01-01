@@ -1,5 +1,5 @@
-import { type Project, SyntaxKind } from "ts-morph";
-import type { NameMatchSample } from "../../operations/types.js";
+import { type Project, SyntaxKind } from 'ts-morph';
+import type { NameMatchSample } from '../../operations/types.js';
 
 export interface ExcludePosition {
   file: string;

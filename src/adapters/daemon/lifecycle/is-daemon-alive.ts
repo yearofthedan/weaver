@@ -1,6 +1,6 @@
-import type { FileSystem } from "../../../ports/filesystem.js";
-import { daemonFiles } from "./paths.js";
-import { readLockfile } from "./read-lockfile.js";
+import type { FileSystem } from '../../../ports/filesystem.js';
+import { daemonFiles } from './paths.js';
+import { readLockfile } from './read-lockfile.js';
 
 export function isDaemonAlive(workspaceRoot: string, fs: FileSystem): boolean {
   const lock = readLockfile(workspaceRoot, fs);

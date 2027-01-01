@@ -1,11 +1,11 @@
-import { isUtf8 } from "node:buffer";
-import * as path from "node:path";
-import safeRegex from "safe-regex2";
-import { EngineError } from "../domain/errors.js";
-import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import { walkWorkspaceFiles } from "../utils/file-walk.js";
-import { readTextFile } from "./read-text-file.js";
-import type { ReplaceTextResult, TextEdit } from "./types.js";
+import { isUtf8 } from 'node:buffer';
+import * as path from 'node:path';
+import safeRegex from 'safe-regex2';
+import { EngineError } from '../domain/errors.js';
+import type { WorkspaceScope } from '../domain/workspace-scope.js';
+import { walkWorkspaceFiles } from '../utils/file-walk.js';
+import { readTextFile } from './read-text-file.js';
+import type { ReplaceTextResult, TextEdit } from './types.js';
 
 const UNPAIRED_SURROGATE = /\p{Surrogate}/u;
 
@@ -31,7 +31,7 @@ export async function replaceText(
 
   throw new EngineError(
     "replaceText requires either 'pattern'+'replacement' or 'edits'",
-    "VALIDATION_ERROR",
+    'VALIDATION_ERROR',
   );
 }
 
@@ -44,14 +44,14 @@ function applyPatternReplace(
 ): ReplaceTextResult {
   let re: RegExp;
   try {
-    re = new RegExp(pattern, "g");
+    re = new RegExp(pattern, 'g');
   } catch {
-    throw new EngineError(`Invalid regex pattern: ${pattern}`, "PARSE_ERROR");
+    throw new EngineError(`Invalid regex pattern: ${pattern}`, 'PARSE_ERROR');
   }
   if (!safeRegex(re)) {
     throw new EngineError(
       `Pattern rejected: potential ReDoS (catastrophic backtracking): ${pattern}`,
-      "REDOS",
+      'REDOS',
     );
   }
 
@@ -92,12 +92,12 @@ function groupEditsByFile(scope: WorkspaceScope, edits: TextEdit[]): Map<string,
   for (const edit of edits) {
     const abs = path.resolve(scope.root, edit.file);
     if (!scope.contains(abs)) {
-      throw new EngineError(`file is outside the workspace: ${edit.file}`, "WORKSPACE_VIOLATION");
+      throw new EngineError(`file is outside the workspace: ${edit.file}`, 'WORKSPACE_VIOLATION');
     }
     if (scope.isSensitive(abs)) {
       throw new EngineError(
         `file is sensitive and cannot be modified: ${edit.file}`,
-        "SENSITIVE_FILE",
+        'SENSITIVE_FILE',
       );
     }
 
@@ -114,7 +114,7 @@ function groupEditsByFile(scope: WorkspaceScope, edits: TextEdit[]): Map<string,
 }
 
 function applyEditsLastToFirst(filePath: string, original: string, fileEdits: TextEdit[]): string {
-  const lines = original.split("\n");
+  const lines = original.split('\n');
   const sorted = [...fileEdits].sort((a, b) => {
     if (b.line !== a.line) return b.line - a.line;
     return b.col - a.col;
@@ -124,7 +124,7 @@ function applyEditsLastToFirst(filePath: string, original: string, fileEdits: Te
   for (const edit of sorted) {
     const lineIdx = edit.line - 1;
     if (lineIdx < 0 || lineIdx >= lines.length) {
-      throw new EngineError(`Line ${edit.line} is out of range in ${filePath}`, "TEXT_MISMATCH");
+      throw new EngineError(`Line ${edit.line} is out of range in ${filePath}`, 'TEXT_MISMATCH');
     }
     const offset =
       lines.slice(0, lineIdx).reduce((sum, l) => sum + l.length + 1, 0) + (edit.col - 1);
@@ -132,7 +132,7 @@ function applyEditsLastToFirst(filePath: string, original: string, fileEdits: Te
     if (actual !== edit.oldText) {
       throw new EngineError(
         `Text mismatch at ${filePath}:${edit.line}:${edit.col} — expected "${edit.oldText}", found "${actual}"`,
-        "TEXT_MISMATCH",
+        'TEXT_MISMATCH',
       );
     }
     content = content.slice(0, offset) + edit.newText + content.slice(offset + edit.oldText.length);
@@ -149,14 +149,14 @@ function applySurgicalEdits(scope: WorkspaceScope, edits: TextEdit[]): ReplaceTe
     if (!isUtf8(bytes)) {
       throw new EngineError(
         `file is not valid UTF-8 and cannot be edited: ${filePath}`,
-        "NOT_SUPPORTED",
+        'NOT_SUPPORTED',
       );
     }
-    const updated = applyEditsLastToFirst(filePath, bytes.toString("utf8"), fileEdits);
+    const updated = applyEditsLastToFirst(filePath, bytes.toString('utf8'), fileEdits);
     if (UNPAIRED_SURROGATE.test(updated)) {
       throw new EngineError(
         `the edit would leave an unpaired surrogate in: ${filePath}`,
-        "NOT_SUPPORTED",
+        'NOT_SUPPORTED',
       );
     }
     writes.push([filePath, updated]);

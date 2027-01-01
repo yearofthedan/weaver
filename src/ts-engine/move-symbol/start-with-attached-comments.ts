@@ -1,4 +1,4 @@
-import type { Node } from "ts-morph";
+import type { Node } from 'ts-morph';
 
 const FILE_DIRECTIVE = /^(\/\*!|\/\/\/\s*<|\/\/\/?\s*@ts-(no)?check\b)/;
 

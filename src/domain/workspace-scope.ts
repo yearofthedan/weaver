@@ -1,9 +1,9 @@
-import * as path from "node:path";
-import type { FileSystem } from "../ports/filesystem.js";
-import { isOccupied } from "../ports/occupied.js";
-import { EngineError } from "./errors.js";
-import { isSensitiveFile } from "./sensitive-file.js";
-import { isWithinWorkspace } from "./within-workspace.js";
+import * as path from 'node:path';
+import type { FileSystem } from '../ports/filesystem.js';
+import { isOccupied } from '../ports/occupied.js';
+import { EngineError } from './errors.js';
+import { isSensitiveFile } from './sensitive-file.js';
+import { isWithinWorkspace } from './within-workspace.js';
 
 export class WorkspaceScope {
   readonly fs: FileSystem;
@@ -64,7 +64,7 @@ export class WorkspaceScope {
     if (!this.contains(target)) {
       throw new EngineError(
         `Path is outside the workspace boundary: ${filePath}`,
-        "WORKSPACE_VIOLATION",
+        'WORKSPACE_VIOLATION',
       );
     }
     this.fs.writeFile(target, content);

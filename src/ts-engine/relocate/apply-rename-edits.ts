@@ -1,9 +1,9 @@
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { Engine, FileTextEdit } from "../../operations/engine.js";
-import { applyTextEdits } from "../../utils/text-utils.js";
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import type { Engine, FileTextEdit } from '../../operations/engine.js';
+import { applyTextEdits } from '../../utils/text-utils.js';
 
 export function applyRenameEdits(
-  compiler: Pick<Engine, "readFile">,
+  compiler: Pick<Engine, 'readFile'>,
   edits: FileTextEdit[],
   scope: WorkspaceScope,
 ): void {

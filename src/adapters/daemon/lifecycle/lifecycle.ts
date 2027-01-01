@@ -1,8 +1,8 @@
-import type { FileSystem } from "../../../ports/filesystem.js";
-import { readLockfileAt } from "./read-lockfile-at.js";
+import type { FileSystem } from '../../../ports/filesystem.js';
+import { readLockfileAt } from './read-lockfile-at.js';
 
 export interface DaemonHost {
-  onSignal(signal: "SIGTERM" | "SIGINT", handler: () => void): void;
+  onSignal(signal: 'SIGTERM' | 'SIGINT', handler: () => void): void;
   exit(code: number): void;
 }
 
@@ -62,8 +62,8 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<() => voi
     host.exit(0);
   }
 
-  host.onSignal("SIGTERM", shutdown);
-  host.onSignal("SIGINT", shutdown);
+  host.onSignal('SIGTERM', shutdown);
+  host.onSignal('SIGINT', shutdown);
 
   fs.writeFile(pidPath, JSON.stringify({ pid, startedAt: Date.now() }));
 

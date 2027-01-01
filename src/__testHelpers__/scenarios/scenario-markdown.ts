@@ -1,4 +1,4 @@
-import type { FixtureBody } from "./scenario-schema.js";
+import type { FixtureBody } from './scenario-schema.js';
 
 interface Fence {
   info: string;
@@ -15,20 +15,20 @@ interface Section {
 
 const FENCE = /^```(.*)$/;
 const HEADING = /^(#{1,6})[ \t]+(.*)$/;
-const RESPONSE_FENCE = "json";
+const RESPONSE_FENCE = 'json';
 
 function sectionsIn(text: string, path: string): Section[] {
-  const root: Section = { level: 0, heading: "", prose: [], fences: [] };
+  const root: Section = { level: 0, heading: '', prose: [], fences: [] };
   const sections: Section[] = [root];
   let current = root;
   let open: { info: string; line: number; body: string[] } | undefined;
 
-  for (const [index, line] of text.split("\n").entries()) {
+  for (const [index, line] of text.split('\n').entries()) {
     if (open !== undefined) {
       if (FENCE.test(line)) {
         current.fences.push({
           info: open.info,
-          body: open.body.join("\n"),
+          body: open.body.join('\n'),
           lines: open.body.length,
         });
         open = undefined;
@@ -57,10 +57,10 @@ function sectionsIn(text: string, path: string): Section[] {
 
 function proseOf(prose: string[]): string | undefined {
   const joined = prose
-    .join("\n")
+    .join('\n')
     .trim()
-    .replace(/\s*\n\s*/g, " ");
-  return joined === "" ? undefined : joined;
+    .replace(/\s*\n\s*/g, ' ');
+  return joined === '' ? undefined : joined;
 }
 
 function filesIn(section: Section, path: string): Record<string, string> {
@@ -69,8 +69,8 @@ function filesIn(section: Section, path: string): Record<string, string> {
     const name = fence.info
       .split(/[ \t]+/)
       .slice(1)
-      .join(" ");
-    if (name === "") {
+      .join(' ');
+    if (name === '') {
       throw new Error(
         `${path}: a block under \`## ${section.heading}\` names its file after the language, such as: ts src/a.ts`,
       );
@@ -101,14 +101,14 @@ function methodOf(subcommand: string): string {
 
 function stepsIn(section: Section, path: string): Record<string, Record<string, unknown>>[] {
   return section.fences.map((fence) => {
-    if (fence.info !== "sh") {
+    if (fence.info !== 'sh') {
       throw new Error(
         `${path}: a \`## When\` block holds a \`sh\` command, such as: weaver rename '{"file": "src/a.ts"}'`,
       );
     }
     const command = /^weaver[ \t]+(\S+)[ \t]+([\s\S]+)$/.exec(fence.body.trim());
     if (command === null) throw new Error(`${path}: a \`## When\` block holds one weaver command`);
-    const params = command[2].replace(/^'(.*)'$/s, "$1");
+    const params = command[2].replace(/^'(.*)'$/s, '$1');
     return { [methodOf(command[1])]: JSON.parse(params) as Record<string, unknown> };
   });
 }
@@ -128,8 +128,8 @@ function outcomeIn(
     const name = fence.info
       .split(/[ \t]+/)
       .slice(1)
-      .join(" ");
-    if (name === "") {
+      .join(' ');
+    if (name === '') {
       throw new Error(
         `${path}: a \`## Then\` block holds the response as a bare \`json\` block, or names its file after the language`,
       );
@@ -148,15 +148,15 @@ export function readScenarioMarkdown(text: string, path: string): unknown {
   return {
     name: title.heading,
     description: proseOf(title.prose),
-    given: bodyOf(sectionNamed(sections, "Given", path), path),
-    when: stepsIn(sectionNamed(sections, "When", path), path),
+    given: bodyOf(sectionNamed(sections, 'Given', path), path),
+    when: stepsIn(sectionNamed(sections, 'When', path), path),
     // oxlint-disable-next-line unicorn/no-thenable -- `then` is the Given/When/Then vocabulary these files are written in, and the parsed object is never awaited.
-    then: outcomeIn(sectionNamed(sections, "Then", path), path),
+    then: outcomeIn(sectionNamed(sections, 'Then', path), path),
   };
 }
 
 function fileContent(fence: Fence): string {
-  return fence.lines === 0 ? "" : `${fence.body}\n`;
+  return fence.lines === 0 ? '' : `${fence.body}\n`;
 }
 
 function fenced(info: string, body: string): string {
@@ -164,12 +164,12 @@ function fenced(info: string, body: string): string {
 }
 
 function fencedFile(info: string, content: string): string {
-  return content === "" ? `\`\`\`${info}\n\`\`\`` : fenced(info, content.replace(/\n$/, ""));
+  return content === '' ? `\`\`\`${info}\n\`\`\`` : fenced(info, content.replace(/\n$/, ''));
 }
 
 function languageOf(name: string): string {
-  const extension = name.split(".").pop() ?? "";
-  return extension === "" || extension === name ? "text" : extension;
+  const extension = name.split('.').pop() ?? '';
+  return extension === '' || extension === name ? 'text' : extension;
 }
 
 export function writeThen(
@@ -177,7 +177,7 @@ export function writeThen(
   path: string,
   then: { response?: unknown; files: Record<string, string> },
 ): string {
-  const lines = text.split("\n");
+  const lines = text.split('\n');
   const heading = lines.findIndex((line) => /^##[ \t]+Then[ \t]*$/.test(line));
   if (heading === -1) throw new Error(`${path}: has no \`## Then\` section`);
 
@@ -191,7 +191,7 @@ export function writeThen(
 
   const stated = lines
     .slice(0, heading + 1)
-    .join("\n")
-    .replace(/\n+$/, "");
-  return `${stated}\n\n${blocks.join("\n\n")}\n`;
+    .join('\n')
+    .replace(/\n+$/, '');
+  return `${stated}\n\n${blocks.join('\n\n')}\n`;
 }

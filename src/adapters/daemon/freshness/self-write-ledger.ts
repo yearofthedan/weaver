@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import type { FileSystem } from "../../../ports/filesystem.js";
+import { createHash } from 'node:crypto';
+import type { FileSystem } from '../../../ports/filesystem.js';
 
 export interface SelfWriteLedger {
   recordWrite(path: string): void;
@@ -9,12 +9,12 @@ export interface SelfWriteLedger {
 
 const MAX_ENTRIES = 1000;
 
-const DIRECTORY_DIGEST = "directory";
+const DIRECTORY_DIGEST = 'directory';
 
 function digestOf(fs: FileSystem, path: string): string | undefined {
   try {
     if (fs.stat(path).isDirectory()) return DIRECTORY_DIGEST;
-    return createHash("sha1").update(fs.readFile(path)).digest("hex");
+    return createHash('sha1').update(fs.readFile(path)).digest('hex');
   } catch {
     return undefined;
   }

@@ -1,7 +1,7 @@
-import { type Node, type Project, type SourceFile, SyntaxKind, ts } from "ts-morph";
-import { EngineError } from "../../domain/errors.js";
+import { type Node, type Project, type SourceFile, SyntaxKind, ts } from 'ts-morph';
+import { EngineError } from '../../domain/errors.js';
 
-const MOVE_TO_FILE = "Move to file";
+const MOVE_TO_FILE = 'Move to file';
 
 export function moveToFileEdits(
   project: Project,
@@ -9,10 +9,10 @@ export function moveToFileEdits(
   destFile: string,
 ): ts.FileTextChanges[] {
   const source = declaration.getSourceFile();
-  const editsQuoting = (quotePreference: "single" | "double") =>
+  const editsQuoting = (quotePreference: 'single' | 'double') =>
     project.getLanguageService().compilerObject.getEditsForRefactor(
       source.getFilePath(),
-      ts.getDefaultFormatCodeSettings("\n"),
+      ts.getDefaultFormatCodeSettings('\n'),
       { pos: declaration.getStart(), end: declaration.getEnd() },
       MOVE_TO_FILE,
       MOVE_TO_FILE,
@@ -25,14 +25,14 @@ export function moveToFileEdits(
       { targetFile: destFile },
     )?.edits ?? [];
 
-  const doubleQuoted = editsQuoting("double");
+  const doubleQuoted = editsQuoting('double');
   if (doubleQuoted.length === 0) {
     throw new EngineError(
       `Cannot move a declaration to ${destFile}: it is not a TypeScript or JavaScript file.`,
-      "NOT_SUPPORTED",
+      'NOT_SUPPORTED',
     );
   }
-  const singleQuoted = editsQuoting("single");
+  const singleQuoted = editsQuoting('single');
   return doubleQuoted.map((edit, i) =>
     writesSingleQuotes(project.getSourceFileOrThrow(edit.fileName), source)
       ? singleQuoted[i]
@@ -40,10 +40,10 @@ export function moveToFileEdits(
   );
 }
 
-function importEnding(options: ts.CompilerOptions): "js" | "auto" {
+function importEnding(options: ts.CompilerOptions): 'js' | 'auto' {
   const { module = ts.ModuleKind.None, allowImportingTsExtensions } = options;
   const isNodeModule = module >= ts.ModuleKind.Node16 && module <= ts.ModuleKind.NodeNext;
-  return isNodeModule || allowImportingTsExtensions ? "js" : "auto";
+  return isNodeModule || allowImportingTsExtensions ? 'js' : 'auto';
 }
 
 function writesSingleQuotes(sourceFile: SourceFile, fallback: SourceFile): boolean {

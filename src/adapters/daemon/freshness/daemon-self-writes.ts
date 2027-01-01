@@ -1,8 +1,8 @@
-import { NodeFileSystem } from "../../../ports/node-filesystem.js";
-import { createDiskStamps } from "./disk-stamps.js";
-import { engineProvider } from "./engine-provider.js";
-import { createSelfWriteState } from "./self-write-state.js";
-import { isWatchedPath } from "./watched-path.js";
+import { NodeFileSystem } from '../../../ports/node-filesystem.js';
+import { createDiskStamps } from './disk-stamps.js';
+import { engineProvider } from './engine-provider.js';
+import { createSelfWriteState } from './self-write-state.js';
+import { isWatchedPath } from './watched-path.js';
 
 const fileSystem = new NodeFileSystem();
 const diskStamps = createDiskStamps(fileSystem, isWatchedPath);

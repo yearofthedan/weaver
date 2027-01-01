@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { startIdleTimer } from "./idle-eviction.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { startIdleTimer } from './idle-eviction.js';
 
-describe("startIdleTimer", () => {
+describe('startIdleTimer', () => {
   let now: number;
 
   beforeEach(() => {
@@ -22,7 +22,7 @@ describe("startIdleTimer", () => {
     vi.advanceTimersByTime(ms);
   }
 
-  it("calls evict after the idle timeout is reached", () => {
+  it('calls evict after the idle timeout is reached', () => {
     const evict = vi.fn();
     startIdleTimer({ now: fakeNow, evict, timeoutMs: 100, intervalMs: 10 });
 
@@ -33,7 +33,7 @@ describe("startIdleTimer", () => {
     expect(evict).toHaveBeenCalledOnce();
   });
 
-  it("does not call evict before the timeout has elapsed", () => {
+  it('does not call evict before the timeout has elapsed', () => {
     const evict = vi.fn();
     startIdleTimer({ now: fakeNow, evict, timeoutMs: 100, intervalMs: 10 });
 
@@ -42,7 +42,7 @@ describe("startIdleTimer", () => {
     expect(evict).not.toHaveBeenCalled();
   });
 
-  it("calls evict when the idle time reaches the timeout exactly", () => {
+  it('calls evict when the idle time reaches the timeout exactly', () => {
     const evict = vi.fn();
     startIdleTimer({ now: fakeNow, evict, timeoutMs: 100, intervalMs: 10 });
 
@@ -51,7 +51,7 @@ describe("startIdleTimer", () => {
     expect(evict).toHaveBeenCalledOnce();
   });
 
-  it("resets the idle countdown when reset is called", () => {
+  it('resets the idle countdown when reset is called', () => {
     const evict = vi.fn();
     const timer = startIdleTimer({ now: fakeNow, evict, timeoutMs: 100, intervalMs: 10 });
 
@@ -65,7 +65,7 @@ describe("startIdleTimer", () => {
     expect(evict).toHaveBeenCalledOnce();
   });
 
-  it("stop prevents evict from ever being called", () => {
+  it('stop prevents evict from ever being called', () => {
     const evict = vi.fn();
     const timer = startIdleTimer({ now: fakeNow, evict, timeoutMs: 100, intervalMs: 10 });
 
@@ -75,7 +75,7 @@ describe("startIdleTimer", () => {
     expect(evict).not.toHaveBeenCalled();
   });
 
-  it("uses default timeout of 5 minutes and interval of 60 seconds when not specified", () => {
+  it('uses default timeout of 5 minutes and interval of 60 seconds when not specified', () => {
     const evict = vi.fn();
     startIdleTimer({ now: fakeNow, evict });
 
@@ -86,7 +86,7 @@ describe("startIdleTimer", () => {
     expect(evict).toHaveBeenCalledOnce();
   });
 
-  it("does not fire again after eviction until reset is called", () => {
+  it('does not fire again after eviction until reset is called', () => {
     const evict = vi.fn();
     const timer = startIdleTimer({ now: fakeNow, evict, timeoutMs: 100, intervalMs: 10 });
 

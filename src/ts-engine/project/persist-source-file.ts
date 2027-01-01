@@ -1,7 +1,7 @@
-import type { SourceFile } from "ts-morph";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
+import type { SourceFile } from 'ts-morph';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
 
-const BOM = "\uFEFF";
+const BOM = '\uFEFF';
 
 export function persistSourceFile(sf: SourceFile, scope: WorkspaceScope): void {
   const filePath = sf.getFilePath() as string;

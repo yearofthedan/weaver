@@ -1,17 +1,17 @@
-import { vi } from "vite-plus/test";
-import type { Engine } from "../engine.js";
+import { vi } from 'vite-plus/test';
+import type { Engine } from '../engine.js';
 export function makeMockCompiler(overrides: Partial<Engine> = {}): Engine {
   return {
     resolveOffset: vi.fn().mockReturnValue(0),
     getReferencesAtPosition: vi.fn().mockResolvedValue(null),
     getDefinitionAtPosition: vi.fn().mockResolvedValue(null),
     getFileReferences: vi.fn().mockResolvedValue(null),
-    readFile: vi.fn().mockReturnValue(""),
+    readFile: vi.fn().mockReturnValue(''),
     rename: vi.fn().mockResolvedValue({
       filesModified: [],
       filesSkipped: [],
-      symbolName: "",
-      newName: "",
+      symbolName: '',
+      newName: '',
       locationCount: 0,
     }),
     moveFile: vi.fn().mockResolvedValue(undefined),
@@ -19,14 +19,14 @@ export function makeMockCompiler(overrides: Partial<Engine> = {}): Engine {
     setExport: vi.fn().mockResolvedValue({
       filesModified: [],
       filesSkipped: [],
-      symbolName: "",
+      symbolName: '',
     }),
     moveDirectory: vi.fn().mockResolvedValue({ filesMoved: [] }),
     deleteFile: vi.fn().mockResolvedValue({ importRefsRemoved: 0 }),
     extractFunction: vi.fn().mockResolvedValue({
       filesModified: [],
       filesSkipped: [],
-      functionName: "",
+      functionName: '',
       parameterCount: 0,
     }),
     getTypeErrors: vi.fn().mockResolvedValue({

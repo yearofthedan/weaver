@@ -1,5 +1,5 @@
-import * as nodePath from "node:path";
-import type { DirEntry, FileStat, FileSystem } from "../filesystem.js";
+import * as nodePath from 'node:path';
+import type { DirEntry, FileStat, FileSystem } from '../filesystem.js';
 
 interface StoredFile {
   content: string;
@@ -20,7 +20,7 @@ export class InMemoryFileSystem implements FileSystem {
   }
 
   readBytes(path: string): Buffer {
-    return Buffer.from(this.readFile(path), "utf8");
+    return Buffer.from(this.readFile(path), 'utf8');
   }
 
   writeFile(path: string, content: string): void {
@@ -31,7 +31,7 @@ export class InMemoryFileSystem implements FileSystem {
 
   exists(path: string): boolean {
     if (this.store.has(path)) return true;
-    const prefix = path.endsWith("/") ? path : `${path}/`;
+    const prefix = path.endsWith('/') ? path : `${path}/`;
     for (const key of this.store.keys()) {
       if (key.startsWith(prefix)) return true;
     }
@@ -39,8 +39,8 @@ export class InMemoryFileSystem implements FileSystem {
   }
 
   mkdir(path: string, _options?: { recursive?: boolean; mode?: number }): void {
-    const marker = path.endsWith("/") ? path : `${path}/`;
-    this.writeFile(marker, "");
+    const marker = path.endsWith('/') ? path : `${path}/`;
+    this.writeFile(marker, '');
   }
 
   rename(oldPath: string, newPath: string): void {
@@ -58,8 +58,8 @@ export class InMemoryFileSystem implements FileSystem {
   }
 
   private renameDirectory(oldPath: string, newPath: string): void {
-    const oldPrefix = oldPath.endsWith("/") ? oldPath : `${oldPath}/`;
-    const newPrefix = newPath.endsWith("/") ? newPath : `${newPath}/`;
+    const oldPrefix = oldPath.endsWith('/') ? oldPath : `${oldPath}/`;
+    const newPrefix = newPath.endsWith('/') ? newPath : `${newPath}/`;
 
     // oxlint-disable-next-line unicorn/no-useless-spread -- the loop adds to the map it reads, so it walks a copy.
     for (const [key, file] of [...this.store]) {
@@ -90,7 +90,7 @@ export class InMemoryFileSystem implements FileSystem {
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`);
     }
     const isDir = this.isDirectory(path);
-    const { content, mtimeMs, ino } = this.store.get(path) ?? { content: "", mtimeMs: 0, ino: 0 };
+    const { content, mtimeMs, ino } = this.store.get(path) ?? { content: '', mtimeMs: 0, ino: 0 };
     return { isDirectory: () => isDir, size: Buffer.byteLength(content), mtimeMs, ino };
   }
 
@@ -98,14 +98,14 @@ export class InMemoryFileSystem implements FileSystem {
     if (!this.isDirectory(path)) {
       throw new Error(`ENOTDIR: not a directory: '${path}'`);
     }
-    const prefix = path.endsWith("/") ? path : `${path}/`;
+    const prefix = path.endsWith('/') ? path : `${path}/`;
     const dirs = new Set<string>();
     const files = new Set<string>();
     for (const key of this.store.keys()) {
       if (!key.startsWith(prefix)) continue;
       const rest = key.slice(prefix.length);
-      if (rest === "") continue;
-      const slash = rest.indexOf("/");
+      if (rest === '') continue;
+      const slash = rest.indexOf('/');
       if (slash === -1) files.add(rest);
       else dirs.add(rest.slice(0, slash));
     }
@@ -116,7 +116,7 @@ export class InMemoryFileSystem implements FileSystem {
   }
 
   private isDirectory(path: string): boolean {
-    if (path.endsWith("/")) return true;
+    if (path.endsWith('/')) return true;
     const prefix = `${path}/`;
     for (const key of this.store.keys()) {
       if (key.startsWith(prefix)) return true;

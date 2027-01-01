@@ -1,13 +1,13 @@
-import { API, type Program, type RawCompilerOptions } from "typescript/sync";
-import { tsConfigCacheKey } from "../../utils/ts-project.js";
-import type { TsConfigCandidate } from "./ts-config-candidates.js";
+import { API, type Program, type RawCompilerOptions } from 'typescript/sync';
+import { tsConfigCacheKey } from '../../utils/ts-project.js';
+import type { TsConfigCandidate } from './ts-config-candidates.js';
 
 const REMOVED_OPTION_CODES = new Set([5102, 5108]);
 
 interface ProcessChild {
   exitCode: number | null;
   signalCode: string | null;
-  on(event: "error", listener: (error: Error) => void): void;
+  on(event: 'error', listener: (error: Error) => void): void;
 }
 
 export interface CompilerProcessOptions {
@@ -92,7 +92,7 @@ export class CompilerProcess {
       const child = internals.client?.channel?.child;
       this.api = api;
       this.child = child;
-      child?.on("error", () => {});
+      child?.on('error', () => {});
     }
     return this.api;
   }

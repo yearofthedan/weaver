@@ -1,341 +1,341 @@
-import { execSync } from "node:child_process";
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
-import { walkFiles, walkWorkspaceFiles } from "./file-walk.js";
+import { execSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { InMemoryFileSystem } from '../ports/__testHelpers__/in-memory-filesystem.js';
+import { walkFiles, walkWorkspaceFiles } from './file-walk.js';
 
-describe("walkFiles", () => {
+describe('walkFiles', () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "file-walk-test-"));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'file-walk-test-'));
   });
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  function write(relPath: string, content = ""): string {
+  function write(relPath: string, content = ''): string {
     const full = path.join(tmpDir, relPath);
     fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content, "utf8");
+    fs.writeFileSync(full, content, 'utf8');
     return full;
   }
 
-  describe("non-git fallback (no .git dir)", () => {
-    it("returns empty array when the directory does not exist", () => {
-      const nonExistent = path.join(tmpDir, "does-not-exist");
-      const result = walkFiles(nonExistent, [".ts"]);
+  describe('non-git fallback (no .git dir)', () => {
+    it('returns empty array when the directory does not exist', () => {
+      const nonExistent = path.join(tmpDir, 'does-not-exist');
+      const result = walkFiles(nonExistent, ['.ts']);
       expect(result).toEqual([]);
     });
 
-    it("returns files matching extensions", () => {
-      write("a.ts");
-      write("b.tsx");
-      write("c.md");
-      write("d.js");
+    it('returns files matching extensions', () => {
+      write('a.ts');
+      write('b.tsx');
+      write('c.md');
+      write('d.js');
 
-      const result = walkFiles(tmpDir, [".ts", ".tsx"]);
+      const result = walkFiles(tmpDir, ['.ts', '.tsx']);
       const names = result.map((f) => path.basename(f)).sort();
-      expect(names).toEqual(["a.ts", "b.tsx"]);
+      expect(names).toEqual(['a.ts', 'b.tsx']);
     });
 
-    it("recurses into subdirectories", () => {
-      write("src/a.ts");
-      write("lib/b.ts");
+    it('recurses into subdirectories', () => {
+      write('src/a.ts');
+      write('lib/b.ts');
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       expect(result).toHaveLength(2);
     });
 
     it.each([
-      ["node_modules", "node_modules/dep/index.ts"],
-      ["dist", "dist/bundle.ts"],
-      [".git", ".git/objects/a.ts"],
-      [".nuxt", ".nuxt/a.ts"],
-      [".output", ".output/a.ts"],
-      [".vite", ".vite/a.ts"],
-    ])("skips %s", (_dir, skippedFile) => {
-      write("src/a.ts");
+      ['node_modules', 'node_modules/dep/index.ts'],
+      ['dist', 'dist/bundle.ts'],
+      ['.git', '.git/objects/a.ts'],
+      ['.nuxt', '.nuxt/a.ts'],
+      ['.output', '.output/a.ts'],
+      ['.vite', '.vite/a.ts'],
+    ])('skips %s', (_dir, skippedFile) => {
+      write('src/a.ts');
       write(skippedFile);
-      expect(walkFiles(tmpDir, [".ts"])).toHaveLength(1);
+      expect(walkFiles(tmpDir, ['.ts'])).toHaveLength(1);
     });
 
-    it("returns .md files when requested", () => {
-      write("src/Comp.md");
-      write("src/utils.ts");
+    it('returns .md files when requested', () => {
+      write('src/Comp.md');
+      write('src/utils.ts');
 
-      const result = walkFiles(tmpDir, [".md"]);
+      const result = walkFiles(tmpDir, ['.md']);
       expect(result).toHaveLength(1);
-      expect(path.basename(result[0])).toBe("Comp.md");
+      expect(path.basename(result[0])).toBe('Comp.md');
     });
 
-    it("returns empty array when no matching files", () => {
-      write("a.js");
-      expect(walkFiles(tmpDir, [".ts"])).toEqual([]);
+    it('returns empty array when no matching files', () => {
+      write('a.js');
+      expect(walkFiles(tmpDir, ['.ts'])).toEqual([]);
     });
 
-    it("returns absolute paths", () => {
-      write("src/a.ts");
-      const result = walkFiles(tmpDir, [".ts"]);
+    it('returns absolute paths', () => {
+      write('src/a.ts');
+      const result = walkFiles(tmpDir, ['.ts']);
       expect(path.isAbsolute(result[0])).toBe(true);
     });
 
-    it("does not follow symlinks, so a symlink cycle cannot hang the walk", () => {
-      write("src/a.ts");
-      fs.symlinkSync(tmpDir, path.join(tmpDir, "src", "loop"));
+    it('does not follow symlinks, so a symlink cycle cannot hang the walk', () => {
+      write('src/a.ts');
+      fs.symlinkSync(tmpDir, path.join(tmpDir, 'src', 'loop'));
 
-      const result = walkFiles(tmpDir, [".ts"]);
-      expect(result.map((f) => path.basename(f))).toEqual(["a.ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
+      expect(result.map((f) => path.basename(f))).toEqual(['a.ts']);
     });
   });
 
-  describe("git repo", () => {
-    const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  describe('git repo', () => {
+    const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
 
     function initGit() {
-      execSync("git init", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      execSync("git config user.email test@test.com", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      execSync("git config user.name Test", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      execSync('git init', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
+      execSync('git config user.email test@test.com', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
+      execSync('git config user.name Test', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
     }
 
-    it("returns staged .ts files", () => {
+    it('returns staged .ts files', () => {
       initGit();
-      write("src/a.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkFiles(tmpDir, [".ts"]);
-      expect(result.map((f) => path.basename(f))).toContain("a.ts");
+      const result = walkFiles(tmpDir, ['.ts']);
+      expect(result.map((f) => path.basename(f))).toContain('a.ts');
     });
 
-    it("includes untracked files that are not gitignored", () => {
+    it('includes untracked files that are not gitignored', () => {
       initGit();
-      write("src/a.ts");
-      write("src/b.ts");
-      execSync("git add src/a.ts", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      write('src/b.ts');
+      execSync('git add src/a.ts', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       const names = result.map((f) => path.basename(f)).sort();
-      expect(names).toContain("a.ts");
-      expect(names).toContain("b.ts");
+      expect(names).toContain('a.ts');
+      expect(names).toContain('b.ts');
     });
 
-    it("excludes gitignored files", () => {
+    it('excludes gitignored files', () => {
       initGit();
-      write(".gitignore", "dist/\n");
-      write("src/a.ts");
-      write("dist/b.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('.gitignore', 'dist/\n');
+      write('src/a.ts');
+      write('dist/b.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("b.ts");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('b.ts');
     });
 
-    it("returns absolute paths", () => {
+    it('returns absolute paths', () => {
       initGit();
-      write("src/a.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       expect(result.length).toBeGreaterThan(0);
       expect(path.isAbsolute(result[0])).toBe(true);
     });
 
-    it("excludes gitignored files in directories not in SKIP_DIRS", () => {
+    it('excludes gitignored files in directories not in SKIP_DIRS', () => {
       initGit();
-      write(".gitignore", "private/\n");
-      write("src/a.ts");
-      write("private/secret.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('.gitignore', 'private/\n');
+      write('src/a.ts');
+      write('private/secret.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("secret.ts");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('secret.ts');
     });
 
-    it("excludes files with non-matching extensions in git mode", () => {
+    it('excludes files with non-matching extensions in git mode', () => {
       initGit();
-      write("src/a.ts");
-      write("src/b.css");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      write('src/b.css');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("b.css");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('b.css');
       expect(result).toHaveLength(1);
     });
 
-    it("excludes git-tracked files deleted from disk", () => {
+    it('excludes git-tracked files deleted from disk', () => {
       initGit();
-      write("src/a.ts");
-      write("src/b.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      execSync('git commit -m "init"', { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      write('src/b.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
+      execSync('git commit -m "init"', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      fs.unlinkSync(path.join(tmpDir, "src/b.ts"));
+      fs.unlinkSync(path.join(tmpDir, 'src/b.ts'));
 
-      const result = walkFiles(tmpDir, [".ts"]);
+      const result = walkFiles(tmpDir, ['.ts']);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("b.ts");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('b.ts');
     });
   });
 });
 
-describe("walkWorkspaceFiles", () => {
+describe('walkWorkspaceFiles', () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "walk-workspace-test-"));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-workspace-test-'));
   });
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  function write(relPath: string, content = ""): string {
+  function write(relPath: string, content = ''): string {
     const full = path.join(tmpDir, relPath);
     fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content, "utf8");
+    fs.writeFileSync(full, content, 'utf8');
     return full;
   }
 
-  describe("non-git fallback (no .git dir)", () => {
-    it("returns all files when no glob is given", () => {
-      write("src/a.ts");
-      write("src/b.js");
-      write("README.md");
+  describe('non-git fallback (no .git dir)', () => {
+    it('returns all files when no glob is given', () => {
+      write('src/a.ts');
+      write('src/b.js');
+      write('README.md');
 
       const result = walkWorkspaceFiles(tmpDir);
       const names = result.map((f) => path.basename(f)).sort();
-      expect(names).toEqual(["README.md", "a.ts", "b.js"]);
+      expect(names).toEqual(['README.md', 'a.ts', 'b.js']);
     });
 
-    it("returns empty array when directory does not exist", () => {
-      const nonExistent = path.join(tmpDir, "does-not-exist");
+    it('returns empty array when directory does not exist', () => {
+      const nonExistent = path.join(tmpDir, 'does-not-exist');
       expect(walkWorkspaceFiles(nonExistent)).toEqual([]);
     });
 
-    it("excludes symlinks — only real files are returned", () => {
-      write("src/a.ts");
-      fs.symlinkSync(path.join(tmpDir, "src", "a.ts"), path.join(tmpDir, "src", "link.ts"));
+    it('excludes symlinks — only real files are returned', () => {
+      write('src/a.ts');
+      fs.symlinkSync(path.join(tmpDir, 'src', 'a.ts'), path.join(tmpDir, 'src', 'link.ts'));
 
       const result = walkWorkspaceFiles(tmpDir);
-      expect(result.map((f) => path.basename(f))).toEqual(["a.ts"]);
+      expect(result.map((f) => path.basename(f))).toEqual(['a.ts']);
     });
 
-    it("filters by glob pattern", () => {
-      write("src/a.ts");
-      write("src/b.js");
-      write("src/c.css");
+    it('filters by glob pattern', () => {
+      write('src/a.ts');
+      write('src/b.js');
+      write('src/c.css');
 
-      const result = walkWorkspaceFiles(tmpDir, { glob: "**/*.ts" });
+      const result = walkWorkspaceFiles(tmpDir, { glob: '**/*.ts' });
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("b.js");
-      expect(names).not.toContain("c.css");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('b.js');
+      expect(names).not.toContain('c.css');
     });
 
-    it("skips SKIP_DIRS", () => {
-      write("src/a.ts");
-      write("node_modules/dep/index.ts");
-      write("dist/bundle.ts");
+    it('skips SKIP_DIRS', () => {
+      write('src/a.ts');
+      write('node_modules/dep/index.ts');
+      write('dist/bundle.ts');
 
       const result = walkWorkspaceFiles(tmpDir);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("index.ts");
-      expect(names).not.toContain("bundle.ts");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('index.ts');
+      expect(names).not.toContain('bundle.ts');
     });
 
-    it("returns absolute paths", () => {
-      write("src/a.ts");
+    it('returns absolute paths', () => {
+      write('src/a.ts');
       const result = walkWorkspaceFiles(tmpDir);
       expect(result.length).toBeGreaterThan(0);
       expect(path.isAbsolute(result[0])).toBe(true);
     });
 
-    it("glob matching a basename pattern matches across all directories", () => {
-      write("src/main.ts");
-      write("lib/main.ts");
-      write("src/utils.ts");
+    it('glob matching a basename pattern matches across all directories', () => {
+      write('src/main.ts');
+      write('lib/main.ts');
+      write('src/utils.ts');
 
-      const result = walkWorkspaceFiles(tmpDir, { glob: "main.ts" });
+      const result = walkWorkspaceFiles(tmpDir, { glob: 'main.ts' });
       const names = result.map((f) => path.basename(f));
-      expect(names.every((n) => n === "main.ts")).toBe(true);
+      expect(names.every((n) => n === 'main.ts')).toBe(true);
       expect(result).toHaveLength(2);
     });
   });
 
-  describe("git repo", () => {
-    const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  describe('git repo', () => {
+    const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
 
     function initGit() {
-      execSync("git init", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      execSync("git config user.email test@test.com", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
-      execSync("git config user.name Test", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      execSync('git init', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
+      execSync('git config user.email test@test.com', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
+      execSync('git config user.name Test', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
     }
 
-    it("returns all tracked and untracked files without a glob", () => {
+    it('returns all tracked and untracked files without a glob', () => {
       initGit();
-      write("src/a.ts");
-      write("src/b.js");
-      execSync("git add src/a.ts", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      write('src/b.js');
+      execSync('git add src/a.ts', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
       const result = walkWorkspaceFiles(tmpDir);
       const names = result.map((f) => path.basename(f)).sort();
-      expect(names).toContain("a.ts");
-      expect(names).toContain("b.js");
+      expect(names).toContain('a.ts');
+      expect(names).toContain('b.js');
     });
 
-    it("excludes gitignored files", () => {
+    it('excludes gitignored files', () => {
       initGit();
-      write(".gitignore", "dist/\n");
-      write("src/a.ts");
-      write("dist/bundle.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('.gitignore', 'dist/\n');
+      write('src/a.ts');
+      write('dist/bundle.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
       const result = walkWorkspaceFiles(tmpDir);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("bundle.ts");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('bundle.ts');
     });
 
-    it("filters by glob in git mode", () => {
+    it('filters by glob in git mode', () => {
       initGit();
-      write("src/a.ts");
-      write("src/b.js");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      write('src/b.js');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
-      const result = walkWorkspaceFiles(tmpDir, { glob: "**/*.ts" });
+      const result = walkWorkspaceFiles(tmpDir, { glob: '**/*.ts' });
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("b.js");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('b.js');
     });
 
-    it("excludes gitignored files in directories not in SKIP_DIRS", () => {
+    it('excludes gitignored files in directories not in SKIP_DIRS', () => {
       initGit();
-      write(".gitignore", "private/\n");
-      write("src/a.ts");
-      write("private/secret.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('.gitignore', 'private/\n');
+      write('src/a.ts');
+      write('private/secret.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
       const result = walkWorkspaceFiles(tmpDir);
       const names = result.map((f) => path.basename(f));
-      expect(names).toContain("a.ts");
-      expect(names).not.toContain("secret.ts");
+      expect(names).toContain('a.ts');
+      expect(names).not.toContain('secret.ts');
     });
 
-    it("all returned paths exist on disk (empty git output lines are filtered)", () => {
+    it('all returned paths exist on disk (empty git output lines are filtered)', () => {
       initGit();
-      write("src/a.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
       const result = walkWorkspaceFiles(tmpDir);
       for (const f of result) {
@@ -344,10 +344,10 @@ describe("walkWorkspaceFiles", () => {
       expect(result).toHaveLength(1);
     });
 
-    it("does not include directories in the file list", () => {
+    it('does not include directories in the file list', () => {
       initGit();
-      write("src/a.ts");
-      execSync("git add .", { cwd: tmpDir, env: gitEnv, stdio: "pipe" });
+      write('src/a.ts');
+      execSync('git add .', { cwd: tmpDir, env: gitEnv, stdio: 'pipe' });
 
       const result = walkWorkspaceFiles(tmpDir);
       for (const f of result) {
@@ -356,91 +356,91 @@ describe("walkWorkspaceFiles", () => {
     });
   });
 
-  describe("non-git fallback directory check", () => {
+  describe('non-git fallback directory check', () => {
     let tmpDir2: string;
 
     beforeEach(() => {
-      tmpDir2 = fs.mkdtempSync(path.join(os.tmpdir(), "walk-workspace-nofile-"));
+      tmpDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-workspace-nofile-'));
     });
 
     afterEach(() => {
       fs.rmSync(tmpDir2, { recursive: true, force: true });
     });
 
-    it("does not include directories in the file list from recursive walk", () => {
-      const srcDir = path.join(tmpDir2, "src");
+    it('does not include directories in the file list from recursive walk', () => {
+      const srcDir = path.join(tmpDir2, 'src');
       fs.mkdirSync(srcDir, { recursive: true });
-      fs.writeFileSync(path.join(srcDir, "a.ts"), "");
+      fs.writeFileSync(path.join(srcDir, 'a.ts'), '');
 
       const result = walkWorkspaceFiles(tmpDir2);
       for (const f of result) {
         expect(fs.statSync(f).isFile()).toBe(true);
       }
-      expect(result.map((f) => path.basename(f))).toContain("a.ts");
+      expect(result.map((f) => path.basename(f))).toContain('a.ts');
     });
   });
 
-  describe("injected FileSystem (in-memory fallback)", () => {
+  describe('injected FileSystem (in-memory fallback)', () => {
     function seed(): InMemoryFileSystem {
       const vfs = new InMemoryFileSystem();
-      vfs.writeFile("/ws/src/a.ts", "");
-      vfs.writeFile("/ws/src/b.js", "");
-      vfs.writeFile("/ws/README.md", "");
+      vfs.writeFile('/ws/src/a.ts', '');
+      vfs.writeFile('/ws/src/b.js', '');
+      vfs.writeFile('/ws/README.md', '');
       return vfs;
     }
 
-    it("walks the in-memory tree when no glob is given", () => {
-      const result = walkWorkspaceFiles("/ws", { fs: seed() });
-      expect(result.map((f) => path.basename(f)).sort()).toEqual(["README.md", "a.ts", "b.js"]);
+    it('walks the in-memory tree when no glob is given', () => {
+      const result = walkWorkspaceFiles('/ws', { fs: seed() });
+      expect(result.map((f) => path.basename(f)).sort()).toEqual(['README.md', 'a.ts', 'b.js']);
     });
 
-    it("applies the glob filter against the in-memory tree", () => {
-      const result = walkWorkspaceFiles("/ws", { glob: "**/*.ts", fs: seed() });
-      expect(result.map((f) => path.basename(f))).toEqual(["a.ts"]);
+    it('applies the glob filter against the in-memory tree', () => {
+      const result = walkWorkspaceFiles('/ws', { glob: '**/*.ts', fs: seed() });
+      expect(result.map((f) => path.basename(f))).toEqual(['a.ts']);
     });
 
-    it("excludes matches from the excludeGlob after the glob filter is applied", () => {
+    it('excludes matches from the excludeGlob after the glob filter is applied', () => {
       const vfs = new InMemoryFileSystem();
-      vfs.writeFile("/ws/docs/archive/old.md", "");
-      vfs.writeFile("/ws/docs/guide.md", "");
-      vfs.writeFile("/ws/src/a.ts", "");
+      vfs.writeFile('/ws/docs/archive/old.md', '');
+      vfs.writeFile('/ws/docs/guide.md', '');
+      vfs.writeFile('/ws/src/a.ts', '');
 
-      const result = walkWorkspaceFiles("/ws", { excludeGlob: "docs/archive/**", fs: vfs });
+      const result = walkWorkspaceFiles('/ws', { excludeGlob: 'docs/archive/**', fs: vfs });
       const names = result.map((f) => path.basename(f)).sort();
-      expect(names).toEqual(["a.ts", "guide.md"]);
+      expect(names).toEqual(['a.ts', 'guide.md']);
     });
 
-    it("applies excludeGlob after glob, not instead of it", () => {
+    it('applies excludeGlob after glob, not instead of it', () => {
       const vfs = new InMemoryFileSystem();
-      vfs.writeFile("/ws/docs/archive/old.md", "");
-      vfs.writeFile("/ws/docs/guide.md", "");
-      vfs.writeFile("/ws/src/a.ts", "");
+      vfs.writeFile('/ws/docs/archive/old.md', '');
+      vfs.writeFile('/ws/docs/guide.md', '');
+      vfs.writeFile('/ws/src/a.ts', '');
 
-      const result = walkWorkspaceFiles("/ws", {
-        glob: "**/*.md",
-        excludeGlob: "docs/archive/**",
+      const result = walkWorkspaceFiles('/ws', {
+        glob: '**/*.md',
+        excludeGlob: 'docs/archive/**',
         fs: vfs,
       });
-      expect(result.map((f) => path.basename(f))).toEqual(["guide.md"]);
+      expect(result.map((f) => path.basename(f))).toEqual(['guide.md']);
     });
 
-    it("throws INVALID_GLOB for unsupported excludeGlob syntax", () => {
-      expect(() => walkWorkspaceFiles("/ws", { excludeGlob: "docs/[ab]/**", fs: seed() })).toThrow(
-        expect.objectContaining({ code: "INVALID_GLOB" }),
+    it('throws INVALID_GLOB for unsupported excludeGlob syntax', () => {
+      expect(() => walkWorkspaceFiles('/ws', { excludeGlob: 'docs/[ab]/**', fs: seed() })).toThrow(
+        expect.objectContaining({ code: 'INVALID_GLOB' }),
       );
     });
 
-    it("excludeGlob brace group excludes every expanded tree", () => {
+    it('excludeGlob brace group excludes every expanded tree', () => {
       const vfs = new InMemoryFileSystem();
-      vfs.writeFile("/ws/docs/archive/old.md", "");
-      vfs.writeFile("/ws/dist/bundle.js", "");
-      vfs.writeFile("/ws/src/a.ts", "");
+      vfs.writeFile('/ws/docs/archive/old.md', '');
+      vfs.writeFile('/ws/dist/bundle.js', '');
+      vfs.writeFile('/ws/src/a.ts', '');
 
-      const result = walkWorkspaceFiles("/ws", {
-        excludeGlob: "{docs/archive/**,dist/**}",
+      const result = walkWorkspaceFiles('/ws', {
+        excludeGlob: '{docs/archive/**,dist/**}',
         fs: vfs,
       });
-      expect(result.map((f) => path.basename(f))).toEqual(["a.ts"]);
+      expect(result.map((f) => path.basename(f))).toEqual(['a.ts']);
     });
   });
 });

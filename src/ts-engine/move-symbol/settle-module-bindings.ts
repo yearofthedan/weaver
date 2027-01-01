@@ -1,5 +1,5 @@
-import { type Identifier, type ImportDeclaration, type SourceFile, SyntaxKind, ts } from "ts-morph";
-import { removeImportLines } from "../imports/remove-import-lines.js";
+import { type Identifier, type ImportDeclaration, type SourceFile, SyntaxKind, ts } from 'ts-morph';
+import { removeImportLines } from '../imports/remove-import-lines.js';
 
 export function settleModuleBindings(
   destination: SourceFile,
@@ -19,7 +19,7 @@ export function settleModuleBindings(
     if (repeated.length === 0) continue;
     if (repeated.length === keys.length && decl.getNamedImports().length === 0) {
       emptied.push(decl);
-    } else if (repeated.some((key) => key.startsWith("default"))) {
+    } else if (repeated.some((key) => key.startsWith('default'))) {
       decl.removeDefaultImport();
     } else {
       decl.removeNamespaceImport();

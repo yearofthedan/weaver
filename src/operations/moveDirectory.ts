@@ -1,9 +1,9 @@
-import * as path from "node:path";
-import { EngineError } from "../domain/errors.js";
-import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import type { FileSystem } from "../ports/filesystem.js";
-import type { Engine } from "./engine.js";
-import type { MoveDirectoryResult } from "./types.js";
+import * as path from 'node:path';
+import { EngineError } from '../domain/errors.js';
+import type { WorkspaceScope } from '../domain/workspace-scope.js';
+import type { FileSystem } from '../ports/filesystem.js';
+import type { Engine } from './engine.js';
+import type { MoveDirectoryResult } from './types.js';
 
 function isNonEmptyDir(absPath: string, fs: FileSystem): boolean {
   try {
@@ -23,21 +23,21 @@ export async function moveDirectory(
   const absNew = path.resolve(newPath);
 
   if (!scope.fs.exists(absOld)) {
-    throw new EngineError(`Directory not found: ${absOld}`, "FILE_NOT_FOUND");
+    throw new EngineError(`Directory not found: ${absOld}`, 'FILE_NOT_FOUND');
   }
   if (!scope.fs.stat(absOld).isDirectory()) {
-    throw new EngineError(`Path is not a directory: ${absOld}`, "NOT_A_DIRECTORY");
+    throw new EngineError(`Path is not a directory: ${absOld}`, 'NOT_A_DIRECTORY');
   }
 
   const rel = path.relative(absOld, absNew);
-  if (!rel.startsWith("..")) {
-    throw new EngineError(`Cannot move a directory into itself: ${absNew}`, "MOVE_INTO_SELF");
+  if (!rel.startsWith('..')) {
+    throw new EngineError(`Cannot move a directory into itself: ${absNew}`, 'MOVE_INTO_SELF');
   }
 
   if (isNonEmptyDir(absNew, scope.fs)) {
     throw new EngineError(
       `Destination already exists and is non-empty: ${absNew}`,
-      "DESTINATION_EXISTS",
+      'DESTINATION_EXISTS',
     );
   }
 

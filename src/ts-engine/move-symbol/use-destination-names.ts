@@ -1,4 +1,4 @@
-import { type ImportDeclaration, type Node, type SourceFile, SyntaxKind } from "ts-morph";
+import { type ImportDeclaration, type Node, type SourceFile, SyntaxKind } from 'ts-morph';
 
 export function useDestinationNames(moved: Node[], importsOfDest: ImportDeclaration[]): void {
   const used = new Set(
@@ -10,7 +10,7 @@ export function useDestinationNames(moved: Node[], importsOfDest: ImportDeclarat
     const name = spec.getName();
     const alias = spec.getAliasNode()?.getText();
     if (alias === undefined || !used.has(alias)) continue;
-    if (name === "default" || binds(spec.getSourceFile(), name)) continue;
+    if (name === 'default' || binds(spec.getSourceFile(), name)) continue;
     spec.removeAliasWithRename();
   }
 }

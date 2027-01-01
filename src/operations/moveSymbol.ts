@@ -1,8 +1,8 @@
-import * as path from "node:path";
-import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import { assertFileExists } from "../utils/assert-file.js";
-import type { Engine } from "./engine.js";
-import type { MoveSymbolResult } from "./types.js";
+import * as path from 'node:path';
+import type { WorkspaceScope } from '../domain/workspace-scope.js';
+import { assertFileExists } from '../utils/assert-file.js';
+import type { Engine } from './engine.js';
+import type { MoveSymbolResult } from './types.js';
 
 export async function moveSymbol(
   engine: Engine,

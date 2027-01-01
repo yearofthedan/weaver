@@ -1,4 +1,4 @@
-export type TrialOutcome = "clean-pass" | "warned-pass" | "content-fail" | "never-reached";
+export type TrialOutcome = 'clean-pass' | 'warned-pass' | 'content-fail' | 'never-reached';
 
 export function classifyTrialOutcome(input: {
   matched: boolean;
@@ -7,9 +7,9 @@ export function classifyTrialOutcome(input: {
 }): TrialOutcome {
   const { matched, skillMdRead, skillCalledAsTool } = input;
   if (matched) {
-    return skillCalledAsTool ? "warned-pass" : "clean-pass";
+    return skillCalledAsTool ? 'warned-pass' : 'clean-pass';
   }
-  return skillMdRead ? "content-fail" : "never-reached";
+  return skillMdRead ? 'content-fail' : 'never-reached';
 }
 
 export interface OutcomeTally {
@@ -30,16 +30,16 @@ export function computeOutcomes(outcomes: TrialOutcome[]): OutcomeTally {
   };
   for (const outcome of outcomes) {
     switch (outcome) {
-      case "clean-pass":
+      case 'clean-pass':
         tally.cleanPass += 1;
         break;
-      case "warned-pass":
+      case 'warned-pass':
         tally.warnedPass += 1;
         break;
-      case "content-fail":
+      case 'content-fail':
         tally.contentFail += 1;
         break;
-      case "never-reached":
+      case 'never-reached':
         tally.neverReached += 1;
         break;
     }

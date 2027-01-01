@@ -1,28 +1,28 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { describe, expect } from "vite-plus/test";
-import { FIXTURES, readFile, fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { WorkspaceScope } from "../domain/workspace-scope.js";
-import { moveFile } from "../operations/moveFile.js";
-import { rename } from "../operations/rename.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { TsMorphEngine } from "./engine.js";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { describe, expect } from 'vite-plus/test';
+import { FIXTURES, readFile, fixtureTest as test } from '../__testHelpers__/helpers.js';
+import { WorkspaceScope } from '../domain/workspace-scope.js';
+import { moveFile } from '../operations/moveFile.js';
+import { rename } from '../operations/rename.js';
+import { NodeFileSystem } from '../ports/node-filesystem.js';
+import { TsMorphEngine } from './engine.js';
 
-describe("workspace boundary enforcement", () => {
-  test("rename: skips out-of-workspace impacted files, writes in-workspace files", async ({
+describe('workspace boundary enforcement', () => {
+  test('rename: skips out-of-workspace impacted files, writes in-workspace files', async ({
     dir: root,
     seedNamedFixture,
   }) => {
     await seedNamedFixture(FIXTURES.crossBoundary.name);
-    const workspace = path.join(root, "workspace");
-    const utilsFile = path.join(workspace, "src/utils.ts");
+    const workspace = path.join(root, 'workspace');
+    const utilsFile = path.join(workspace, 'src/utils.ts');
 
     const before = {
-      utils: readFile(root, "workspace/src/utils.ts"),
-      consumer: readFile(root, "consumer/main.ts"),
+      utils: readFile(root, 'workspace/src/utils.ts'),
+      consumer: readFile(root, 'consumer/main.ts'),
     };
-    expect(before.utils).toContain("greetUser");
-    expect(before.consumer).toContain("greetUser");
+    expect(before.utils).toContain('greetUser');
+    expect(before.consumer).toContain('greetUser');
 
     const compiler = new TsMorphEngine();
     const result = await rename(
@@ -30,30 +30,30 @@ describe("workspace boundary enforcement", () => {
       utilsFile,
       1,
       17,
-      "greetPerson",
+      'greetPerson',
       new WorkspaceScope(workspace, new NodeFileSystem()),
     );
 
-    expect(result.filesModified.some((f) => f.includes("utils.ts"))).toBe(true);
-    expect(readFile(root, "workspace/src/utils.ts")).toContain("greetPerson");
-    expect(readFile(root, "workspace/src/utils.ts")).not.toContain("greetUser");
+    expect(result.filesModified.some((f) => f.includes('utils.ts'))).toBe(true);
+    expect(readFile(root, 'workspace/src/utils.ts')).toContain('greetPerson');
+    expect(readFile(root, 'workspace/src/utils.ts')).not.toContain('greetUser');
 
-    expect(result.filesSkipped.some((f) => f.includes("consumer"))).toBe(true);
-    expect(readFile(root, "consumer/main.ts")).toContain("greetUser");
-    expect(readFile(root, "consumer/main.ts")).not.toContain("greetPerson");
+    expect(result.filesSkipped.some((f) => f.includes('consumer'))).toBe(true);
+    expect(readFile(root, 'consumer/main.ts')).toContain('greetUser');
+    expect(readFile(root, 'consumer/main.ts')).not.toContain('greetPerson');
   }, 30_000);
 
-  test("moveFile: skips out-of-workspace import rewrites, performs the physical move", async ({
+  test('moveFile: skips out-of-workspace import rewrites, performs the physical move', async ({
     dir: root,
     seedNamedFixture,
   }) => {
     await seedNamedFixture(FIXTURES.crossBoundary.name);
-    const workspace = path.join(root, "workspace");
-    const oldFilePath = path.join(workspace, "src/utils.ts");
-    const newFilePath = path.join(workspace, "src/helpers.ts");
+    const workspace = path.join(root, 'workspace');
+    const oldFilePath = path.join(workspace, 'src/utils.ts');
+    const newFilePath = path.join(workspace, 'src/helpers.ts');
 
     expect(fs.existsSync(oldFilePath)).toBe(true);
-    expect(readFile(root, "consumer/main.ts")).toContain("utils");
+    expect(readFile(root, 'consumer/main.ts')).toContain('utils');
 
     const compiler = new TsMorphEngine();
     const scope = new WorkspaceScope(workspace, new NodeFileSystem());
@@ -62,10 +62,10 @@ describe("workspace boundary enforcement", () => {
     expect(fs.existsSync(oldFilePath)).toBe(false);
     expect(fs.existsSync(newFilePath)).toBe(true);
 
-    expect(result.filesModified.some((f) => f.includes("helpers.ts"))).toBe(true);
+    expect(result.filesModified.some((f) => f.includes('helpers.ts'))).toBe(true);
 
-    expect(result.filesSkipped.some((f) => f.includes("consumer"))).toBe(true);
-    expect(readFile(root, "consumer/main.ts")).toContain("utils");
-    expect(readFile(root, "consumer/main.ts")).not.toContain("helpers");
+    expect(result.filesSkipped.some((f) => f.includes('consumer'))).toBe(true);
+    expect(readFile(root, 'consumer/main.ts')).toContain('utils');
+    expect(readFile(root, 'consumer/main.ts')).not.toContain('helpers');
   }, 30_000);
 });

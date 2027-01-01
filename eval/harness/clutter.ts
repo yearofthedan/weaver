@@ -11,7 +11,7 @@ export function buildClutterSystemPrompt(toolUsePolicy: string): string {
     buildErrorHandlingSection(),
     buildCollaborationSection(),
   ];
-  return sections.join("\n\n");
+  return sections.join('\n\n');
 }
 
 function buildPersonaSection(): string {

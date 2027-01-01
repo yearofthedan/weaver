@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
-import * as path from "node:path";
-import type { DirEntry, FileSystem } from "../ports/filesystem.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { compileGlob } from "./globs.js";
+import { spawnSync } from 'node:child_process';
+import * as path from 'node:path';
+import type { DirEntry, FileSystem } from '../ports/filesystem.js';
+import { NodeFileSystem } from '../ports/node-filesystem.js';
+import { compileGlob } from './globs.js';
 
-const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".nuxt", ".output", ".vite"]);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.nuxt', '.output', '.vite']);
 
 export function isInSkippedDir(filePath: string): boolean {
   return filePath.split(path.sep).some((segment) => SKIP_DIRS.has(segment));
@@ -15,14 +15,14 @@ const defaultFs = new NodeFileSystem();
 export function walkFiles(dir: string, extensions: string[], fs: FileSystem = defaultFs): string[] {
   const extSet = new Set(extensions);
 
-  const result = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
+  const result = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
     cwd: dir,
-    encoding: "utf8",
+    encoding: 'utf8',
   });
 
   if (result.status === 0) {
     return result.stdout
-      .split("\n")
+      .split('\n')
       .filter(Boolean)
       .filter((line) => extSet.has(path.extname(line)))
       .map((line) => path.join(dir, line))
@@ -40,15 +40,15 @@ export function walkWorkspaceFiles(
   const globPred = glob ? compileGlob(glob) : null;
   const excludePred = excludeGlob ? compileGlob(excludeGlob) : null;
 
-  const result = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
+  const result = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
     cwd: workspace,
-    encoding: "utf8",
+    encoding: 'utf8',
   });
 
   let files: string[];
   if (result.status === 0) {
     files = result.stdout
-      .split("\n")
+      .split('\n')
       .filter(Boolean)
       .map((line) => path.join(workspace, line));
   } else {
@@ -57,7 +57,7 @@ export function walkWorkspaceFiles(
 
   if (globPred || excludePred) {
     files = files.filter((f) => {
-      const rel = path.relative(workspace, f).split(path.sep).join("/");
+      const rel = path.relative(workspace, f).split(path.sep).join('/');
       if (globPred && !globPred(rel)) return false;
       if (excludePred?.(rel)) return false;
       return true;

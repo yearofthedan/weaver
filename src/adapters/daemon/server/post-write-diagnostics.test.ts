@@ -1,17 +1,17 @@
-import * as fs from "node:fs";
-import { describe, expect } from "vite-plus/test";
-import { FIXTURES, fixtureTest as test } from "../../../__testHelpers__/helpers.js";
-import { WorkspaceScope } from "../../../domain/workspace-scope.js";
-import { NodeFileSystem } from "../../../ports/node-filesystem.js";
-import { TsMorphEngine } from "../../../ts-engine/engine.js";
-import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
+import * as fs from 'node:fs';
+import { describe, expect } from 'vite-plus/test';
+import { FIXTURES, fixtureTest as test } from '../../../__testHelpers__/helpers.js';
+import { WorkspaceScope } from '../../../domain/workspace-scope.js';
+import { NodeFileSystem } from '../../../ports/node-filesystem.js';
+import { TsMorphEngine } from '../../../ts-engine/engine.js';
+import { getTypeErrorsForFiles } from './post-write-diagnostics.js';
 
 function makeScope(root: string): WorkspaceScope {
   return new WorkspaceScope(root, new NodeFileSystem());
 }
 
-describe("getTypeErrorsForFiles", () => {
-  test("returns an empty result for an empty file list", async ({ seedNamedFixture }) => {
+describe('getTypeErrorsForFiles', () => {
+  test('returns an empty result for an empty file list', async ({ seedNamedFixture }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
     const compiler = new TsMorphEngine();
 
@@ -23,16 +23,16 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.filesNotTypeChecked).toEqual([]);
   });
 
-  test("lists a file no config covers as not type-checked, with no diagnostics and no count", async ({
+  test('lists a file no config covers as not type-checked, with no diagnostics and no count', async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
+      'tsconfig.json': JSON.stringify({
         compilerOptions: { strict: true },
-        include: ["src/**/*.ts"],
+        include: ['src/**/*.ts'],
       }),
-      "src/clean.ts": "export const x: number = 1;\n",
-      "loose.ts": "export const bad: number = 'oops';\n",
+      'src/clean.ts': 'export const x: number = 1;\n',
+      'loose.ts': "export const bad: number = 'oops';\n",
     });
     const compiler = new TsMorphEngine();
     const file = `${dir}/loose.ts`;
@@ -44,7 +44,7 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.filesNotTypeChecked).toEqual([file]);
   });
 
-  test("returns type errors with correct shape for a .ts file with errors", async ({
+  test('returns type errors with correct shape for a .ts file with errors', async ({
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
@@ -60,13 +60,13 @@ describe("getTypeErrorsForFiles", () => {
       expect(d.file).toBe(`${dir}/src/broken.ts`);
       expect(d.line).toBeGreaterThan(0);
       expect(d.col).toBeGreaterThan(0);
-      expect(typeof d.code).toBe("number");
+      expect(typeof d.code).toBe('number');
       expect(d.code).toBeGreaterThan(0);
       expect(d.message.length).toBeGreaterThan(0);
     }
   });
 
-  test("returns typeErrors:[], typeErrorCount:0, typeErrorsTruncated:false for a clean .ts file", async ({
+  test('returns typeErrors:[], typeErrorCount:0, typeErrorsTruncated:false for a clean .ts file', async ({
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
@@ -79,7 +79,7 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrorsTruncated).toBe(false);
   });
 
-  test("only checks the provided files — errors in other files are not included", async ({
+  test('only checks the provided files — errors in other files are not included', async ({
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
@@ -90,10 +90,10 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrors).toEqual([]);
     expect(result.typeErrorCount).toBe(0);
     const files = result.typeErrors.map((d) => d.file);
-    expect(files.every((f) => f.endsWith("clean.ts"))).toBe(true);
+    expect(files.every((f) => f.endsWith('clean.ts'))).toBe(true);
   });
 
-  test("aggregates errors across multiple files with correct total count", async ({
+  test('aggregates errors across multiple files with correct total count', async ({
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
@@ -112,7 +112,7 @@ describe("getTypeErrorsForFiles", () => {
     expect(files.size).toBe(2);
   });
 
-  test("caps typeErrors at 100 and sets typeErrorsTruncated:true when a file exceeds the limit", async ({
+  test('caps typeErrors at 100 and sets typeErrorsTruncated:true when a file exceeds the limit', async ({
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
@@ -129,18 +129,18 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrorCount).toBe(105);
   });
 
-  test("does not flag truncation when the total across files is exactly the cap", async ({
+  test('does not flag truncation when the total across files is exactly the cap', async ({
     seedInlineFixture,
   }) => {
     const half = (n: number) =>
-      Array.from({ length: n }, (_, i) => `export const e${i}: number = 'x';`).join("\n");
+      Array.from({ length: n }, (_, i) => `export const e${i}: number = 'x';`).join('\n');
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
+      'tsconfig.json': JSON.stringify({
         compilerOptions: { strict: true },
-        include: ["src/**/*.ts"],
+        include: ['src/**/*.ts'],
       }),
-      "src/a.ts": `${half(50)}\n`,
-      "src/b.ts": `${half(50)}\n`,
+      'src/a.ts': `${half(50)}\n`,
+      'src/b.ts': `${half(50)}\n`,
     });
     const compiler = new TsMorphEngine();
 
@@ -155,18 +155,18 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrorsTruncated).toBe(false);
   });
 
-  test("caps the collected list at 100 when several files each contribute errors", async ({
+  test('caps the collected list at 100 when several files each contribute errors', async ({
     seedInlineFixture,
   }) => {
     const errors = (n: number) =>
-      Array.from({ length: n }, (_, i) => `export const e${i}: number = 'x';`).join("\n");
+      Array.from({ length: n }, (_, i) => `export const e${i}: number = 'x';`).join('\n');
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
+      'tsconfig.json': JSON.stringify({
         compilerOptions: { strict: true },
-        include: ["src/**/*.ts"],
+        include: ['src/**/*.ts'],
       }),
-      "src/a.ts": `${errors(60)}\n`,
-      "src/b.ts": `${errors(60)}\n`,
+      'src/a.ts': `${errors(60)}\n`,
+      'src/b.ts': `${errors(60)}\n`,
     });
     const compiler = new TsMorphEngine();
 
@@ -181,7 +181,7 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrorsTruncated).toBe(true);
   });
 
-  test("refreshes each file from disk so content written after the project loaded is seen", async ({
+  test('refreshes each file from disk so content written after the project loaded is seen', async ({
     seedNamedFixture,
   }) => {
     const dir = await seedNamedFixture(FIXTURES.tsErrors.name);
@@ -196,21 +196,21 @@ describe("getTypeErrorsForFiles", () => {
     expect(result.typeErrors.some((d) => d.file === file)).toBe(true);
   });
 
-  test("refreshes a written .js module it will not query, so its .ts importer is checked against the new text", async ({
+  test('refreshes a written .js module it will not query, so its .ts importer is checked against the new text', async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({
+      'tsconfig.json': JSON.stringify({
         compilerOptions: {
           strict: true,
-          module: "ESNext",
-          moduleResolution: "bundler",
+          module: 'ESNext',
+          moduleResolution: 'bundler',
           allowJs: true,
         },
-        include: ["src/**/*.ts", "src/**/*.js"],
+        include: ['src/**/*.ts', 'src/**/*.js'],
       }),
-      "src/helper.js": "export const value = 1;\n",
-      "src/consumer.ts": 'import { value } from "./helper.js";\nexport const n: number = value;\n',
+      'src/helper.js': 'export const value = 1;\n',
+      'src/consumer.ts': 'import { value } from "./helper.js";\nexport const n: number = value;\n',
     });
     const engine = new TsMorphEngine(dir);
     const helper = `${dir}/src/helper.js`;

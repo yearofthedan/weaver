@@ -1,15 +1,15 @@
-import * as nodePath from "node:path";
-import { describe, expect, it } from "vite-plus/test";
-import { InMemoryFileSystem } from "../../ports/__testHelpers__/in-memory-filesystem.js";
-import { type InstallSkillsContext, runInstallSkills } from "./install-skills.js";
+import * as nodePath from 'node:path';
+import { describe, expect, it } from 'vite-plus/test';
+import { InMemoryFileSystem } from '../../ports/__testHelpers__/in-memory-filesystem.js';
+import { type InstallSkillsContext, runInstallSkills } from './install-skills.js';
 
-const PKG_ROOT = "/pkg";
+const PKG_ROOT = '/pkg';
 const SOURCE = `${PKG_ROOT}/.claude/skills`;
-const DEST = "/project/.claude/skills";
-const SKILL_A = "weaver-refactor";
-const SKILL_B = "weaver-code-inspection";
-const CONTENT_A = "# Refactor skill";
-const CONTENT_B = "# Code inspection skill";
+const DEST = '/project/.claude/skills';
+const SKILL_A = 'weaver-refactor';
+const SKILL_B = 'weaver-code-inspection';
+const CONTENT_A = '# Refactor skill';
+const CONTENT_B = '# Code inspection skill';
 
 interface Harness {
   fs: InMemoryFileSystem;
@@ -38,9 +38,9 @@ function seedDest(fs: InMemoryFileSystem, skill: string, content: string): void 
   fs.writeFile(`${DEST}/${skill}/SKILL.md`, content);
 }
 
-describe("runInstallSkills", () => {
-  describe("clean destination", () => {
-    it("writes the shipped content for every skill in the manifest", () => {
+describe('runInstallSkills', () => {
+  describe('clean destination', () => {
+    it('writes the shipped content for every skill in the manifest', () => {
       const { fs, context } = setup();
 
       runInstallSkills({ dir: DEST }, context);
@@ -49,7 +49,7 @@ describe("runInstallSkills", () => {
       expect(fs.readFile(`${DEST}/${SKILL_B}/SKILL.md`)).toBe(CONTENT_B);
     });
 
-    it("creates missing destination directories recursively", () => {
+    it('creates missing destination directories recursively', () => {
       const { fs, context } = setup();
 
       expect(fs.exists(DEST)).toBe(false);
@@ -58,20 +58,20 @@ describe("runInstallSkills", () => {
       expect(fs.exists(`${DEST}/${SKILL_A}`)).toBe(true);
     });
 
-    it("prints an installed line naming the destination path for each skill", () => {
+    it('prints an installed line naming the destination path for each skill', () => {
       const { lines, context } = setup();
 
       runInstallSkills({ dir: DEST }, context);
 
       expect(lines).toEqual([
-        `installed ${SKILL_A} → ${nodePath.join(DEST, SKILL_A, "SKILL.md")}\n`,
-        `installed ${SKILL_B} → ${nodePath.join(DEST, SKILL_B, "SKILL.md")}\n`,
+        `installed ${SKILL_A} → ${nodePath.join(DEST, SKILL_A, 'SKILL.md')}\n`,
+        `installed ${SKILL_B} → ${nodePath.join(DEST, SKILL_B, 'SKILL.md')}\n`,
       ]);
     });
   });
 
-  describe("destination already up-to-date", () => {
-    it("does not rewrite a byte-identical file and reports up-to-date", () => {
+  describe('destination already up-to-date', () => {
+    it('does not rewrite a byte-identical file and reports up-to-date', () => {
       const { fs, lines, context } = setup();
       seedDest(fs, SKILL_A, CONTENT_A);
       seedDest(fs, SKILL_B, CONTENT_B);
@@ -82,7 +82,7 @@ describe("runInstallSkills", () => {
       expect(lines).toEqual([`up-to-date ${SKILL_A}\n`, `up-to-date ${SKILL_B}\n`]);
     });
 
-    it("reports every skill up-to-date when run twice with no changes", () => {
+    it('reports every skill up-to-date when run twice with no changes', () => {
       const first = setup();
       runInstallSkills({ dir: DEST }, first.context);
 
@@ -94,10 +94,10 @@ describe("runInstallSkills", () => {
     });
   });
 
-  describe("diverged content without --force", () => {
-    it("leaves the edited file untouched and reports skipped", () => {
+  describe('diverged content without --force', () => {
+    it('leaves the edited file untouched and reports skipped', () => {
       const { fs, lines, context } = setup();
-      const userEdits = "# User-edited version";
+      const userEdits = '# User-edited version';
       seedDest(fs, SKILL_A, userEdits);
 
       runInstallSkills({ dir: DEST }, context);
@@ -106,22 +106,22 @@ describe("runInstallSkills", () => {
       expect(lines[0]).toBe(`skipped ${SKILL_A} (diverged; use --force to overwrite)\n`);
     });
 
-    it("still installs other absent skills when one has diverged", () => {
+    it('still installs other absent skills when one has diverged', () => {
       const { fs, lines, context } = setup();
-      seedDest(fs, SKILL_A, "# My custom version");
+      seedDest(fs, SKILL_A, '# My custom version');
 
       runInstallSkills({ dir: DEST }, context);
 
       expect(lines[0]).toBe(`skipped ${SKILL_A} (diverged; use --force to overwrite)\n`);
-      expect(lines[1]).toBe(`installed ${SKILL_B} → ${nodePath.join(DEST, SKILL_B, "SKILL.md")}\n`);
+      expect(lines[1]).toBe(`installed ${SKILL_B} → ${nodePath.join(DEST, SKILL_B, 'SKILL.md')}\n`);
       expect(fs.readFile(`${DEST}/${SKILL_B}/SKILL.md`)).toBe(CONTENT_B);
     });
   });
 
-  describe("diverged content with --force", () => {
-    it("overwrites the edited file with shipped content and reports overwritten", () => {
+  describe('diverged content with --force', () => {
+    it('overwrites the edited file with shipped content and reports overwritten', () => {
       const { fs, lines, context } = setup();
-      seedDest(fs, SKILL_A, "# User-edited version");
+      seedDest(fs, SKILL_A, '# User-edited version');
       seedDest(fs, SKILL_B, CONTENT_B);
 
       runInstallSkills({ dir: DEST, force: true }, context);
@@ -131,21 +131,21 @@ describe("runInstallSkills", () => {
     });
   });
 
-  describe("manifest derivation", () => {
-    it("installs only entries under .claude/skills/, ignoring other files", () => {
-      const { fs, lines, context } = setup(["dist", "README.md", `.claude/skills/${SKILL_A}`]);
+  describe('manifest derivation', () => {
+    it('installs only entries under .claude/skills/, ignoring other files', () => {
+      const { fs, lines, context } = setup(['dist', 'README.md', `.claude/skills/${SKILL_A}`]);
 
       runInstallSkills({ dir: DEST }, context);
 
       expect(fs.exists(`${DEST}/${SKILL_A}/SKILL.md`)).toBe(true);
       expect(fs.exists(`${DEST}/${SKILL_B}/SKILL.md`)).toBe(false);
       expect(lines).toEqual([
-        `installed ${SKILL_A} → ${nodePath.join(DEST, SKILL_A, "SKILL.md")}\n`,
+        `installed ${SKILL_A} → ${nodePath.join(DEST, SKILL_A, 'SKILL.md')}\n`,
       ]);
     });
 
-    it("installs nothing and prints nothing when the manifest lists no skills", () => {
-      const { fs, lines, context } = setup(["dist"]);
+    it('installs nothing and prints nothing when the manifest lists no skills', () => {
+      const { fs, lines, context } = setup(['dist']);
 
       runInstallSkills({ dir: DEST }, context);
 

@@ -1,25 +1,25 @@
-import { EngineError, type ErrorCode } from "../../../domain/errors.js";
-import { validateFilePath } from "../../../domain/security.js";
-import { WorkspaceScope } from "../../../domain/workspace-scope.js";
-import type { Engine } from "../../../operations/engine.js";
-import { extractFunction } from "../../../operations/extractFunction.js";
-import { findImporters } from "../../../operations/findImporters.js";
-import { findReferences } from "../../../operations/findReferences.js";
-import { getDefinition } from "../../../operations/getDefinition.js";
-import { moveDirectory } from "../../../operations/moveDirectory.js";
-import { moveFile } from "../../../operations/moveFile.js";
-import { rename } from "../../../operations/rename.js";
-import { replaceText } from "../../../operations/replaceText.js";
-import { searchText } from "../../../operations/searchText.js";
-import { setExport } from "../../../operations/setExport.js";
-import { assertFileExists, assertSupportedSourceFile } from "../../../utils/assert-file.js";
-import { declaredPathValues } from "../../../utils/resolve-path-params.js";
-import { resetDiscoveryCaches } from "../../../utils/ts-project.js";
-import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";
-import { engineProvider } from "../freshness/engine-provider.js";
-import { syncWithDisk } from "../freshness/sync-with-disk.js";
-import { OPERATION_SPECS, type OperationSpec } from "./operation-specs.js";
-import { getTypeErrorsForFiles } from "./post-write-diagnostics.js";
+import { EngineError, type ErrorCode } from '../../../domain/errors.js';
+import { validateFilePath } from '../../../domain/security.js';
+import { WorkspaceScope } from '../../../domain/workspace-scope.js';
+import type { Engine } from '../../../operations/engine.js';
+import { extractFunction } from '../../../operations/extractFunction.js';
+import { findImporters } from '../../../operations/findImporters.js';
+import { findReferences } from '../../../operations/findReferences.js';
+import { getDefinition } from '../../../operations/getDefinition.js';
+import { moveDirectory } from '../../../operations/moveDirectory.js';
+import { moveFile } from '../../../operations/moveFile.js';
+import { rename } from '../../../operations/rename.js';
+import { replaceText } from '../../../operations/replaceText.js';
+import { searchText } from '../../../operations/searchText.js';
+import { setExport } from '../../../operations/setExport.js';
+import { assertFileExists, assertSupportedSourceFile } from '../../../utils/assert-file.js';
+import { declaredPathValues } from '../../../utils/resolve-path-params.js';
+import { resetDiscoveryCaches } from '../../../utils/ts-project.js';
+import { daemonSelfWrites } from '../freshness/daemon-self-writes.js';
+import { engineProvider } from '../freshness/engine-provider.js';
+import { syncWithDisk } from '../freshness/sync-with-disk.js';
+import { OPERATION_SPECS, type OperationSpec } from './operation-specs.js';
+import { getTypeErrorsForFiles } from './post-write-diagnostics.js';
 
 const defaultFs = daemonSelfWrites.fileSystem;
 
@@ -78,7 +78,7 @@ const OPERATIONS: Readonly<Record<string, OperationDescriptor>> = {
       };
       const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
-      const { moveSymbol } = await import("../../../operations/moveSymbol.js");
+      const { moveSymbol } = await import('../../../operations/moveSymbol.js');
       return moveSymbol(engine, sourceFile, symbolName, destFile, scope, { force });
     },
   },
@@ -171,7 +171,7 @@ const OPERATIONS: Readonly<Record<string, OperationDescriptor>> = {
       const { file } = params as { file: string };
       const engine = await getEngine();
       const scope = new WorkspaceScope(workspace, defaultFs);
-      const { deleteFile } = await import("../../../operations/deleteFile.js");
+      const { deleteFile } = await import('../../../operations/deleteFile.js');
       return deleteFile(engine, file, scope);
     },
   },
@@ -199,38 +199,38 @@ const OPERATIONS: Readonly<Record<string, OperationDescriptor>> = {
 } satisfies Record<keyof typeof OPERATION_SPECS, OperationDescriptor>;
 
 export type DispatchError = {
-  status: "error";
+  status: 'error';
   error: ErrorCode;
   message: string;
   stack?: string;
 };
 
 export type DispatchResponse =
-  | ({ status: "success" | "warn" } & Record<string, unknown>)
+  | ({ status: 'success' | 'warn' } & Record<string, unknown>)
   | DispatchError;
 
 function stripWorkspacePrefix(stack: string, workspace: string): string {
-  return stack.replaceAll(`${workspace}/`, "");
+  return stack.replaceAll(`${workspace}/`, '');
 }
 
 function formatStack(stack: string, workspace: string): string {
-  const frames = stack.split("\n").slice(1, 11);
-  return stripWorkspacePrefix(frames.join("\n"), workspace);
+  const frames = stack.split('\n').slice(1, 11);
+  return stripWorkspacePrefix(frames.join('\n'), workspace);
 }
 
 function toDispatchError(err: unknown, method: string, workspace: string): DispatchError {
   if (EngineError.is(err)) {
-    return { status: "error", error: err.code, message: err.message };
+    return { status: 'error', error: err.code, message: err.message };
   }
   if (err instanceof Error) {
     return {
-      status: "error",
-      error: "INTERNAL_ERROR",
+      status: 'error',
+      error: 'INTERNAL_ERROR',
       message: `${err.name} during '${method}': ${err.message}`,
       ...(err.stack ? { stack: formatStack(err.stack, workspace) } : {}),
     };
   }
-  return { status: "error", error: "INTERNAL_ERROR", message: String(err) };
+  return { status: 'error', error: 'INTERNAL_ERROR', message: String(err) };
 }
 
 function pathViolation(
@@ -241,18 +241,18 @@ function pathViolation(
   const pathResult = validateFilePath(value);
   if (!pathResult.ok) {
     return {
-      status: "error",
-      error: "INVALID_PATH",
+      status: 'error',
+      error: 'INVALID_PATH',
       message:
-        pathResult.reason === "CONTROL_CHARS"
+        pathResult.reason === 'CONTROL_CHARS'
           ? `path contains control characters: ${declaration}`
           : `path contains URI fragment or query character: ${declaration}`,
     };
   }
   if (!scope.contains(value)) {
     return {
-      status: "error",
-      error: "WORKSPACE_VIOLATION",
+      status: 'error',
+      error: 'WORKSPACE_VIOLATION',
       message: `${declaration} is outside the workspace: ${value}`,
     };
   }
@@ -265,9 +265,9 @@ function assertDeclaredFilesUsable(
   scope: WorkspaceScope,
 ): void {
   for (const [declaration, role] of descriptor.pathParams) {
-    if (role === "opaque") continue;
+    if (role === 'opaque') continue;
     for (const value of declaredPathValues(params, declaration)) {
-      if (role === "source") assertFileExists(value, scope.fs);
+      if (role === 'source') assertFileExists(value, scope.fs);
       assertSupportedSourceFile(value);
     }
   }
@@ -303,16 +303,16 @@ export async function dispatchRequest(
     const descriptor = OPERATIONS[req.method];
     if (!descriptor) {
       return {
-        status: "error" as const,
-        error: "UNKNOWN_METHOD",
+        status: 'error' as const,
+        error: 'UNKNOWN_METHOD',
         message: `Unknown method: ${req.method}`,
       };
     }
 
     const parsed = descriptor.schema.safeParse(req.params);
     if (!parsed.success) {
-      const message = parsed.error.issues.map((i) => i.message).join("; ");
-      return { status: "error" as const, error: "VALIDATION_ERROR", message };
+      const message = parsed.error.issues.map((i) => i.message).join('; ');
+      return { status: 'error' as const, error: 'VALIDATION_ERROR', message };
     }
 
     const pathError = validatePathParams(descriptor, req.params, workspace);
@@ -341,10 +341,10 @@ export async function dispatchRequest(
       result.filesNotTypeChecked = diagnostics.filesNotTypeChecked;
     }
 
-    const hasTypeErrors = typeof result.typeErrorCount === "number" && result.typeErrorCount > 0;
+    const hasTypeErrors = typeof result.typeErrorCount === 'number' && result.typeErrorCount > 0;
     const hasUnchecked =
       Array.isArray(result.filesNotTypeChecked) && result.filesNotTypeChecked.length > 0;
-    const status = hasTypeErrors || hasUnchecked ? ("warn" as const) : ("success" as const);
+    const status = hasTypeErrors || hasUnchecked ? ('warn' as const) : ('success' as const);
     return { status, ...result };
   } catch (err) {
     return toDispatchError(err, req.method, workspace);

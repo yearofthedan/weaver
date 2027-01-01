@@ -1,6 +1,6 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { ts } from "ts-morph";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { ts } from 'ts-morph';
 
 const MAX_CONFIG_BYTES = 256 * 1024;
 // shortcut: 20 configs is the walk's cap; raise it when a workspace's reference chain needs more than 20 covering candidates.
@@ -48,7 +48,7 @@ function collectCandidates(startDir: string, parses: ConfigParseCache): TsConfig
   let dir = startDir;
   for (;;) {
     for (const configPath of configsInFolder(dir)) {
-      addCandidate(configPath, walk, path.basename(configPath) === "tsconfig.json", false);
+      addCandidate(configPath, walk, path.basename(configPath) === 'tsconfig.json', false);
     }
     for (let next = 0; next < walk.referenced.length; next += 1) {
       addCandidate(walk.referenced[next], walk, false, true);
@@ -75,10 +75,10 @@ function configsInFolder(dir: string): string[] {
     return [];
   }
   const siblings = names
-    .filter((name) => name.startsWith("tsconfig") && name.endsWith(".json"))
+    .filter((name) => name.startsWith('tsconfig') && name.endsWith('.json'))
     .sort();
-  const ordered = siblings.filter((name) => name !== "tsconfig.json");
-  if (names.includes("tsconfig.json")) ordered.unshift("tsconfig.json");
+  const ordered = siblings.filter((name) => name !== 'tsconfig.json');
+  if (names.includes('tsconfig.json')) ordered.unshift('tsconfig.json');
   return ordered.map((name) => path.join(dir, name));
 }
 
@@ -152,7 +152,7 @@ function parseConfigFile(configPath: string, parses: ConfigParseCache): ConfigPa
 }
 
 function readConfigFile(fileName: string, refused: { hit: boolean }): string | undefined {
-  if (!fileName.endsWith(".json")) {
+  if (!fileName.endsWith('.json')) {
     refused.hit = true;
     return undefined;
   }
@@ -162,7 +162,7 @@ function readConfigFile(fileName: string, refused: { hit: boolean }): string | u
       refused.hit = true;
       return undefined;
     }
-    return fs.readFileSync(fileName, "utf8");
+    return fs.readFileSync(fileName, 'utf8');
   } catch {
     return undefined;
   }

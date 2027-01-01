@@ -1,5 +1,5 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const cache = new Map<string, string | null>();
 
@@ -11,7 +11,7 @@ export function findTsConfig(startDir: string): string | null {
 
   let dir = normalised;
   while (true) {
-    const candidate = path.join(dir, "tsconfig.json");
+    const candidate = path.join(dir, 'tsconfig.json');
     if (fs.existsSync(candidate)) {
       cache.set(normalised, candidate);
       return candidate;
@@ -25,7 +25,7 @@ export function findTsConfig(startDir: string): string | null {
   }
 }
 
-const NO_TSCONFIG_CACHE_KEY = "__no_tsconfig__";
+const NO_TSCONFIG_CACHE_KEY = '__no_tsconfig__';
 
 export function tsConfigCacheKey(tsConfigPath: string | null): string {
   return tsConfigPath ?? NO_TSCONFIG_CACHE_KEY;

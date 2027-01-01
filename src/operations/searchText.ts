@@ -1,23 +1,23 @@
-import safeRegex from "safe-regex2";
-import { EngineError } from "../domain/errors.js";
-import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import { walkWorkspaceFiles } from "../utils/file-walk.js";
-import { readTextFile } from "./read-text-file.js";
-import type { SearchMatch, SearchTextResult } from "./types.js";
+import safeRegex from 'safe-regex2';
+import { EngineError } from '../domain/errors.js';
+import type { WorkspaceScope } from '../domain/workspace-scope.js';
+import { walkWorkspaceFiles } from '../utils/file-walk.js';
+import { readTextFile } from './read-text-file.js';
+import type { SearchMatch, SearchTextResult } from './types.js';
 
 const DEFAULT_MAX_RESULTS = 500;
 
 function compilePattern(pattern: string): RegExp {
   let re: RegExp;
   try {
-    re = new RegExp(pattern, "g");
+    re = new RegExp(pattern, 'g');
   } catch {
-    throw new EngineError(`Invalid regex pattern: ${pattern}`, "PARSE_ERROR");
+    throw new EngineError(`Invalid regex pattern: ${pattern}`, 'PARSE_ERROR');
   }
   if (!safeRegex(re)) {
     throw new EngineError(
       `Pattern rejected: potential ReDoS (catastrophic backtracking): ${pattern}`,
-      "REDOS",
+      'REDOS',
     );
   }
   return re;
@@ -41,8 +41,8 @@ function appendMatchesInText(
   context: number,
   maxResults: number,
 ): boolean {
-  const lines = content.split("\n");
-  if (lines[lines.length - 1] === "") lines.pop();
+  const lines = content.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const lineText = lines[lineIdx];
@@ -59,7 +59,7 @@ function appendMatchesInText(
       if (context > 0) {
         match.surroundingText = lines
           .slice(Math.max(0, lineIdx - context), lineIdx + context + 1)
-          .join("\n");
+          .join('\n');
       }
 
       matches.push(match);

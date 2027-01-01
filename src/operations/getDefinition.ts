@@ -1,9 +1,9 @@
-import { EngineError } from "../domain/errors.js";
-import type { FileSystem } from "../ports/filesystem.js";
-import { assertFileExists } from "../utils/assert-file.js";
-import { offsetToLineCol } from "../utils/text-utils.js";
-import type { Engine } from "./engine.js";
-import type { GetDefinitionResult } from "./types.js";
+import { EngineError } from '../domain/errors.js';
+import type { FileSystem } from '../ports/filesystem.js';
+import { assertFileExists } from '../utils/assert-file.js';
+import { offsetToLineCol } from '../utils/text-utils.js';
+import type { Engine } from './engine.js';
+import type { GetDefinitionResult } from './types.js';
 
 export async function getDefinition(
   compiler: Engine,
@@ -20,7 +20,7 @@ export async function getDefinition(
   if (!defs || defs.length === 0) {
     throw new EngineError(
       `No symbol at line ${line}, col ${col} in ${filePath}`,
-      "SYMBOL_NOT_FOUND",
+      'SYMBOL_NOT_FOUND',
     );
   }
 

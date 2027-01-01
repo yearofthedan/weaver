@@ -1,9 +1,9 @@
-import { EngineError } from "../../domain/errors.js";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { ExtractFunctionResult } from "../../operations/engine.js";
-import { applyTextEdits, lineColToOffset } from "../../utils/text-utils.js";
-import type { ProjectHost } from "../project/project-host.js";
-import { applyExtractSymbol } from "./extract-symbol.js";
+import { EngineError } from '../../domain/errors.js';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import type { ExtractFunctionResult } from '../../operations/engine.js';
+import { applyTextEdits, lineColToOffset } from '../../utils/text-utils.js';
+import type { ProjectHost } from '../project/project-host.js';
+import { applyExtractSymbol } from './extract-symbol.js';
 
 export async function tsExtractFunction(
   engine: ProjectHost,
@@ -24,8 +24,8 @@ export async function tsExtractFunction(
     endOffset = lineColToOffset(content, endLine, endCol);
   } catch (e) {
     throw new EngineError(
-      e instanceof RangeError ? e.message : "Invalid selection range",
-      "NOT_SUPPORTED",
+      e instanceof RangeError ? e.message : 'Invalid selection range',
+      'NOT_SUPPORTED',
     );
   }
 
@@ -49,7 +49,7 @@ export async function tsExtractFunction(
   if (!extracted) {
     throw new EngineError(
       `Extracted function '${functionName}' not found after writing — this is a bug`,
-      "INTERNAL_ERROR",
+      'INTERNAL_ERROR',
     );
   }
   const parameterCount = extracted.parameters.length;

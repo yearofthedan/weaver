@@ -1,11 +1,11 @@
-import * as path from "node:path";
-import { type ExportDeclaration, Node, type SourceFile, SyntaxKind } from "ts-morph";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { JS_EXTENSIONS } from "../../utils/extensions.js";
-import { matchNewLine } from "../project/match-new-line.js";
-import { isPlainStar } from "./plain-star.js";
-import { repoint } from "./repoint.js";
-import { starExportsOf } from "./star-exports-of.js";
+import * as path from 'node:path';
+import { type ExportDeclaration, Node, type SourceFile, SyntaxKind } from 'ts-morph';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { JS_EXTENSIONS } from '../../utils/extensions.js';
+import { matchNewLine } from '../project/match-new-line.js';
+import { isPlainStar } from './plain-star.js';
+import { repoint } from './repoint.js';
+import { starExportsOf } from './star-exports-of.js';
 
 export function forwardThroughStarBarrels(
   source: SourceFile,
@@ -15,7 +15,7 @@ export function forwardThroughStarBarrels(
   typeOnly: boolean,
 ): SourceFile[] {
   const changed: SourceFile[] = [];
-  if (symbolName === "default") return changed;
+  if (symbolName === 'default') return changed;
   if (source.getSymbol()?.getExport(symbolName) !== undefined) return changed;
   const stars = starExportsOf(source);
   const barrels = [...new Set(stars.map((star) => star.getSourceFile()))];

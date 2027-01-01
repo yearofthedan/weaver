@@ -1,4 +1,4 @@
-import type { FileSystem } from "../../../ports/filesystem.js";
+import type { FileSystem } from '../../../ports/filesystem.js';
 
 export interface DiskStamps {
   record(path: string): void;

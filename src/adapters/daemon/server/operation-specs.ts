@@ -1,100 +1,100 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 const RenameArgsSchema = z.object({
-  file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
+  file: z.string().min(1, 'file path is required').describe('Absolute path to the file'),
   line: z.coerce
     .number()
     .int()
-    .positive("line must be a positive integer (1-based)")
-    .describe("Line number (1-based)"),
+    .positive('line must be a positive integer (1-based)')
+    .describe('Line number (1-based)'),
   col: z.coerce
     .number()
     .int()
-    .positive("col must be a positive integer (1-based)")
-    .describe("Column number (1-based)"),
+    .positive('col must be a positive integer (1-based)')
+    .describe('Column number (1-based)'),
   newName: z
     .string()
-    .min(1, "newName is required")
-    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, "newName must be a valid identifier")
-    .describe("New name for the symbol"),
+    .min(1, 'newName is required')
+    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, 'newName must be a valid identifier')
+    .describe('New name for the symbol'),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
 const MoveArgsSchema = z.object({
-  oldPath: z.string().min(1, "oldPath is required").describe("Absolute path to the file to move"),
-  newPath: z.string().min(1, "newPath is required").describe("Absolute destination path"),
+  oldPath: z.string().min(1, 'oldPath is required').describe('Absolute path to the file to move'),
+  newPath: z.string().min(1, 'newPath is required').describe('Absolute destination path'),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
 const MoveSymbolArgsSchema = z.object({
   sourceFile: z
     .string()
-    .min(1, "sourceFile is required")
-    .describe("Absolute path to the file containing the symbol"),
+    .min(1, 'sourceFile is required')
+    .describe('Absolute path to the file containing the symbol'),
   symbolName: z
     .string()
-    .min(1, "symbolName is required")
-    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, "symbolName must be a valid identifier")
-    .describe("Name of the exported symbol to move"),
+    .min(1, 'symbolName is required')
+    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, 'symbolName must be a valid identifier')
+    .describe('Name of the exported symbol to move'),
   destFile: z
     .string()
-    .min(1, "destFile is required")
-    .describe("Absolute path of the destination file (created if it does not exist)"),
+    .min(1, 'destFile is required')
+    .describe('Absolute path of the destination file (created if it does not exist)'),
   force: z
     .boolean()
     .optional()
     .describe(
-      "When true and the destination already exports a symbol with the same name, replace the existing declaration with the source version. When false or omitted, returns SYMBOL_EXISTS error on conflict.",
+      'When true and the destination already exports a symbol with the same name, replace the existing declaration with the source version. When false or omitted, returns SYMBOL_EXISTS error on conflict.',
     ),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
 const FindReferencesArgsSchema = z.object({
-  file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
+  file: z.string().min(1, 'file path is required').describe('Absolute path to the file'),
   line: z.coerce
     .number()
     .int()
-    .positive("line must be a positive integer (1-based)")
-    .describe("Line number (1-based)"),
+    .positive('line must be a positive integer (1-based)')
+    .describe('Line number (1-based)'),
   col: z.coerce
     .number()
     .int()
-    .positive("col must be a positive integer (1-based)")
-    .describe("Column number (1-based)"),
+    .positive('col must be a positive integer (1-based)')
+    .describe('Column number (1-based)'),
 });
 
 const GetDefinitionArgsSchema = z.object({
-  file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
+  file: z.string().min(1, 'file path is required').describe('Absolute path to the file'),
   line: z.coerce
     .number()
     .int()
-    .positive("line must be a positive integer (1-based)")
-    .describe("Line number (1-based)"),
+    .positive('line must be a positive integer (1-based)')
+    .describe('Line number (1-based)'),
   col: z.coerce
     .number()
     .int()
-    .positive("col must be a positive integer (1-based)")
-    .describe("Column number (1-based)"),
+    .positive('col must be a positive integer (1-based)')
+    .describe('Column number (1-based)'),
 });
 
 const FindImportersArgsSchema = z.object({
-  file: z.string().min(1, "file path is required").describe("Absolute path to the file"),
+  file: z.string().min(1, 'file path is required').describe('Absolute path to the file'),
 });
 
 const SearchTextArgsSchema = z.object({
   pattern: z
     .string()
-    .min(1, "pattern is required")
-    .describe("ECMAScript regex pattern to search for"),
+    .min(1, 'pattern is required')
+    .describe('ECMAScript regex pattern to search for'),
   glob: z
     .string()
     .optional()
@@ -112,34 +112,34 @@ const SearchTextArgsSchema = z.object({
     .int()
     .min(0)
     .optional()
-    .describe("Lines of context before and after each match (like grep -C)"),
+    .describe('Lines of context before and after each match (like grep -C)'),
   maxResults: z.coerce
     .number()
     .int()
     .positive()
     .optional()
-    .describe("Cap on total matches returned (default 500)"),
+    .describe('Cap on total matches returned (default 500)'),
 });
 
 const TextEditSchema = z.object({
-  file: z.string().min(1).describe("Absolute path to the file"),
-  line: z.coerce.number().int().positive().describe("Line number (1-based)"),
-  col: z.coerce.number().int().positive().describe("Column number (1-based)"),
-  oldText: z.string().describe("Text that must be present at the given position"),
-  newText: z.string().describe("Text to write in place of oldText"),
+  file: z.string().min(1).describe('Absolute path to the file'),
+  line: z.coerce.number().int().positive().describe('Line number (1-based)'),
+  col: z.coerce.number().int().positive().describe('Column number (1-based)'),
+  oldText: z.string().describe('Text that must be present at the given position'),
+  newText: z.string().describe('Text to write in place of oldText'),
 });
 
 const ReplaceTextBaseSchema = z.object({
-  pattern: z.string().optional().describe("Regex pattern to replace (pattern mode)"),
+  pattern: z.string().optional().describe('Regex pattern to replace (pattern mode)'),
   replacement: z
     .string()
     .optional()
-    .describe("Replacement string; supports $1, $2, ... backreferences (pattern mode)"),
+    .describe('Replacement string; supports $1, $2, ... backreferences (pattern mode)'),
   glob: z
     .string()
     .optional()
     .describe(
-      "Optional glob to restrict which files are modified (pattern mode). Brace groups like {ts,js} are expanded. Character classes [...] and nested braces throw INVALID_GLOB.",
+      'Optional glob to restrict which files are modified (pattern mode). Brace groups like {ts,js} are expanded. Character classes [...] and nested braces throw INVALID_GLOB.',
     ),
   excludeGlob: z
     .string()
@@ -147,79 +147,79 @@ const ReplaceTextBaseSchema = z.object({
     .describe(
       "Optional glob of files to exclude, applied after `glob` (e.g. 'docs/archive/**'). Exclude multiple trees with a brace group: '{docs/archive/**,dist/**}'. Same syntax and limits as `glob`.",
     ),
-  edits: z.array(TextEditSchema).optional().describe("Surgical edits array (surgical mode)"),
+  edits: z.array(TextEditSchema).optional().describe('Surgical edits array (surgical mode)'),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
 const DeleteFileArgsSchema = z.object({
   file: z
     .string()
-    .min(1, "file path is required")
-    .describe("Absolute path to the .ts, .tsx, .js, or .jsx file to delete"),
+    .min(1, 'file path is required')
+    .describe('Absolute path to the .ts, .tsx, .js, or .jsx file to delete'),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check on modified files; defaults to on"),
+    .describe('When false, skip the post-write type check on modified files; defaults to on'),
 });
 
 const ExtractFunctionArgsSchema = z.object({
   file: z
     .string()
-    .min(1, "file path is required")
-    .describe("Absolute path to the .ts or .tsx file containing the code to extract"),
+    .min(1, 'file path is required')
+    .describe('Absolute path to the .ts or .tsx file containing the code to extract'),
   startLine: z.coerce
     .number()
     .int()
-    .positive("startLine must be a positive integer (1-based)")
-    .describe("Start line of the selection (1-based)"),
+    .positive('startLine must be a positive integer (1-based)')
+    .describe('Start line of the selection (1-based)'),
   startCol: z.coerce
     .number()
     .int()
-    .positive("startCol must be a positive integer (1-based)")
-    .describe("Start column of the selection (1-based)"),
+    .positive('startCol must be a positive integer (1-based)')
+    .describe('Start column of the selection (1-based)'),
   endLine: z.coerce
     .number()
     .int()
-    .positive("endLine must be a positive integer (1-based)")
-    .describe("End line of the selection (1-based)"),
+    .positive('endLine must be a positive integer (1-based)')
+    .describe('End line of the selection (1-based)'),
   endCol: z.coerce
     .number()
     .int()
-    .positive("endCol must be a positive integer (1-based)")
+    .positive('endCol must be a positive integer (1-based)')
     .describe(
-      "End column of the selection (1-based, inclusive). Must cover the last character of the last statement.",
+      'End column of the selection (1-based, inclusive). Must cover the last character of the last statement.',
     ),
   functionName: z
     .string()
-    .min(1, "functionName is required")
-    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, "functionName must be a valid identifier")
-    .describe("Name for the extracted function (must be a valid identifier)"),
+    .min(1, 'functionName is required')
+    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, 'functionName must be a valid identifier')
+    .describe('Name for the extracted function (must be a valid identifier)'),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
 const SetExportArgsSchema = z.object({
   file: z
     .string()
-    .min(1, "file path is required")
-    .describe("Absolute path to the .ts or .tsx file containing the declaration"),
+    .min(1, 'file path is required')
+    .describe('Absolute path to the .ts or .tsx file containing the declaration'),
   symbolName: z
     .string()
-    .min(1, "symbolName is required")
-    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, "symbolName must be a valid identifier")
-    .describe("Name of the top-level declaration whose visibility changes"),
+    .min(1, 'symbolName is required')
+    .regex(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/, 'symbolName must be a valid identifier')
+    .describe('Name of the top-level declaration whose visibility changes'),
   exported: z
     .boolean()
-    .describe("True adds the export keyword to the declaration; false removes it"),
+    .describe('True adds the export keyword to the declaration; false removes it'),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
 const ReplaceTextArgsSchema = ReplaceTextBaseSchema.refine(
@@ -235,27 +235,27 @@ const ReplaceTextArgsSchema = ReplaceTextBaseSchema.refine(
     const hasGlob = d.glob !== undefined || d.excludeGlob !== undefined;
     return !(hasEdits && hasGlob);
   },
-  { message: "glob/excludeGlob only apply in pattern mode; do not combine with edits" },
+  { message: 'glob/excludeGlob only apply in pattern mode; do not combine with edits' },
 );
 
 const MoveDirectoryArgsSchema = z.object({
   oldPath: z
     .string()
-    .min(1, "oldPath is required")
-    .describe("Absolute path to the source directory"),
+    .min(1, 'oldPath is required')
+    .describe('Absolute path to the source directory'),
   newPath: z
     .string()
-    .min(1, "newPath is required")
+    .min(1, 'newPath is required')
     .describe(
-      "Absolute path to the destination directory (created if needed; must not already exist as a non-empty directory)",
+      'Absolute path to the destination directory (created if needed; must not already exist as a non-empty directory)',
     ),
   checkTypeErrors: z
     .boolean()
     .optional()
-    .describe("When false, skip the post-write type check; defaults to on"),
+    .describe('When false, skip the post-write type check; defaults to on'),
 });
 
-type PathParamRole = "source" | "destination" | "opaque";
+type PathParamRole = 'source' | 'destination' | 'opaque';
 
 export interface OperationSpec {
   cliName: string;
@@ -264,65 +264,65 @@ export interface OperationSpec {
 }
 
 export const OPERATION_SPECS = {
-  rename: { cliName: "rename", schema: RenameArgsSchema, pathParams: [["file", "source"]] },
+  rename: { cliName: 'rename', schema: RenameArgsSchema, pathParams: [['file', 'source']] },
   moveFile: {
-    cliName: "move-file",
+    cliName: 'move-file',
     schema: MoveArgsSchema,
     pathParams: [
-      ["oldPath", "source"],
-      ["newPath", "destination"],
+      ['oldPath', 'source'],
+      ['newPath', 'destination'],
     ],
   },
   moveDirectory: {
-    cliName: "move-directory",
+    cliName: 'move-directory',
     schema: MoveDirectoryArgsSchema,
     pathParams: [
-      ["oldPath", "opaque"],
-      ["newPath", "opaque"],
+      ['oldPath', 'opaque'],
+      ['newPath', 'opaque'],
     ],
   },
   moveSymbol: {
-    cliName: "move-symbol",
+    cliName: 'move-symbol',
     schema: MoveSymbolArgsSchema,
     pathParams: [
-      ["sourceFile", "source"],
-      ["destFile", "destination"],
+      ['sourceFile', 'source'],
+      ['destFile', 'destination'],
     ],
   },
   extractFunction: {
-    cliName: "extract-function",
+    cliName: 'extract-function',
     schema: ExtractFunctionArgsSchema,
-    pathParams: [["file", "source"]],
+    pathParams: [['file', 'source']],
   },
   setExport: {
-    cliName: "set-export",
+    cliName: 'set-export',
     schema: SetExportArgsSchema,
-    pathParams: [["file", "source"]],
+    pathParams: [['file', 'source']],
   },
   findImporters: {
-    cliName: "find-importers",
+    cliName: 'find-importers',
     schema: FindImportersArgsSchema,
-    pathParams: [["file", "source"]],
+    pathParams: [['file', 'source']],
   },
   findReferences: {
-    cliName: "find-references",
+    cliName: 'find-references',
     schema: FindReferencesArgsSchema,
-    pathParams: [["file", "source"]],
+    pathParams: [['file', 'source']],
   },
   getDefinition: {
-    cliName: "get-definition",
+    cliName: 'get-definition',
     schema: GetDefinitionArgsSchema,
-    pathParams: [["file", "source"]],
+    pathParams: [['file', 'source']],
   },
-  searchText: { cliName: "search-text", schema: SearchTextArgsSchema, pathParams: [] },
+  searchText: { cliName: 'search-text', schema: SearchTextArgsSchema, pathParams: [] },
   deleteFile: {
-    cliName: "delete-file",
+    cliName: 'delete-file',
     schema: DeleteFileArgsSchema,
-    pathParams: [["file", "source"]],
+    pathParams: [['file', 'source']],
   },
   replaceText: {
-    cliName: "replace-text",
+    cliName: 'replace-text',
     schema: ReplaceTextArgsSchema,
-    pathParams: [["edits[].file", "opaque"]],
+    pathParams: [['edits[].file', 'opaque']],
   },
 } satisfies Record<string, OperationSpec>;

@@ -1,6 +1,6 @@
-import type { FileTextEdit } from "../../operations/engine.js";
-import { isCoexistingJsFileEdit } from "../imports/rewrite-importers-of-moved-file.js";
-import type { ProjectHost } from "../project/project-host.js";
+import type { FileTextEdit } from '../../operations/engine.js';
+import { isCoexistingJsFileEdit } from '../imports/rewrite-importers-of-moved-file.js';
+import type { ProjectHost } from '../project/project-host.js';
 
 export async function getEditsForFileRename(
   host: ProjectHost,

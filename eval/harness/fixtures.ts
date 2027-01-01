@@ -1,7 +1,7 @@
-import * as path from "node:path";
-import { readFileOrThrow } from "./read-file.js";
+import * as path from 'node:path';
+import { readFileOrThrow } from './read-file.js';
 
-export const FIXTURES_DIR = path.resolve(import.meta.dirname, "../fixtures");
+export const FIXTURES_DIR = path.resolve(import.meta.dirname, '../fixtures');
 
 export function operationToSubcommand(operation: string): string {
   return operation.replace(/([A-Z])/g, (m) => `-${m.toLowerCase()}`);

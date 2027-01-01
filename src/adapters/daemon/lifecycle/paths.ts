@@ -1,16 +1,16 @@
-import * as crypto from "node:crypto";
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
-const CACHE_DIR = path.join(os.homedir(), ".cache", "weaver");
+const CACHE_DIR = path.join(os.homedir(), '.cache', 'weaver');
 
 function workspaceHash(workspaceRoot: string): string {
   let canonical = workspaceRoot;
   try {
     canonical = fs.realpathSync(workspaceRoot);
   } catch {}
-  return crypto.createHash("sha1").update(canonical).digest("hex").slice(0, 16);
+  return crypto.createHash('sha1').update(canonical).digest('hex').slice(0, 16);
 }
 
 export function daemonFiles(workspaceRoot: string): {

@@ -1,9 +1,9 @@
-import * as fs from "node:fs";
-import * as net from "node:net";
-import * as os from "node:os";
-import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { callDaemon } from "./call-daemon.js";
+import * as fs from 'node:fs';
+import * as net from 'node:net';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { callDaemon } from './call-daemon.js';
 
 let sockPath: string;
 let server: net.Server;
@@ -13,7 +13,7 @@ function createHungServer(): Promise<void> {
   return new Promise((resolve) => {
     server = net.createServer((conn) => {
       serverSockets.add(conn);
-      conn.on("close", () => serverSockets.delete(conn));
+      conn.on('close', () => serverSockets.delete(conn));
     });
     server.listen(sockPath, resolve);
   });
@@ -35,31 +35,31 @@ afterEach(async () => {
   if (fs.existsSync(sockPath)) fs.unlinkSync(sockPath);
 });
 
-describe("callDaemon timeout", () => {
-  it("rejects when the daemon never responds within the timeout", async () => {
-    await expect(callDaemon(sockPath, { method: "rename", params: {} }, 50)).rejects.toThrow(
+describe('callDaemon timeout', () => {
+  it('rejects when the daemon never responds within the timeout', async () => {
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 50)).rejects.toThrow(
       /timed out/i,
     );
   });
 
-  it("resolves normally when the daemon responds in time", async () => {
+  it('resolves normally when the daemon responds in time', async () => {
     await closeServer();
     if (fs.existsSync(sockPath)) fs.unlinkSync(sockPath);
 
-    const response = { status: "success", filesModified: [] };
+    const response = { status: 'success', filesModified: [] };
 
     await new Promise<void>((resolve) => {
       server = net.createServer((conn) => {
         serverSockets.add(conn);
-        conn.on("close", () => serverSockets.delete(conn));
-        conn.once("data", () => {
+        conn.on('close', () => serverSockets.delete(conn));
+        conn.once('data', () => {
           conn.write(`${JSON.stringify(response)}\n`);
         });
       });
       server.listen(sockPath, resolve);
     });
 
-    await expect(callDaemon(sockPath, { method: "rename", params: {} }, 1000)).resolves.toEqual(
+    await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 1000)).resolves.toEqual(
       response,
     );
   });

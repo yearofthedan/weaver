@@ -1,18 +1,18 @@
-import { type ModelConfig, modelConfig } from "./config.js";
+import { type ModelConfig, modelConfig } from './config.js';
 
 const MAX_TOKENS = 4096;
 const REQUEST_TIMEOUT_MS = 60_000;
 const MAX_TIMEOUT_ATTEMPTS = 2;
 
 export interface ChatMessage {
-  role: "system" | "user" | "assistant" | "tool";
+  role: 'system' | 'user' | 'assistant' | 'tool';
   content: string | null;
   tool_call_id?: string;
   tool_calls?: ToolCall[];
 }
 
 export interface ToolDefinition {
-  type: "function";
+  type: 'function';
   function: {
     name: string;
     description: string;
@@ -52,7 +52,7 @@ function toWireMessage(message: ChatMessage): Record<string, unknown> {
     ...message,
     tool_calls: message.tool_calls.map((tc, i) => ({
       id: tc.id ?? `call_${i}`,
-      type: "function",
+      type: 'function',
       function: { name: tc.name, arguments: JSON.stringify(tc.arguments) },
     })),
   };
@@ -60,10 +60,10 @@ function toWireMessage(message: ChatMessage): Record<string, unknown> {
 
 function isTransientTimeout(err: unknown): boolean {
   return (
-    typeof err === "object" &&
+    typeof err === 'object' &&
     err !== null &&
-    "name" in err &&
-    (err as { name?: unknown }).name === "TimeoutError"
+    'name' in err &&
+    (err as { name?: unknown }).name === 'TimeoutError'
   );
 }
 
@@ -74,13 +74,13 @@ async function sendOnce(
 ): Promise<ModelResponse> {
   const { baseUrl, model, apiKey, temperature } = config;
 
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey) {
     headers.Authorization = `Bearer ${apiKey}`;
   }
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
+    method: 'POST',
     headers,
     body: JSON.stringify({
       model,
@@ -137,7 +137,7 @@ async function sendOnce(
 
   return {
     toolCalls,
-    text: message.content ?? "",
+    text: message.content ?? '',
     finishReason: choice.finish_reason ?? undefined,
     cost: data.usage?.cost,
   };

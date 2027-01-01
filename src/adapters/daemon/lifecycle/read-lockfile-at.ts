@@ -1,4 +1,4 @@
-import type { FileSystem } from "../../../ports/filesystem.js";
+import type { FileSystem } from '../../../ports/filesystem.js';
 
 export function readLockfileAt(
   pidPath: string,
@@ -8,10 +8,10 @@ export function readLockfileAt(
     const raw = fs.readFile(pidPath);
     const parsed = JSON.parse(raw) as unknown;
     if (
-      typeof parsed === "object" &&
+      typeof parsed === 'object' &&
       parsed !== null &&
-      typeof (parsed as Record<string, unknown>).pid === "number" &&
-      typeof (parsed as Record<string, unknown>).startedAt === "number"
+      typeof (parsed as Record<string, unknown>).pid === 'number' &&
+      typeof (parsed as Record<string, unknown>).startedAt === 'number'
     ) {
       return parsed as { pid: number; startedAt: number };
     }

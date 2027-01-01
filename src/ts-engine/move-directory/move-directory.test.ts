@@ -1,33 +1,33 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { FIXTURES, makeDaemonScope, fixtureTest as test } from "../../__testHelpers__/helpers.js";
-import { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { NodeFileSystem } from "../../ports/node-filesystem.js";
-import { ProjectHost } from "../project/project-host.js";
-import { tsGetTypeErrors } from "../type-errors/type-errors.js";
-import { tsMoveDirectory } from "./move-directory.js";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { FIXTURES, makeDaemonScope, fixtureTest as test } from '../../__testHelpers__/helpers.js';
+import { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { NodeFileSystem } from '../../ports/node-filesystem.js';
+import { ProjectHost } from '../project/project-host.js';
+import { tsGetTypeErrors } from '../type-errors/type-errors.js';
+import { tsMoveDirectory } from './move-directory.js';
 
 function makeScope(dir: string): WorkspaceScope {
   return new WorkspaceScope(dir, new NodeFileSystem());
 }
 
-describe("tsMoveDirectory", () => {
+describe('tsMoveDirectory', () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
   });
 
-  describe("a stale check (old path written again after the move)", () => {
+  describe('a stale check (old path written again after the move)', () => {
     test("checks the new content at a moved-away file's old path, not the parse taken before the move", async ({
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
       const engine = new ProjectHost();
       const scope = makeDaemonScope(dir, engine);
-      const oldFile = path.join(dir, "src", "utils", "a.ts");
+      const oldFile = path.join(dir, 'src', 'utils', 'a.ts');
 
-      tsGetTypeErrors(engine, path.join(dir, "src", "app.ts"));
+      tsGetTypeErrors(engine, path.join(dir, 'src', 'app.ts'));
 
       await tsMoveDirectory(engine, `${dir}/src/utils`, `${dir}/src/helpers`, scope);
 
@@ -38,26 +38,26 @@ describe("tsMoveDirectory", () => {
     });
   });
 
-  describe("empty directory", () => {
-    it("returns empty filesMoved for a directory with no files", async () => {
-      const tmpRoot = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "ts-move-dir-empty-"));
+  describe('empty directory', () => {
+    it('returns empty filesMoved for a directory with no files', async () => {
+      const tmpRoot = fs.mkdtempSync(path.join(fs.realpathSync('/tmp'), 'ts-move-dir-empty-'));
       dirs.push(tmpRoot);
 
-      const emptyDir = path.join(tmpRoot, "source");
+      const emptyDir = path.join(tmpRoot, 'source');
       fs.mkdirSync(emptyDir);
       const engine = new ProjectHost();
 
       const result = await tsMoveDirectory(
         engine,
         emptyDir,
-        path.join(tmpRoot, "dest"),
+        path.join(tmpRoot, 'dest'),
         makeScope(tmpRoot),
       );
 
       expect(result.filesMoved).toEqual([]);
     });
 
-    test("does not record any files in scope when directory has no source files", async ({
+    test('does not record any files in scope when directory has no source files', async ({
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
@@ -73,16 +73,16 @@ describe("tsMoveDirectory", () => {
     });
   });
 
-  describe("writes through the injected FileSystem port", () => {
-    test("moves the directory and enumerates its contents through scope.fs", async ({
+  describe('writes through the injected FileSystem port', () => {
+    test('moves the directory and enumerates its contents through scope.fs', async ({
       seedNamedFixture,
     }) => {
       const dir = await seedNamedFixture(FIXTURES.moveDirTs.name);
       const engine = new ProjectHost();
       const nodeFs = new NodeFileSystem();
-      const mkdirSpy = vi.spyOn(nodeFs, "mkdir");
-      const renameSpy = vi.spyOn(nodeFs, "rename");
-      const readdirSpy = vi.spyOn(nodeFs, "readdir");
+      const mkdirSpy = vi.spyOn(nodeFs, 'mkdir');
+      const renameSpy = vi.spyOn(nodeFs, 'rename');
+      const readdirSpy = vi.spyOn(nodeFs, 'readdir');
       const scope = new WorkspaceScope(dir, nodeFs);
 
       const oldPath = `${dir}/src/utils`;

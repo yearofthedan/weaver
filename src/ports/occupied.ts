@@ -1,5 +1,5 @@
-import * as path from "node:path";
-import type { FileSystem } from "./filesystem.js";
+import * as path from 'node:path';
+import type { FileSystem } from './filesystem.js';
 
 /**
  * True when something occupies the path itself, following no links: `exists`

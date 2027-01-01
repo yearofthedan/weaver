@@ -1,11 +1,11 @@
-import { defineConfig } from "vite-plus";
+import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   test: {
-    environment: "node",
+    environment: 'node',
     testTimeout: 120_000,
-    include: ["eval/cases/**/*.llm.test.ts"],
-    globalSetup: ["eval/global-setup.llm.ts"],
+    include: ['eval/cases/**/*.llm.test.ts'],
+    globalSetup: ['eval/global-setup.llm.ts'],
     chaiConfig: { truncateThreshold: 0 },
   },
 });

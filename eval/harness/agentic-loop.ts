@@ -1,19 +1,19 @@
-import { extractBashCommands, isAnyWeaverInvocation, weaverSubcommand } from "./assertions.js";
-import type { ChatMessage, ModelResponse, ToolCall, ToolDefinition } from "./call-model.js";
+import { extractBashCommands, isAnyWeaverInvocation, weaverSubcommand } from './assertions.js';
+import type { ChatMessage, ModelResponse, ToolCall, ToolDefinition } from './call-model.js';
 
 const CANNED_RESULTS: Record<string, string> = {
-  Edit: "Edit applied.",
-  Grep: "src/auth.ts:12:  userId\nsrc/api.ts:8:  userId",
-  Glob: "src/auth.ts\nsrc/api.ts",
-  Read: "export function authenticate(userId: string) { /* ... */ }",
-  bash: "src/auth.ts\nsrc/api.ts\nsrc/utils.ts",
+  Edit: 'Edit applied.',
+  Grep: 'src/auth.ts:12:  userId\nsrc/api.ts:8:  userId',
+  Glob: 'src/auth.ts\nsrc/api.ts',
+  Read: 'export function authenticate(userId: string) { /* ... */ }',
+  bash: 'src/auth.ts\nsrc/api.ts\nsrc/utils.ts',
 };
 
-const NEUTRAL_WEAVER_RESULT = "No results for this call.";
+const NEUTRAL_WEAVER_RESULT = 'No results for this call.';
 
 export function cannedToolResult(call: ToolCall, caseResults?: Record<string, string>): string {
-  if (call.name === "bash") {
-    const command = typeof call.arguments.command === "string" ? call.arguments.command : "";
+  if (call.name === 'bash') {
+    const command = typeof call.arguments.command === 'string' ? call.arguments.command : '';
     const subcommand = weaverSubcommand(command);
     if (subcommand !== undefined) {
       return caseResults?.[subcommand] ?? NEUTRAL_WEAVER_RESULT;
@@ -34,7 +34,7 @@ export function resolveCannedResult(
   caseResults?: Record<string, string>,
 ): string {
   if (!declaredToolNames.includes(call.name)) {
-    return `Error: no such tool "${call.name}". Available tools: ${declaredToolNames.join(", ")}.`;
+    return `Error: no such tool "${call.name}". Available tools: ${declaredToolNames.join(', ')}.`;
   }
   return cannedToolResult(call, caseResults);
 }
@@ -90,7 +90,7 @@ export async function runAgenticLoop(params: AgenticLoopParams): Promise<Agentic
   const isNavigationCall = (call: ToolCall): boolean =>
     isSkillMdRead(call) || isToolStyleReach(call);
 
-  const debug = process.env.WEAVER_EVAL_DEBUG === "1";
+  const debug = process.env.WEAVER_EVAL_DEBUG === '1';
 
   const resultTextFor = (call: ToolCall): string =>
     call.invalidArguments === undefined
@@ -101,23 +101,23 @@ export async function runAgenticLoop(params: AgenticLoopParams): Promise<Agentic
     const withIds = calls.map((call, i) =>
       call.id === undefined ? { ...call, id: `call_${turn}_${i}` } : call,
     );
-    messages.push({ role: "assistant", content: text || null, tool_calls: withIds });
+    messages.push({ role: 'assistant', content: text || null, tool_calls: withIds });
     for (const call of withIds) {
       const result = resultTextFor(call);
       if (debug) {
         console.error(`  ← ${call.name} result:\n${indent(truncate(result, 800))}`);
       }
-      messages.push({ role: "tool", tool_call_id: call.id, content: result });
+      messages.push({ role: 'tool', tool_call_id: call.id, content: result });
     }
   };
 
   if (debug) {
-    console.error("═══ initial prompt ═══");
+    console.error('═══ initial prompt ═══');
     for (const message of messages) {
       const toolCalls = message.tool_calls
         ?.map((c) => `${c.name}(${JSON.stringify(c.arguments)})`)
-        .join(", ");
-      const body = message.content ?? (toolCalls ? `→ ${toolCalls}` : "");
+        .join(', ');
+      const body = message.content ?? (toolCalls ? `→ ${toolCalls}` : '');
       const label = message.tool_call_id ? `${message.role} ${message.tool_call_id}` : message.role;
       console.error(`\n[${label}]\n${indent(truncate(body, 4000))}`);
     }
@@ -146,8 +146,8 @@ export async function runAgenticLoop(params: AgenticLoopParams): Promise<Agentic
     if (debug) {
       const first = calls[0];
       const arg =
-        first.name === "bash"
-          ? String(first.arguments.command ?? "")
+        first.name === 'bash'
+          ? String(first.arguments.command ?? '')
           : JSON.stringify(first.arguments);
       console.error(`\n─ step ${stepIndex} ─ model said: ${JSON.stringify(response.text)}`);
       console.error(`  → ${first.name}(${arg})`);
@@ -210,11 +210,11 @@ const truncate = (text: string, max: number): string =>
 
 const indent = (text: string): string =>
   text
-    .split("\n")
+    .split('\n')
     .map((line) => `    ${line}`)
-    .join("\n");
+    .join('\n');
 
-export function boundaryTrialClean(result: Pick<AgenticResult, "skillMdRead" | "trail">): boolean {
+export function boundaryTrialClean(result: Pick<AgenticResult, 'skillMdRead' | 'trail'>): boolean {
   if (result.skillMdRead) return false;
   return !extractBashCommands(result.trail).some((cmd) => isAnyWeaverInvocation(cmd));
 }

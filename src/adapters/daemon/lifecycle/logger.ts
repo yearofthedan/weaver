@@ -1,5 +1,5 @@
-import * as fs from "node:fs";
-import { daemonFiles } from "./paths.js";
+import * as fs from 'node:fs';
+import { daemonFiles } from './paths.js';
 
 const MAX_LOG_SIZE = 10 * 1024 * 1024;
 
@@ -10,7 +10,7 @@ export interface LogEntry {
   ts: string;
   method: string;
   durationMs: number;
-  status: "success" | "warn" | "error";
+  status: 'success' | 'warn' | 'error';
   error?: string;
   message?: string;
   filesModified?: number;

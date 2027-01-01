@@ -1,12 +1,12 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { API } from "typescript/sync";
-import { describe, expect, vi } from "vite-plus/test";
-import { fixtureTest as test } from "../../__testHelpers__/helpers.js";
-import { CompilerProcess } from "./compiler-process.js";
-import { findTsConfigsForFile, type TsConfigCandidate } from "./ts-config-candidates.js";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { API } from 'typescript/sync';
+import { describe, expect, vi } from 'vite-plus/test';
+import { fixtureTest as test } from '../../__testHelpers__/helpers.js';
+import { CompilerProcess } from './compiler-process.js';
+import { findTsConfigsForFile, type TsConfigCandidate } from './ts-config-candidates.js';
 
-const CONFIG = JSON.stringify({ compilerOptions: { strict: true }, include: ["**/*.ts"] });
+const CONFIG = JSON.stringify({ compilerOptions: { strict: true }, include: ['**/*.ts'] });
 
 interface ProcessChild {
   exitCode: number | null;
@@ -19,11 +19,11 @@ interface ProcessChild {
 function childOf(api: API): ProcessChild {
   const internals = api as unknown as { client?: { channel?: { child?: ProcessChild } } };
   const child = internals.client?.channel?.child;
-  if (!child) throw new Error("the API child process is not reachable");
+  if (!child) throw new Error('the API child process is not reachable');
   return child;
 }
 
-function candidateFor(dir: string, file: string, config = "tsconfig.json"): TsConfigCandidate {
+function candidateFor(dir: string, file: string, config = 'tsconfig.json'): TsConfigCandidate {
   const candidate = findTsConfigsForFile(path.join(dir, file)).find(
     (c) => c.path === path.join(dir, config),
   );
@@ -31,11 +31,11 @@ function candidateFor(dir: string, file: string, config = "tsconfig.json"): TsCo
   return candidate;
 }
 
-describe("CompilerProcess", () => {
+describe('CompilerProcess', () => {
   interface FakeChild {
     exitCode: number | null;
     signalCode: string | null;
-    on(event: "error", listener: (error: Error) => void): void;
+    on(event: 'error', listener: (error: Error) => void): void;
   }
 
   function fakeApi(calls: string[], programCodes: number[]): { api: API; child: FakeChild } {
@@ -43,24 +43,24 @@ describe("CompilerProcess", () => {
     const api = {
       client: { channel: { child } },
       parseConfigFile: () => {
-        calls.push("parseConfigFile");
+        calls.push('parseConfigFile');
         return { fileNames: [], options: {} };
       },
       createProgram: () => {
-        calls.push("createProgram");
+        calls.push('createProgram');
         return {
           getProgramDiagnostics: () => programCodes.map((code) => ({ code })),
           getSourceFileMetadata: () => ({}),
           getSemanticDiagnostics: () => {
-            calls.push("getSemanticDiagnostics");
+            calls.push('getSemanticDiagnostics');
             return [];
           },
           dispose: () => {
-            calls.push("dispose");
+            calls.push('dispose');
           },
         };
       },
-      close: () => calls.push("close"),
+      close: () => calls.push('close'),
     } as unknown as API;
     return { api, child };
   }
@@ -79,7 +79,7 @@ describe("CompilerProcess", () => {
   }
 
   const CANDIDATE: TsConfigCandidate = {
-    path: "/proj/tsconfig.json",
+    path: '/proj/tsconfig.json',
     options: {},
     fileNames: [],
     useWalkParse: false,
@@ -87,60 +87,60 @@ describe("CompilerProcess", () => {
 
   function askFake(compiler: CompilerProcess) {
     return compiler.ask(CANDIDATE, (program) =>
-      program.getSourceFileMetadata("/proj/a.ts") === undefined
+      program.getSourceFileMetadata('/proj/a.ts') === undefined
         ? null
-        : program.getSemanticDiagnostics("/proj/a.ts"),
+        : program.getSemanticDiagnostics('/proj/a.ts'),
     );
   }
 
-  test("two configs answer from the new text after one markStale", async ({
+  test('two configs answer from the new text after one markStale', async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": JSON.stringify({ compilerOptions: { strict: true }, files: ["a.ts"] }),
-      "tsconfig.b.json": JSON.stringify({ compilerOptions: { strict: true }, files: ["b.ts"] }),
-      "s.ts": "export const n = 1;\n",
-      "a.ts": "import { n } from './s';\nexport const x: number = n;\n",
-      "b.ts": "import { n } from './s';\nexport const x: number = n;\n",
+      'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true }, files: ['a.ts'] }),
+      'tsconfig.b.json': JSON.stringify({ compilerOptions: { strict: true }, files: ['b.ts'] }),
+      's.ts': 'export const n = 1;\n',
+      'a.ts': "import { n } from './s';\nexport const x: number = n;\n",
+      'b.ts': "import { n } from './s';\nexport const x: number = n;\n",
     });
     const compiler = new CompilerProcess({ cwd: dir });
-    const a = candidateFor(dir, "a.ts");
-    const b = candidateFor(dir, "b.ts", "tsconfig.b.json");
+    const a = candidateFor(dir, 'a.ts');
+    const b = candidateFor(dir, 'b.ts', 'tsconfig.b.json');
 
     expect(
       compiler.ask(a, (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "a.ts")).map((d) => d.code),
+        program.getSemanticDiagnostics(path.join(dir, 'a.ts')).map((d) => d.code),
       ),
     ).toEqual([]);
     expect(
       compiler.ask(b, (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "b.ts")).map((d) => d.code),
+        program.getSemanticDiagnostics(path.join(dir, 'b.ts')).map((d) => d.code),
       ),
     ).toEqual([]);
 
-    fs.writeFileSync(path.join(dir, "s.ts"), "export const n = 's';\n");
+    fs.writeFileSync(path.join(dir, 's.ts'), "export const n = 's';\n");
     compiler.markStale();
 
     expect(
       compiler.ask(a, (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "a.ts")).map((d) => d.code),
+        program.getSemanticDiagnostics(path.join(dir, 'a.ts')).map((d) => d.code),
       ),
     ).toEqual([2322]);
     expect(
       compiler.ask(b, (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "b.ts")).map((d) => d.code),
+        program.getSemanticDiagnostics(path.join(dir, 'b.ts')).map((d) => d.code),
       ),
     ).toEqual([2322]);
 
     compiler.stop();
   });
 
-  test("a process killed a moment ago is replaced and the next call answers", async ({
+  test('a process killed a moment ago is replaced and the next call answers', async ({
     seedInlineFixture,
   }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": CONFIG,
-      "a.ts": "export const x: number = 1;\n",
+      'tsconfig.json': CONFIG,
+      'a.ts': 'export const x: number = 1;\n',
     });
     const spawned: ProcessChild[] = [];
     const compiler = new CompilerProcess({
@@ -151,20 +151,20 @@ describe("CompilerProcess", () => {
         return api;
       },
     });
-    const a = candidateFor(dir, "a.ts");
+    const a = candidateFor(dir, 'a.ts');
 
     expect(
       compiler.ask(a, (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "a.ts")).map((d) => d.code),
+        program.getSemanticDiagnostics(path.join(dir, 'a.ts')).map((d) => d.code),
       ),
     ).toEqual([]);
     expect(spawned).toHaveLength(1);
 
-    spawned[0].kill("SIGKILL");
+    spawned[0].kill('SIGKILL');
 
     expect(
       compiler.ask(a, (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "a.ts")).map((d) => d.code),
+        program.getSemanticDiagnostics(path.join(dir, 'a.ts')).map((d) => d.code),
       ),
     ).toEqual([]);
     expect(spawned).toHaveLength(2);
@@ -172,11 +172,11 @@ describe("CompilerProcess", () => {
     compiler.stop();
   });
 
-  for (const gone of [{ exitCode: 1 }, { signalCode: "SIGKILL" }]) {
+  for (const gone of [{ exitCode: 1 }, { signalCode: 'SIGKILL' }]) {
     test(`never calls an API whose child has gone with ${JSON.stringify(gone)}, by a check or by stop`, () => {
       const { compiler, made } = fakeCompiler();
       expect(askFake(compiler)).toEqual([]);
-      expect(made[0].calls).toEqual(["parseConfigFile", "createProgram", "getSemanticDiagnostics"]);
+      expect(made[0].calls).toEqual(['parseConfigFile', 'createProgram', 'getSemanticDiagnostics']);
 
       Object.assign(made[0].child, gone);
       made[0].calls.length = 0;
@@ -193,7 +193,7 @@ describe("CompilerProcess", () => {
     });
   }
 
-  test("a rebuild after markStale reuses the process and releases the old program", () => {
+  test('a rebuild after markStale reuses the process and releases the old program', () => {
     const { compiler, made } = fakeCompiler();
     expect(askFake(compiler)).toEqual([]);
     made[0].calls.length = 0;
@@ -203,29 +203,29 @@ describe("CompilerProcess", () => {
     expect(askFake(compiler)).toEqual([]);
     expect(made).toHaveLength(1);
     expect(made[0].calls).toEqual([
-      "parseConfigFile",
-      "createProgram",
-      "dispose",
-      "getSemanticDiagnostics",
+      'parseConfigFile',
+      'createProgram',
+      'dispose',
+      'getSemanticDiagnostics',
     ]);
   });
 
-  test("a program refused for a removed option is released and not built again", () => {
+  test('a program refused for a removed option is released and not built again', () => {
     const { compiler, made } = fakeCompiler([5102]);
 
     expect(askFake(compiler)).toBeUndefined();
     expect(askFake(compiler)).toBeUndefined();
 
     expect(made).toHaveLength(1);
-    expect(made[0].calls).toEqual(["parseConfigFile", "createProgram", "dispose"]);
+    expect(made[0].calls).toEqual(['parseConfigFile', 'createProgram', 'dispose']);
   });
 
-  test("stop lets a config that failed be tried again", () => {
+  test('stop lets a config that failed be tried again', () => {
     let starts = 0;
     const compiler = new CompilerProcess({
       createApi: () => {
         starts += 1;
-        throw new Error("cannot start");
+        throw new Error('cannot start');
       },
     });
     expect(askFake(compiler)).toBeUndefined();
@@ -238,49 +238,49 @@ describe("CompilerProcess", () => {
     expect(starts).toBe(4);
   });
 
-  test("a binary that cannot run leaves the file unchecked and throws nothing later", async ({
+  test('a binary that cannot run leaves the file unchecked and throws nothing later', async ({
     dir,
     seedInlineFixture,
   }) => {
-    const broken = path.join(dir, "not-executable");
-    fs.writeFileSync(broken, "x", { mode: 0o644 });
-    await seedInlineFixture({ "tsconfig.json": CONFIG, "a.ts": "export const x: number = 1;\n" });
+    const broken = path.join(dir, 'not-executable');
+    fs.writeFileSync(broken, 'x', { mode: 0o644 });
+    await seedInlineFixture({ 'tsconfig.json': CONFIG, 'a.ts': 'export const x: number = 1;\n' });
     let closed = 0;
     const uncaught: unknown[] = [];
     const onUncaught = (error: unknown) => uncaught.push(error);
-    process.on("uncaughtException", onUncaught);
+    process.on('uncaughtException', onUncaught);
     try {
       const compiler = new CompilerProcess({
         cwd: dir,
         createApi: () => {
           const api = new API({ cwd: dir, tsserverPath: broken });
-          childOf(api).once("close", () => {
+          childOf(api).once('close', () => {
             closed += 1;
           });
           return api;
         },
       });
 
-      expect(compiler.ask(candidateFor(dir, "a.ts"), () => "answer")).toBeUndefined();
+      expect(compiler.ask(candidateFor(dir, 'a.ts'), () => 'answer')).toBeUndefined();
 
       await vi.waitFor(() => expect(closed).toBe(2));
       expect(uncaught).toEqual([]);
       compiler.stop();
     } finally {
-      process.off("uncaughtException", onUncaught);
+      process.off('uncaughtException', onUncaught);
     }
   });
 
-  test("two written files under a failing config start two processes, not four", async ({
+  test('two written files under a failing config start two processes, not four', async ({
     dir,
     seedInlineFixture,
   }) => {
-    const broken = path.join(dir, "not-executable");
-    fs.writeFileSync(broken, "x", { mode: 0o644 });
+    const broken = path.join(dir, 'not-executable');
+    fs.writeFileSync(broken, 'x', { mode: 0o644 });
     await seedInlineFixture({
-      "tsconfig.json": CONFIG,
-      "a.ts": "export const x: number = 1;\n",
-      "b.ts": "export const y: number = 1;\n",
+      'tsconfig.json': CONFIG,
+      'a.ts': 'export const x: number = 1;\n',
+      'b.ts': 'export const y: number = 1;\n',
     });
     let starts = 0;
     const compiler = new CompilerProcess({
@@ -291,21 +291,21 @@ describe("CompilerProcess", () => {
       },
     });
 
-    expect(compiler.ask(candidateFor(dir, "a.ts"), () => "answer")).toBeUndefined();
-    expect(compiler.ask(candidateFor(dir, "b.ts"), () => "answer")).toBeUndefined();
+    expect(compiler.ask(candidateFor(dir, 'a.ts'), () => 'answer')).toBeUndefined();
+    expect(compiler.ask(candidateFor(dir, 'b.ts'), () => 'answer')).toBeUndefined();
     expect(starts).toBe(2);
 
     compiler.markStale();
-    expect(compiler.ask(candidateFor(dir, "a.ts"), () => "answer")).toBeUndefined();
+    expect(compiler.ask(candidateFor(dir, 'a.ts'), () => 'answer')).toBeUndefined();
     expect(starts).toBe(4);
 
     compiler.stop();
   });
 
-  test("stop ends the process", async ({ seedInlineFixture }) => {
+  test('stop ends the process', async ({ seedInlineFixture }) => {
     const dir = await seedInlineFixture({
-      "tsconfig.json": CONFIG,
-      "a.ts": "export const x: number = 1;\n",
+      'tsconfig.json': CONFIG,
+      'a.ts': 'export const x: number = 1;\n',
     });
     const spawned: ProcessChild[] = [];
     const compiler = new CompilerProcess({
@@ -318,8 +318,8 @@ describe("CompilerProcess", () => {
     });
 
     expect(
-      compiler.ask(candidateFor(dir, "a.ts"), (program) =>
-        program.getSemanticDiagnostics(path.join(dir, "a.ts")).map((d) => d.code),
+      compiler.ask(candidateFor(dir, 'a.ts'), (program) =>
+        program.getSemanticDiagnostics(path.join(dir, 'a.ts')).map((d) => d.code),
       ),
     ).toEqual([]);
     expect(spawned).toHaveLength(1);

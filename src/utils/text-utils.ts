@@ -2,7 +2,7 @@ export function offsetToLineCol(content: string, offset: number): { line: number
   let line = 1;
   let lineStart = 0;
   for (let i = 0; i < offset; i++) {
-    if (content[i] === "\n") {
+    if (content[i] === '\n') {
       line++;
       lineStart = i + 1;
     }
@@ -11,13 +11,13 @@ export function offsetToLineCol(content: string, offset: number): { line: number
 }
 
 export function lineColToOffset(content: string, line: number, col: number): number {
-  const lines = content.split("\n");
+  const lines = content.split('\n');
   if (line - 1 >= lines.length) {
     throw new RangeError(`Line ${line} out of range (file has ${lines.length} line(s))`);
   }
   let offset = 0;
   for (let i = 0; i < line - 1; i++) {
-    offset += lines[i].length + "\n".length;
+    offset += lines[i].length + '\n'.length;
   }
   return offset + col - 1;
 }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
-import { OPERATION_SPECS } from "./operation-specs.js";
+import { describe, expect, it } from 'vite-plus/test';
+import { OPERATION_SPECS } from './operation-specs.js';
 
 const RenameArgsSchema = OPERATION_SPECS.rename.schema;
 const MoveArgsSchema = OPERATION_SPECS.moveFile.schema;
@@ -14,374 +14,374 @@ const SearchTextArgsSchema = OPERATION_SPECS.searchText.schema;
 const ReplaceTextArgsSchema = OPERATION_SPECS.replaceText.schema;
 const TextEditSchema = ReplaceTextArgsSchema.shape.edits.unwrap().element;
 
-describe("schema parameter descriptions", () => {
-  describe("RenameArgsSchema", () => {
-    it("file field carries its description", () => {
-      expect(RenameArgsSchema.shape.file.description).toBe("Absolute path to the file");
+describe('schema parameter descriptions', () => {
+  describe('RenameArgsSchema', () => {
+    it('file field carries its description', () => {
+      expect(RenameArgsSchema.shape.file.description).toBe('Absolute path to the file');
     });
 
-    it("line field carries its description", () => {
-      expect(RenameArgsSchema.shape.line.description).toBe("Line number (1-based)");
+    it('line field carries its description', () => {
+      expect(RenameArgsSchema.shape.line.description).toBe('Line number (1-based)');
     });
 
-    it("col field carries its description", () => {
-      expect(RenameArgsSchema.shape.col.description).toBe("Column number (1-based)");
+    it('col field carries its description', () => {
+      expect(RenameArgsSchema.shape.col.description).toBe('Column number (1-based)');
     });
 
-    it("newName field carries its description", () => {
-      expect(RenameArgsSchema.shape.newName.description).toBe("New name for the symbol");
+    it('newName field carries its description', () => {
+      expect(RenameArgsSchema.shape.newName.description).toBe('New name for the symbol');
     });
 
-    it("checkTypeErrors optional field carries its description", () => {
+    it('checkTypeErrors optional field carries its description', () => {
       expect(RenameArgsSchema.shape.checkTypeErrors.description).toBe(
-        "When false, skip the post-write type check; defaults to on",
+        'When false, skip the post-write type check; defaults to on',
       );
     });
   });
 
-  describe("MoveArgsSchema", () => {
-    it("oldPath field carries its description", () => {
-      expect(MoveArgsSchema.shape.oldPath.description).toBe("Absolute path to the file to move");
+  describe('MoveArgsSchema', () => {
+    it('oldPath field carries its description', () => {
+      expect(MoveArgsSchema.shape.oldPath.description).toBe('Absolute path to the file to move');
     });
 
-    it("newPath field carries its description", () => {
-      expect(MoveArgsSchema.shape.newPath.description).toBe("Absolute destination path");
+    it('newPath field carries its description', () => {
+      expect(MoveArgsSchema.shape.newPath.description).toBe('Absolute destination path');
     });
 
-    it("checkTypeErrors optional field carries its description", () => {
+    it('checkTypeErrors optional field carries its description', () => {
       expect(MoveArgsSchema.shape.checkTypeErrors.description).toBe(
-        "When false, skip the post-write type check; defaults to on",
+        'When false, skip the post-write type check; defaults to on',
       );
     });
   });
 
-  describe("MoveDirectoryArgsSchema", () => {
-    it("oldPath field carries its description", () => {
+  describe('MoveDirectoryArgsSchema', () => {
+    it('oldPath field carries its description', () => {
       expect(MoveDirectoryArgsSchema.shape.oldPath.description).toBe(
-        "Absolute path to the source directory",
+        'Absolute path to the source directory',
       );
     });
 
-    it("newPath field carries its description", () => {
+    it('newPath field carries its description', () => {
       expect(MoveDirectoryArgsSchema.shape.newPath.description).toContain(
-        "Absolute path to the destination directory",
+        'Absolute path to the destination directory',
       );
     });
   });
 
-  describe("MoveSymbolArgsSchema", () => {
-    it("sourceFile field carries its description", () => {
+  describe('MoveSymbolArgsSchema', () => {
+    it('sourceFile field carries its description', () => {
       expect(MoveSymbolArgsSchema.shape.sourceFile.description).toBe(
-        "Absolute path to the file containing the symbol",
+        'Absolute path to the file containing the symbol',
       );
     });
 
-    it("symbolName field carries its description", () => {
+    it('symbolName field carries its description', () => {
       expect(MoveSymbolArgsSchema.shape.symbolName.description).toBe(
-        "Name of the exported symbol to move",
+        'Name of the exported symbol to move',
       );
     });
 
-    it("destFile field carries its description", () => {
+    it('destFile field carries its description', () => {
       expect(MoveSymbolArgsSchema.shape.destFile.description).toContain(
-        "Absolute path of the destination file",
+        'Absolute path of the destination file',
       );
     });
 
-    it("force optional field carries its description", () => {
-      expect(MoveSymbolArgsSchema.shape.force.description).toContain("SYMBOL_EXISTS");
+    it('force optional field carries its description', () => {
+      expect(MoveSymbolArgsSchema.shape.force.description).toContain('SYMBOL_EXISTS');
     });
 
-    it("checkTypeErrors optional field carries its description", () => {
+    it('checkTypeErrors optional field carries its description', () => {
       expect(MoveSymbolArgsSchema.shape.checkTypeErrors.description).toBe(
-        "When false, skip the post-write type check; defaults to on",
+        'When false, skip the post-write type check; defaults to on',
       );
     });
   });
 
-  describe("ExtractFunctionArgsSchema", () => {
-    it("file field carries its description", () => {
+  describe('ExtractFunctionArgsSchema', () => {
+    it('file field carries its description', () => {
       expect(ExtractFunctionArgsSchema.shape.file.description).toContain(
-        "Absolute path to the .ts or .tsx file",
+        'Absolute path to the .ts or .tsx file',
       );
     });
 
-    it("startLine field carries its description", () => {
+    it('startLine field carries its description', () => {
       expect(ExtractFunctionArgsSchema.shape.startLine.description).toBe(
-        "Start line of the selection (1-based)",
+        'Start line of the selection (1-based)',
       );
     });
 
-    it("endCol field carries its description that mentions inclusive", () => {
-      expect(ExtractFunctionArgsSchema.shape.endCol.description).toContain("inclusive");
+    it('endCol field carries its description that mentions inclusive', () => {
+      expect(ExtractFunctionArgsSchema.shape.endCol.description).toContain('inclusive');
     });
 
-    it("functionName field carries its description", () => {
+    it('functionName field carries its description', () => {
       expect(ExtractFunctionArgsSchema.shape.functionName.description).toBe(
-        "Name for the extracted function (must be a valid identifier)",
+        'Name for the extracted function (must be a valid identifier)',
       );
     });
   });
 
-  describe("DeleteFileArgsSchema", () => {
-    it("file field carries its description", () => {
+  describe('DeleteFileArgsSchema', () => {
+    it('file field carries its description', () => {
       expect(DeleteFileArgsSchema.shape.file.description).toContain(
-        "Absolute path to the .ts, .tsx",
+        'Absolute path to the .ts, .tsx',
       );
     });
 
-    it("checkTypeErrors optional field carries its description", () => {
+    it('checkTypeErrors optional field carries its description', () => {
       expect(DeleteFileArgsSchema.shape.checkTypeErrors.description).toContain(
-        "skip the post-write type check",
+        'skip the post-write type check',
       );
     });
   });
 
-  describe("FindImportersArgsSchema", () => {
-    it("file field carries its description", () => {
-      expect(FindImportersArgsSchema.shape.file.description).toBe("Absolute path to the file");
+  describe('FindImportersArgsSchema', () => {
+    it('file field carries its description', () => {
+      expect(FindImportersArgsSchema.shape.file.description).toBe('Absolute path to the file');
     });
   });
 
-  describe("FindReferencesArgsSchema", () => {
-    it("file field carries its description", () => {
-      expect(FindReferencesArgsSchema.shape.file.description).toBe("Absolute path to the file");
+  describe('FindReferencesArgsSchema', () => {
+    it('file field carries its description', () => {
+      expect(FindReferencesArgsSchema.shape.file.description).toBe('Absolute path to the file');
     });
 
-    it("line field carries its description", () => {
-      expect(FindReferencesArgsSchema.shape.line.description).toBe("Line number (1-based)");
+    it('line field carries its description', () => {
+      expect(FindReferencesArgsSchema.shape.line.description).toBe('Line number (1-based)');
     });
 
-    it("col field carries its description", () => {
-      expect(FindReferencesArgsSchema.shape.col.description).toBe("Column number (1-based)");
-    });
-  });
-
-  describe("GetDefinitionArgsSchema", () => {
-    it("file field carries its description", () => {
-      expect(GetDefinitionArgsSchema.shape.file.description).toBe("Absolute path to the file");
+    it('col field carries its description', () => {
+      expect(FindReferencesArgsSchema.shape.col.description).toBe('Column number (1-based)');
     });
   });
 
-  describe("SearchTextArgsSchema", () => {
-    it("pattern field carries its description", () => {
+  describe('GetDefinitionArgsSchema', () => {
+    it('file field carries its description', () => {
+      expect(GetDefinitionArgsSchema.shape.file.description).toBe('Absolute path to the file');
+    });
+  });
+
+  describe('SearchTextArgsSchema', () => {
+    it('pattern field carries its description', () => {
       expect(SearchTextArgsSchema.shape.pattern.description).toBe(
-        "ECMAScript regex pattern to search for",
+        'ECMAScript regex pattern to search for',
       );
     });
 
-    it("glob optional field carries its description", () => {
+    it('glob optional field carries its description', () => {
       expect(SearchTextArgsSchema.shape.glob.description).toContain(
-        "Optional glob to restrict which files are searched",
+        'Optional glob to restrict which files are searched',
       );
     });
 
-    it("excludeGlob optional field carries its description", () => {
+    it('excludeGlob optional field carries its description', () => {
       expect(SearchTextArgsSchema.shape.excludeGlob.description).toContain(
-        "Optional glob of files to exclude, applied after `glob`",
+        'Optional glob of files to exclude, applied after `glob`',
       );
     });
 
-    it("context optional field carries its description", () => {
-      expect(SearchTextArgsSchema.shape.context.description).toContain("grep -C");
+    it('context optional field carries its description', () => {
+      expect(SearchTextArgsSchema.shape.context.description).toContain('grep -C');
     });
 
-    it("maxResults optional field carries its description", () => {
-      expect(SearchTextArgsSchema.shape.maxResults.description).toContain("Cap on total matches");
+    it('maxResults optional field carries its description', () => {
+      expect(SearchTextArgsSchema.shape.maxResults.description).toContain('Cap on total matches');
     });
   });
 
-  describe("ReplaceTextArgsSchema", () => {
-    it("pattern optional field carries its description", () => {
+  describe('ReplaceTextArgsSchema', () => {
+    it('pattern optional field carries its description', () => {
       expect(ReplaceTextArgsSchema.shape.pattern.description).toBe(
-        "Regex pattern to replace (pattern mode)",
+        'Regex pattern to replace (pattern mode)',
       );
     });
 
-    it("replacement optional field carries its description", () => {
-      expect(ReplaceTextArgsSchema.shape.replacement.description).toContain("backreferences");
+    it('replacement optional field carries its description', () => {
+      expect(ReplaceTextArgsSchema.shape.replacement.description).toContain('backreferences');
     });
 
-    it("glob optional field carries its description", () => {
+    it('glob optional field carries its description', () => {
       expect(ReplaceTextArgsSchema.shape.glob.description).toContain(
-        "Optional glob to restrict which files are modified",
+        'Optional glob to restrict which files are modified',
       );
     });
 
-    it("excludeGlob optional field carries its description", () => {
+    it('excludeGlob optional field carries its description', () => {
       expect(ReplaceTextArgsSchema.shape.excludeGlob.description).toContain(
-        "Optional glob of files to exclude, applied after `glob`",
+        'Optional glob of files to exclude, applied after `glob`',
       );
     });
 
-    it("edits optional field carries its description", () => {
+    it('edits optional field carries its description', () => {
       expect(ReplaceTextArgsSchema.shape.edits.description).toBe(
-        "Surgical edits array (surgical mode)",
+        'Surgical edits array (surgical mode)',
       );
     });
 
-    it("checkTypeErrors optional field carries its description", () => {
+    it('checkTypeErrors optional field carries its description', () => {
       expect(ReplaceTextArgsSchema.shape.checkTypeErrors.description).toContain(
-        "skip the post-write type check",
+        'skip the post-write type check',
       );
     });
   });
 
-  describe("TextEditSchema", () => {
-    it("file field carries its description", () => {
-      expect(TextEditSchema.shape.file.description).toBe("Absolute path to the file");
+  describe('TextEditSchema', () => {
+    it('file field carries its description', () => {
+      expect(TextEditSchema.shape.file.description).toBe('Absolute path to the file');
     });
 
-    it("oldText field carries its description", () => {
+    it('oldText field carries its description', () => {
       expect(TextEditSchema.shape.oldText.description).toBe(
-        "Text that must be present at the given position",
+        'Text that must be present at the given position',
       );
     });
 
-    it("newText field carries its description", () => {
-      expect(TextEditSchema.shape.newText.description).toBe("Text to write in place of oldText");
+    it('newText field carries its description', () => {
+      expect(TextEditSchema.shape.newText.description).toBe('Text to write in place of oldText');
     });
   });
 });
 
-describe("schema validation", () => {
-  describe("RenameArgsSchema", () => {
-    it("rejects empty string for file (min-length guard)", () => {
-      const result = RenameArgsSchema.safeParse({ file: "", line: 1, col: 1, newName: "foo" });
+describe('schema validation', () => {
+  describe('RenameArgsSchema', () => {
+    it('rejects empty string for file (min-length guard)', () => {
+      const result = RenameArgsSchema.safeParse({ file: '', line: 1, col: 1, newName: 'foo' });
       expect(result.success).toBe(false);
     });
 
-    it("rejects empty string for newName (min-length guard)", () => {
+    it('rejects empty string for newName (min-length guard)', () => {
       const result = RenameArgsSchema.safeParse({
-        file: "/a.ts",
+        file: '/a.ts',
         line: 1,
         col: 1,
-        newName: "",
+        newName: '',
       });
       expect(result.success).toBe(false);
     });
 
-    it("rejects a newName that starts with a digit (identifier guard)", () => {
+    it('rejects a newName that starts with a digit (identifier guard)', () => {
       const result = RenameArgsSchema.safeParse({
-        file: "/a.ts",
+        file: '/a.ts',
         line: 1,
         col: 1,
-        newName: "1invalid",
+        newName: '1invalid',
       });
       expect(result.success).toBe(false);
     });
 
-    it("rejects a newName containing spaces (identifier guard)", () => {
+    it('rejects a newName containing spaces (identifier guard)', () => {
       const result = RenameArgsSchema.safeParse({
-        file: "/a.ts",
+        file: '/a.ts',
         line: 1,
         col: 1,
-        newName: "foo bar",
+        newName: 'foo bar',
       });
       expect(result.success).toBe(false);
     });
 
-    it("accepts a valid newName", () => {
+    it('accepts a valid newName', () => {
       const result = RenameArgsSchema.safeParse({
-        file: "/a.ts",
+        file: '/a.ts',
         line: 1,
         col: 1,
-        newName: "validName",
+        newName: 'validName',
       });
       expect(result.success).toBe(true);
     });
 
-    it("accepts a newName with leading underscore (identifier guard)", () => {
+    it('accepts a newName with leading underscore (identifier guard)', () => {
       const result = RenameArgsSchema.safeParse({
-        file: "/a.ts",
+        file: '/a.ts',
         line: 1,
         col: 1,
-        newName: "_privateVar",
+        newName: '_privateVar',
       });
       expect(result.success).toBe(true);
     });
 
-    it("accepts a newName with dollar sign (identifier guard)", () => {
+    it('accepts a newName with dollar sign (identifier guard)', () => {
       const result = RenameArgsSchema.safeParse({
-        file: "/a.ts",
+        file: '/a.ts',
         line: 1,
         col: 1,
-        newName: "$ref",
+        newName: '$ref',
       });
       expect(result.success).toBe(true);
     });
   });
 
-  describe("MoveArgsSchema", () => {
-    it("rejects empty string for oldPath (min-length guard)", () => {
-      const result = MoveArgsSchema.safeParse({ oldPath: "", newPath: "/b.ts" });
+  describe('MoveArgsSchema', () => {
+    it('rejects empty string for oldPath (min-length guard)', () => {
+      const result = MoveArgsSchema.safeParse({ oldPath: '', newPath: '/b.ts' });
       expect(result.success).toBe(false);
     });
 
-    it("rejects empty string for newPath (min-length guard)", () => {
-      const result = MoveArgsSchema.safeParse({ oldPath: "/a.ts", newPath: "" });
+    it('rejects empty string for newPath (min-length guard)', () => {
+      const result = MoveArgsSchema.safeParse({ oldPath: '/a.ts', newPath: '' });
       expect(result.success).toBe(false);
     });
   });
 
-  describe("ReplaceTextArgsSchema (exactly-one-mode invariant)", () => {
-    const edit = { file: "/a.ts", line: 1, col: 1, oldText: "a", newText: "b" };
+  describe('ReplaceTextArgsSchema (exactly-one-mode invariant)', () => {
+    const edit = { file: '/a.ts', line: 1, col: 1, oldText: 'a', newText: 'b' };
 
-    it("rejects when neither pattern mode nor edits are provided", () => {
+    it('rejects when neither pattern mode nor edits are provided', () => {
       expect(ReplaceTextArgsSchema.safeParse({}).success).toBe(false);
     });
 
-    it("rejects when both pattern mode and edits are provided", () => {
+    it('rejects when both pattern mode and edits are provided', () => {
       const result = ReplaceTextArgsSchema.safeParse({
-        pattern: "a",
-        replacement: "b",
+        pattern: 'a',
+        replacement: 'b',
         edits: [edit],
       });
       expect(result.success).toBe(false);
     });
 
-    it("rejects pattern without replacement (incomplete pattern mode, no edits)", () => {
-      expect(ReplaceTextArgsSchema.safeParse({ pattern: "a" }).success).toBe(false);
+    it('rejects pattern without replacement (incomplete pattern mode, no edits)', () => {
+      expect(ReplaceTextArgsSchema.safeParse({ pattern: 'a' }).success).toBe(false);
     });
 
-    it("rejects replacement without pattern (incomplete pattern mode, no edits)", () => {
-      expect(ReplaceTextArgsSchema.safeParse({ replacement: "b" }).success).toBe(false);
+    it('rejects replacement without pattern (incomplete pattern mode, no edits)', () => {
+      expect(ReplaceTextArgsSchema.safeParse({ replacement: 'b' }).success).toBe(false);
     });
 
-    it("accepts pattern mode alone (pattern + replacement)", () => {
-      expect(ReplaceTextArgsSchema.safeParse({ pattern: "a", replacement: "b" }).success).toBe(
+    it('accepts pattern mode alone (pattern + replacement)', () => {
+      expect(ReplaceTextArgsSchema.safeParse({ pattern: 'a', replacement: 'b' }).success).toBe(
         true,
       );
     });
 
-    it("accepts surgical edits mode alone", () => {
+    it('accepts surgical edits mode alone', () => {
       expect(ReplaceTextArgsSchema.safeParse({ edits: [edit] }).success).toBe(true);
     });
 
-    it("rejects edits combined with glob, naming glob in the issue", () => {
-      const result = ReplaceTextArgsSchema.safeParse({ edits: [edit], glob: "**/*.ts" });
+    it('rejects edits combined with glob, naming glob in the issue', () => {
+      const result = ReplaceTextArgsSchema.safeParse({ edits: [edit], glob: '**/*.ts' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].message).toContain("glob");
+        expect(result.error.issues[0].message).toContain('glob');
       }
     });
 
-    it("rejects edits combined with excludeGlob, naming excludeGlob in the issue", () => {
+    it('rejects edits combined with excludeGlob, naming excludeGlob in the issue', () => {
       const result = ReplaceTextArgsSchema.safeParse({
         edits: [edit],
-        excludeGlob: "docs/**",
+        excludeGlob: 'docs/**',
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].message).toContain("excludeGlob");
+        expect(result.error.issues[0].message).toContain('excludeGlob');
       }
     });
 
-    it("rejects edits combined with both glob and excludeGlob", () => {
+    it('rejects edits combined with both glob and excludeGlob', () => {
       const result = ReplaceTextArgsSchema.safeParse({
         edits: [edit],
-        glob: "**/*.ts",
-        excludeGlob: "docs/**",
+        glob: '**/*.ts',
+        excludeGlob: 'docs/**',
       });
       expect(result.success).toBe(false);
     });
