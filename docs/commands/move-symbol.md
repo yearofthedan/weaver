@@ -39,7 +39,7 @@ weaver move-symbol '{"sourceFile": "src/utils.ts", "symbolName": "calculateTotal
 
 Imports and re-exports of the symbol keep the ending (`./a`, `./a.js`, `./a.ts`), quotes and alias of the ones they replace. An import that only the moved declaration used goes with it, and a non-exported declaration it uses is exported from the source so the destination can import it. The declaration keeps its text and the comments attached to it.
 
-A file that re-exports the source with `export * from` gains a named re-export of the symbol from `destFile` below the star, unless it still exports the symbol without one. A star never forwards a default, so moving one adds no line. The new line keeps the star's path ending, quotes and semicolon. It is an `export type` when the star is `export type *` or the symbol is an interface or type alias. If the move leaves such a source with no imports or exports, the source gains `export {};` so that it stays a module.
+A file that re-exports the source with `export * from` gains a named re-export of the symbol from `destFile` after the star, unless something else in the file already carries the symbol: its own declaration of the name, a named re-export of it, or another star whose module still exports it as a value. A type-only `export type *` star does not carry a value, so a value star beside one still gains a line. A star never forwards a default, so moving one adds no line. The new line keeps the star's path ending, quotes and semicolon, and the star keeps a comment trailing it. The line is an `export type` when the symbol has no value meaning — an interface, a type alias, or a namespace holding only types — or when every star of the source in that file is `export type *`. If the move leaves such a source with no imports or exports, the source gains `export {};` so that it stays a module.
 
 ## Error codes
 
@@ -61,6 +61,6 @@ weaver move-symbol '{"sourceFile":"src/a.ts","symbolName":"foo","destFile":"src/
 - Class methods are not supported — top-level exports only.
 - `destFile` must be a TypeScript or JavaScript file inside the workspace. Any other extension returns `NOT_SUPPORTED`.
 - A file outside the workspace that re-exports the source with `export * from` is left unchanged, so it stops exporting the symbol. It is listed in `filesSkipped`.
-- If a file re-exports the source with `export * as ns from`, `ns.<symbolName>` stops resolving and the response doesn't report the error. Run `tsc --noEmit -p <tsconfig>` after such a move.
+- If a file re-exports the source with `export * as ns from`, `ns.<symbolName>` stops resolving and the response doesn't report the error. When the move leaves the source with nothing else to export, that namespace re-export itself fails with TS2306 and the response still reports `success`. Run `tsc --noEmit -p <tsconfig>` after such a move.
 
 → Internals: [docs/internals/move-symbol.md](../internals/move-symbol.md)
