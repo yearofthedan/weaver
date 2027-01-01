@@ -15,8 +15,10 @@ export default defineConfig({
     sortImports: { newlinesBetween: false },
   },
   lint: {
+    jsPlugins: ['./scripts/lint-comments.mjs'],
     ignorePatterns,
     rules: {
+      'comments/allowed-prefix': 'error',
       'typescript/no-explicit-any': 'error',
       'typescript/no-non-null-assertion': 'error',
     },

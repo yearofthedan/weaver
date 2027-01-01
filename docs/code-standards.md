@@ -30,19 +30,7 @@ Before writing a new helper, utility, or abstraction:
 
 ## Comments
 
-There is almost never a reason for a comment. This is the dev-skills plugin's comment rule ([`plugins/dev-skills/rules/comments.md`](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/rules/comments.md) in snippets). Each reason to write one has a counter:
-
-- **"The code isn't clear without it."** Split a module that isn't cohesive; extract smaller functions, move to a functional style or invert control where a function is too complex; rename what isn't named for what it does.
-- **"It protects a behaviour or a standard from being undone."** What matters is tested, so the comment marks a missing test.
-- **"It explains odd behaviour in a library or the platform."** Put the library behind an adapter and test it there; where there is no adapter, test the behaviour. A reason that outlives the change goes to the doc that owns it: a gotcha to its `docs/internals/` or `docs/tech/` page, a design reason to a decision record.
-
-A comment is allowed only when it starts with one of these, after the comment marker:
-
-- `shortcut: <the limit>, <when to upgrade>`, for a known limit;
-- `workaround: <the tool and version, and what it omits or gets wrong>; remove when <what to check>`, for code patching a gap or a bug in a library or the platform, with an issue link added where one exists;
-- a comment a tool reads: a directive such as `@ts-expect-error` or an `oxlint-disable-next-line` with its reason.
-
-A `//` comment is one line; a longer one is a `/* … */` block. The same holds in configuration files: a comment on a setting becomes a better name, a `shortcut:`, or goes, since the reason for a value is in the history of the change that set it.
+Follow the dev-skills [comment rule](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/rules/comments.md). `pnpm lint` refuses a comment without an allowed prefix ([`scripts/lint-comments.mjs`](../scripts/lint-comments.mjs)). In weaver, a reason that outlives the change goes to the doc that owns it: a gotcha to its `docs/internals/` or `docs/tech/` page, a design reason to a decision record. A lint disable is `oxlint-disable-next-line <rule> -- <reason>`.
 
 **Never reference spec identifiers** (AC numbers, spec slugs, task IDs) in code, test names or allowed comments. Describe the *behaviour*, not the changeset that introduced it.
 

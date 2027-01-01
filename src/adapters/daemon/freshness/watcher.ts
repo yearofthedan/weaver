@@ -56,7 +56,7 @@ export function startWatcher(
     if (isWatched(filePath)) schedule(filePath, 'unlink');
   });
 
-  // shortcut: executor form, the project targets lib ES2022 which has no Promise.withResolvers
+  // simplified: executor form, since lib ES2022 has no Promise.withResolvers; upgrade when tsconfig.json lib reaches ES2024.
   const ready = new Promise<void>((resolve) => {
     watcher.once('ready', resolve);
   });
