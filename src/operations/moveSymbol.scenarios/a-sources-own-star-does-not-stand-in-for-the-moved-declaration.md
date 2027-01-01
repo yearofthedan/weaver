@@ -1,6 +1,6 @@
-# a source that shadows its own star still forwards the moved declaration
+# a source's own star does not stand in for the moved declaration
 
-`src/a.ts` stars `src/c.ts` and declares its own `moved`, which shadows the star. Moving `moved` out leaves `src/a.ts` re-exporting `c`'s `moved`, so `src/index.ts` — which resolved to the declaration before the move — gains a re-export of it from the destination.
+Moving `moved` out leaves `src/a.ts` re-exporting `c`'s `moved`, which `src/index.ts` would then export in place of the moved one. `src/index.ts` gains a re-export from the destination, so its importers still get `"a"`.
 
 ## Given
 

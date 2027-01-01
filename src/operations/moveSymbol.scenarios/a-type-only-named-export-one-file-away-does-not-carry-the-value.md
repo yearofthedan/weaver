@@ -1,6 +1,6 @@
 # a type-only named re-export one file away does not carry the value
 
-`src/c.ts` re-exports `moved` as a type only, directly and through an `import type`. Neither carries the value, so `src/index.ts`, which stars the source for the value, gains a value re-export from the destination.
+`src/c.ts` re-exports `moved` with `export type { … } from`, and `src/d.ts` imports it with `import type` and re-exports it. Neither carries the value, so `src/index.ts`, which stars both and the source, gains a value re-export from the destination.
 
 ## Given
 

@@ -1,6 +1,6 @@
 # a star cycle between the source and its barrel keeps the value
 
-`src/a.ts` stars `src/index.ts` while `src/index.ts` stars `src/a.ts`. The search for what the barrel still exports walks the cycle once, so the barrel gains the re-export from the destination. The case pins that guard rather than a changed path: it passes against the search as it was, and removing the guard makes the move itself fail, leaving `src/a.ts` unchanged with no `src/b.ts`.
+`src/a.ts` stars `src/index.ts` while `src/index.ts` stars `src/a.ts`. The search for what the barrel still exports walks the cycle once, so the barrel gains the re-export from the destination. This case is a guard: without the check that stops at a file already visited, the move fails, leaving `src/a.ts` unchanged and no `src/b.ts`.
 
 ## Given
 
