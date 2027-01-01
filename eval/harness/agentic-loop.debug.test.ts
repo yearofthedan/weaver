@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { type ModelStep, runAgenticLoop } from "./agentic-loop.js";
 import type { ModelResponse, ToolCall } from "./call-model.js";
 

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { describe, expect } from "vitest";
+import { describe, expect } from "vite-plus/test";
 import { FIXTURES, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import {
   callDaemonSocket,

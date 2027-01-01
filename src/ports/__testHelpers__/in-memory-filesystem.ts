@@ -61,6 +61,7 @@ export class InMemoryFileSystem implements FileSystem {
     const oldPrefix = oldPath.endsWith("/") ? oldPath : `${oldPath}/`;
     const newPrefix = newPath.endsWith("/") ? newPath : `${newPath}/`;
 
+    // oxlint-disable-next-line unicorn/no-useless-spread -- the loop adds to the map it reads, so it walks a copy.
     for (const [key, file] of [...this.store]) {
       if (!key.startsWith(oldPrefix)) continue;
       const moved = newPrefix + key.slice(oldPrefix.length);

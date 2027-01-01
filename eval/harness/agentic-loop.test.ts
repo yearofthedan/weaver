@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { boundaryTrialClean, type ModelStep, runAgenticLoop } from "./agentic-loop.js";
 import type { ChatMessage, ModelResponse, ToolCall } from "./call-model.js";
 

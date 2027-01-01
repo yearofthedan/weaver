@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { GatingModel } from "./config.js";
 import { buildGatePlans, extractRunCost } from "./gate-plan.js";
 

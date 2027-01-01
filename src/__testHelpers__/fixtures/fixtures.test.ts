@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { describe, expect, onTestFinished } from "vitest";
+import { describe, expect, onTestFinished } from "vite-plus/test";
 import { fileExists, readFile } from "../helpers.js";
 import { FIXTURES, fixtureTest as test } from "./fixtures.js";
 

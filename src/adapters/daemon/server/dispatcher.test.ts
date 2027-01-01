@@ -1,12 +1,12 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { FIXTURES, fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { dispatchRequest } from "./dispatcher.js";
 
 const mockMoveFile = vi.hoisted(() =>
-  vi.fn<typeof import("../../../operations/moveFile.js")["moveFile"]>(),
+  vi.fn<(typeof import("../../../operations/moveFile.js"))["moveFile"]>(),
 );
 
 vi.mock("../../../operations/moveFile.js", async (importOriginal) => {

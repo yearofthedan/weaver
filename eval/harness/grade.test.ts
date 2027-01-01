@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { OPERATION_SPECS } from "../../src/adapters/daemon/server/operation-specs.js";
 import type { ToolCall } from "./call-model.js";
 import { operationToSubcommand } from "./fixtures.js";

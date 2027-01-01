@@ -48,7 +48,6 @@ function appendMatchesInText(
     const lineText = lines[lineIdx];
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
-    // biome-ignore lint/suspicious/noAssignInExpressions: standard regex loop idiom
     while ((m = re.exec(lineText)) !== null) {
       const match: SearchMatch = {
         file: filePath,

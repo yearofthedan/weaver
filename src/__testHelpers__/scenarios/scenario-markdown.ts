@@ -150,7 +150,7 @@ export function readScenarioMarkdown(text: string, path: string): unknown {
     description: proseOf(title.prose),
     given: bodyOf(sectionNamed(sections, "Given", path), path),
     when: stepsIn(sectionNamed(sections, "When", path), path),
-    // biome-ignore lint/suspicious/noThenProperty: `then` is the Given/When/Then vocabulary these files are written in, and the parsed object is never awaited.
+    // oxlint-disable-next-line unicorn/no-thenable -- `then` is the Given/When/Then vocabulary these files are written in, and the parsed object is never awaited.
     then: outcomeIn(sectionNamed(sections, "Then", path), path),
   };
 }

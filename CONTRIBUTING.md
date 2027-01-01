@@ -29,14 +29,14 @@ Tests are colocated with the code they exercise (`*.test.ts` beside each source 
 pnpm test        # unit + integration
 pnpm test:eval   # eval-harness invariants (no model server)
 pnpm eval        # full LLM skill eval (needs a local model server — see docs/eval-design.md)
-pnpm check       # biome + build + coverage + test:eval (full check; also what CI runs)
+pnpm check       # vp check + build + coverage + test:eval (full check; also what CI runs)
 ```
 
 Tests that use `runBuiltCliCommand` (`src/__testHelpers__/process-helpers.ts`) run `dist/`, not `src/`, because build identity is only observable on the built entry. They need `pnpm build` first; `pnpm check` builds before it tests.
 
 `src/__testHelpers__/test-cleanup.ts` deletes git's repository-discovery variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest) from the test process. A git hook exports them, and a child `git` that inherits them ignores its `cwd`. In a linked worktree `GIT_DIR` is absolute, so a test's `git commit` in a temp directory would write into the real repository.
 
-The pre-commit hook (`scripts/pre-commit.sh`) runs biome on the staged files and
+The pre-commit hook (`scripts/pre-commit.sh`) runs `vp check --fix` on the staged files and
 type-checks the source, the tests and the eval harness, so a commit takes seconds.
 The test suites run in `pnpm check`, which `implement` runs before each block
 lands and CI runs on every pull request. The commit-msg hook rejects the phrases
@@ -60,7 +60,7 @@ Every push and PR to `main` runs these checks:
 
 | Workflow | What it does |
 |---|---|
-| **CI** (`ci.yml`) | `pnpm audit --prod --audit-level high` → Biome lint → build → full test suite |
+| **CI** (`ci.yml`) | `pnpm audit --prod --audit-level high` → `vp check` (format and lint) → build → full test suite |
 | **CodeQL** (`codeql.yml`) | Static analysis with GitHub's `security-extended` query suite. Also runs on a weekly cron to catch newly-discovered patterns in existing code |
 | **Quality feedback** (`quality-feedback.yml`) | Stryker mutation testing (weekly + on push to main). Triggers Claude Code triage when mutation score drops below 75 |
 

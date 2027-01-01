@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SKILL_NAMES } from "./context.js";
 import { BASH_TOOL, COMPETING_TOOLS, rateLaneTools, SKILL_TOOL } from "./tools.js";
 

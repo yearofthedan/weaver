@@ -1,5 +1,5 @@
 import { Project, SyntaxKind } from "ts-morph";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { type ExcludePosition, scanNameMatches } from "./name-matches.js";
 
 function makeProject(files: Record<string, string>): Project {

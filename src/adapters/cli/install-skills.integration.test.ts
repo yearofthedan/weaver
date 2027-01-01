@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { PROJECT_ROOT } from "../../__testHelpers__/helpers.js";
 
 const CLI_DIST = path.join(PROJECT_ROOT, "dist", "main.js");

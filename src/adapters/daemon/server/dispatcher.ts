@@ -206,7 +206,8 @@ export type DispatchError = {
 };
 
 export type DispatchResponse =
-  ({ status: "success" | "warn" } & Record<string, unknown>) | DispatchError;
+  | ({ status: "success" | "warn" } & Record<string, unknown>)
+  | DispatchError;
 
 function stripWorkspacePrefix(stack: string, workspace: string): string {
   return stack.replaceAll(`${workspace}/`, "");

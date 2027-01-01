@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { readScenarioMarkdown, writeThen } from "./scenario-markdown.js";
 
 const PATH = "cases/a-case.md";
@@ -167,7 +167,7 @@ describe("writeThen", () => {
 
     expect(written.indexOf("```ts a.ts")).toBeLessThan(written.indexOf("```ts b.ts"));
     expect(readScenarioMarkdown(written, PATH)).toMatchObject({
-      // biome-ignore lint/suspicious/noThenProperty: the Given/When/Then vocabulary of the format under test.
+      // oxlint-disable-next-line unicorn/no-thenable -- the Given/When/Then vocabulary of the format under test.
       then: {
         response: { status: "success" },
         files: { "a.ts": "const a = 1;\n", "b.ts": "const b = 2;\n" },
@@ -179,7 +179,7 @@ describe("writeThen", () => {
     const written = writeThen(caseFrom({}), PATH, { files: { "empty.ts": "", "blank.ts": "\n" } });
 
     expect(readScenarioMarkdown(written, PATH)).toMatchObject({
-      // biome-ignore lint/suspicious/noThenProperty: the Given/When/Then vocabulary of the format under test.
+      // oxlint-disable-next-line unicorn/no-thenable -- the Given/When/Then vocabulary of the format under test.
       then: { files: { "empty.ts": "", "blank.ts": "\n" } },
     });
   });
@@ -189,7 +189,7 @@ describe("writeThen", () => {
 
     expect(written).not.toContain("```json");
     expect(readScenarioMarkdown(written, PATH)).toMatchObject({
-      // biome-ignore lint/suspicious/noThenProperty: the Given/When/Then vocabulary of the format under test.
+      // oxlint-disable-next-line unicorn/no-thenable -- the Given/When/Then vocabulary of the format under test.
       then: { files: { "a.ts": "const a = 1;\n" } },
     });
   });

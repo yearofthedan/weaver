@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { ToolCall } from "./call-model.js";
 import {
   buildAvailableSkillsPrompt,

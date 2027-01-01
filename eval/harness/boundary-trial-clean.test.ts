@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { boundaryTrialClean } from "./agentic-loop.js";
 import type { ToolCall } from "./call-model.js";
 

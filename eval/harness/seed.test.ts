@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { weaverSubcommand } from "./assertions.js";
 import { buildHabitMomentumSeed, buildMomentumPreSteps, buildSeedFollowup } from "./seed.js";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { OPERATION_SPECS } from "./operation-specs.js";
 
 const RenameArgsSchema = OPERATION_SPECS.rename.schema;

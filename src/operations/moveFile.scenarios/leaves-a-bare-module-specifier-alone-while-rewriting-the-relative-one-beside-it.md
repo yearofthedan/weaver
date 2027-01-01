@@ -16,7 +16,7 @@ export function greetUser(name: string): string {
 ```
 
 ```ts tests/mixed.test.ts
-import { describe } from "vitest";
+import { describe } from "vite-plus/test";
 import { greetUser } from "../src/utils";
 ```
 
@@ -53,7 +53,7 @@ export function greetUser(name: string): string {
 ```
 
 ```ts tests/unit/mixed.test.ts
-import { describe } from "vitest";
+import { describe } from "vite-plus/test";
 import { greetUser } from "../../src/utils";
 ```
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { callModel, getTotalCost, resetCostTracking } from "./call-model.js";
 
 const TEST_BASE_URL = "http://test-server/v1";

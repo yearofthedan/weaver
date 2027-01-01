@@ -40,7 +40,7 @@ A comment is allowed only when it starts with one of these, after the comment ma
 
 - `shortcut: <the limit>, <when to upgrade>`, for a known limit;
 - `workaround: <the tool and version, and what it omits or gets wrong>; remove when <what to check>`, for code patching a gap or a bug in a library or the platform, with an issue link added where one exists;
-- a comment a tool reads: a directive such as `@ts-expect-error` or a `biome-ignore` with its reason.
+- a comment a tool reads: a directive such as `@ts-expect-error` or an `oxlint-disable-next-line` with its reason.
 
 A `//` comment is one line; a longer one is a `/* … */` block. The same holds in configuration files: a comment on a setting becomes a better name, a `shortcut:`, or goes, since the reason for a value is in the history of the change that set it.
 
@@ -185,7 +185,7 @@ Prefer observing a property through behaviour over instrumenting the code to cou
 Casts (`as X`) throw away what the type system knows. Reach for them only at true system boundaries (JSON parse, user input, `!` on API returns you've just guarded). Inside the codebase:
 
 - **`as Base` on a specific class is a smell.** If you find yourself writing `fn as Node & { remove(): void }` for five concrete ts-morph classes, the fix is a union return type — each member already satisfies the intersection. The cast hides that.
-- **`as T` to paper over `| undefined` is a smell.** When you cast away the `undefined`, ask: is there a narrower API call that returns `T` directly? (e.g. `decl.getVariableStatement()` instead of `decl.getParent().getParent() as Node`.) If not, use `!` with a `biome-ignore` naming the invariant — don't widen.
+- **`as T` to paper over `| undefined` is a smell.** When you cast away the `undefined`, ask: is there a narrower API call that returns `T` directly? (e.g. `decl.getVariableStatement()` instead of `decl.getParent().getParent() as Node`.) If not, use `!` with an `oxlint-disable-next-line typescript/no-non-null-assertion` naming the invariant — don't widen.
 - **`as unknown as T` means the types are wrong.** Fix the types, do not bypass them.
 
 If you're tempted to add a cast during implementation, stop and read the return type of the API you're calling. The cast usually exists to avoid thinking about the real shape.

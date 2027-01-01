@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { InMemoryFileSystem } from "../../../ports/__testHelpers__/in-memory-filesystem.js";
 import { createSelfWriteState } from "./self-write-state.js";
 

@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, "..");
 const PACKAGE_JSON = path.join(PROJECT_ROOT, "package.json");

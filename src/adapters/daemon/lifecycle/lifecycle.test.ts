@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryFileSystem } from "../../../ports/__testHelpers__/in-memory-filesystem.js";
 import type { DaemonHost, DaemonServer, DaemonWatcher } from "./lifecycle.js";
 import { runLifecycle } from "./lifecycle.js";

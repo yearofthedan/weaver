@@ -1,14 +1,14 @@
 # weaver
 
-A refactoring bridge between AI coding agents and compiler APIs: a ts-morph (TypeScript) engine behind a CLI. Node.js 22.3+, TypeScript (ESM), pnpm, `tsc`, vitest, Biome.
+A refactoring bridge between AI coding agents and compiler APIs: a ts-morph (TypeScript) engine behind a CLI. Node.js 22.3+, TypeScript (ESM), pnpm, `tsc`, Vite+ (`vp`: Vitest, Oxlint, Oxfmt, git hooks; config in `vite.config.ts`).
 
 ## Commands
 
 ```bash
-pnpm check        # biome check, warp diff against origin/main, build, tests with coverage, eval tests, eval and test typechecks
+pnpm check        # vp check (format and lint), warp diff against origin/main, build, tests with coverage, eval tests, eval and test typechecks
 pnpm test         # main tests (accepts file args)
-pnpm format       # whitespace and style only; does NOT fix import ordering
-pnpm exec biome check --write .  # format plus lint assists (organizeImports etc.)
+pnpm format       # format and sort imports
+pnpm exec vp check --fix  # format plus safe lint fixes
 pnpm test:mutate              # full mutation run (hours)
 pnpm test:mutate:file <path>  # one file (minutes); test:mutate:eval[:file] for eval/harness (seconds)
 pnpm eval                     # LLM eval of skill files on a local Ollama model (docs/eval-design.md)

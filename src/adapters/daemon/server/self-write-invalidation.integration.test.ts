@@ -1,12 +1,12 @@
 import * as nodeFs from "node:fs";
 import * as path from "node:path";
-import { afterEach, describe, expect, vi } from "vitest";
+import { afterEach, describe, expect, vi } from "vite-plus/test";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { TS_EXTENSIONS } from "../../../utils/extensions.js";
 import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";
+import { buildWatcherCallbacks } from "../freshness/watcher-callbacks.js";
 import type { WatcherHandle } from "../freshness/watcher.js";
 import { startWatcher } from "../freshness/watcher.js";
-import { buildWatcherCallbacks } from "../freshness/watcher-callbacks.js";
 
 const DEBOUNCE_MARGIN_MS = 500;
 

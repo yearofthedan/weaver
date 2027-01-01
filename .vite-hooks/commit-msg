@@ -1,0 +1,1 @@
+bash scripts/commit-standards-review.sh "$1"

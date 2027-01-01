@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { Command } from "commander";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { FIXTURES, PROJECT_ROOT, fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import {
   killDaemon,

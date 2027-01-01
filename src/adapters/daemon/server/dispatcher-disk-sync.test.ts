@@ -1,6 +1,6 @@
 import * as nodeFs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, vi } from "vitest";
+import { describe, expect, vi } from "vite-plus/test";
 import { fixtureTest as test } from "../../../__testHelpers__/helpers.js";
 import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";
 import { syncWithDisk } from "../freshness/sync-with-disk.js";

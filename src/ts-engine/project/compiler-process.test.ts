@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { API } from "typescript/sync";
-import { describe, expect, vi } from "vitest";
+import { describe, expect, vi } from "vite-plus/test";
 import { fixtureTest as test } from "../../__testHelpers__/helpers.js";
 import { CompilerProcess } from "./compiler-process.js";
 import { findTsConfigsForFile, type TsConfigCandidate } from "./ts-config-candidates.js";
