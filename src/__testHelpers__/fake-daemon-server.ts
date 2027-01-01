@@ -5,7 +5,7 @@ import { daemonFiles } from '../adapters/daemon/lifecycle/paths.js';
 
 export function startFakeDaemonServer(
   workspace: string,
-  afterPing: (server: net.Server) => void = () => {},
+  beforeAnsweringPing: (server: net.Server) => void | Promise<void> = () => {},
 ): Promise<net.Server> {
   const { dir, socket, lockfile } = daemonFiles(workspace);
   fs.mkdirSync(dir, { recursive: true });
@@ -15,12 +15,12 @@ export function startFakeDaemonServer(
     const server = net.createServer((conn) => {
       let buf = '';
       conn.on('error', () => {});
-      conn.on('data', (chunk: Buffer) => {
+      conn.on('data', async (chunk: Buffer) => {
         buf += chunk.toString();
         if (!buf.includes('\n')) return;
         if (methodOf(buf) === 'ping') {
+          await beforeAnsweringPing(server);
           conn.write(`${JSON.stringify({ status: 'success', buildId: readBuildId() })}\n`);
-          afterPing(server);
           return;
         }
         conn.end();

@@ -80,7 +80,7 @@ The type check after a write is answered by a second compiler, TypeScript 7.1 in
 
 ```
 CLI subcommand
-  → src/adapters/cli/operations.ts: OPERATION_SPECS entry → resolve relative paths → callDaemon(method, params)
+  → src/adapters/cli/operations.ts: OPERATION_SPECS entry → resolve relative paths → requestDaemon(workspace, { method, params })
   → socket-request.ts: socket → dispatchRequest(method, params, workspace)
   → dispatcher.ts: OPERATIONS[method] (OPERATION_SPECS entry + invoke)
       1. refresh the known files that changed on disk (syncWithDisk)
