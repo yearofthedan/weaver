@@ -46,13 +46,13 @@ The engine is loaded lazily on the first request; the dispatcher resolves it thr
 
 An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
 
-If the socket file exists but the process is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned.
+If the socket file exists but the process is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned. The same happens when the lockfile's pid is alive but the socket refuses connections: the ping fails with `ECONNREFUSED`, so the pid now belongs to another process, and the files are removed and a daemon spawned. That pid is never signalled, because it is not the daemon's.
 
 ## Auto-spawn
 
 An operation command auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the command that created it. Once the ready signal arrives, `spawnDaemon` destroys the child's piped stderr as well as calling `child.unref()`: the pipe is a separate handle, and leaving it open keeps the parent's event loop alive.
 
-Every operation command calls `requestDaemon` (`src/adapters/daemon/lifecycle/request-daemon.ts`): it ensures the daemon and sends the request, and it does both once more if the connection fails with `ENOENT` or `ECONNREFUSED`. Those two failures come from connecting, so nothing was sent, and they cover a daemon that retires between `ensureDaemon`'s ping and the request. Any other failure is reported without a second attempt, because the daemon may have written files first. The command returns `DAEMON_STARTING` if the socket refuses the connection, the daemon closes the connection without a complete reply, or the call times out (`classifyDaemonError`, `src/adapters/cli/classify-error.ts`).
+Every operation command sends its request through `requestDaemon` (`src/adapters/daemon/lifecycle/request-daemon.ts`), which ensures a daemon first. A daemon can still exit between that check and the request. When connecting fails with `ENOENT` or `ECONNREFUSED`, nothing was sent, so `requestDaemon` ensures a daemon and sends the request once more. It does not retry any other failure, because the daemon may already have written files. The command returns `DAEMON_STARTING` when the second attempt cannot connect either, when the daemon closes the connection before a complete reply, or when the call times out (`classifyDaemonError`, `src/adapters/cli/classify-error.ts`).
 
 ## Readiness
 
@@ -115,9 +115,6 @@ After spawning the daemon process, the socket file may not exist yet. Retry unti
 
 **`child.pid` is the tsx wrapper PID, not the script's PID.**
 When you spawn a process with `spawn('tsx', ...)`, `child.pid` is the PID of the tsx wrapper, not `process.pid` inside the script. To check if a lockfile PID is alive, use `process.kill(pid, 0)` — don't compare to `child.pid`.
-
-**`callDaemon` failure returns `DAEMON_STARTING`.**
-If the socket connection fails (daemon not yet ready), return `{ status: "error", error: "DAEMON_STARTING", message: "..." }` to the agent rather than throwing.
 
 **`stopDaemon` is the canonical way to kill a daemon from `ensure-daemon.ts`.**
 Exported from `stop-daemon.ts`. Reads the lockfile PID, sends SIGTERM, polls until `isDaemonAlive` returns false (up to 5s), then calls `removeDaemonFiles`. Avoids duplicating the kill-and-wait logic from `runStop`.
