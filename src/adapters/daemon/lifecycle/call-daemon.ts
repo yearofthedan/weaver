@@ -4,6 +4,7 @@ export function callDaemon(
   sockPath: string,
   req: object,
   timeoutMs = 30_000,
+  totalTimeoutMs = 0,
 ): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(sockPath);
@@ -14,6 +15,13 @@ export function callDaemon(
     socket.on('timeout', () => {
       socket.destroy(new Error(`callDaemon timed out after ${timeoutMs}ms`));
     });
+
+    if (totalTimeoutMs > 0) {
+      const totalTimer = setTimeout(() => {
+        socket.destroy(new Error(`callDaemon timed out after ${totalTimeoutMs}ms in total`));
+      }, totalTimeoutMs);
+      socket.on('close', () => clearTimeout(totalTimer));
+    }
 
     socket.on('connect', () => {
       socket.write(`${JSON.stringify(req)}\n`);

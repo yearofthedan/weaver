@@ -85,4 +85,17 @@ describe('askRetire', () => {
     });
     expect(probe.asked).toEqual([USED_AT]);
   });
+
+  test('stops asking a daemon that keeps sending bytes without finishing, and closes the connection', async ({
+    dir,
+  }) => {
+    const probe = await probeAt(dir, 'dribbles');
+
+    expect(await askRetire(path.join(dir, 'daemon.sock'), USED_AT, 1_000)).toEqual({
+      retiring: false,
+      reachable: true,
+    });
+
+    await Promise.all(probe.connectionsClosed);
+  }, 5_000);
 });

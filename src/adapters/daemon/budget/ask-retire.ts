@@ -13,7 +13,12 @@ export async function askRetire(
   timeoutMs: number,
 ): Promise<RetireAnswer> {
   try {
-    const reply = await callDaemon(sockPath, { method: 'retire', params: { usedAt } }, timeoutMs);
+    const reply = await callDaemon(
+      sockPath,
+      { method: 'retire', params: { usedAt } },
+      timeoutMs,
+      timeoutMs,
+    );
     return { retiring: reply.retiring === true, reachable: true };
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
