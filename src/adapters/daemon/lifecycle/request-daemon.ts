@@ -23,7 +23,6 @@ export async function requestDaemon(
 }
 
 function failedToConnect(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
   const { code } = err as NodeJS.ErrnoException;
   return code === 'ENOENT' || code === 'ECONNREFUSED';
 }
