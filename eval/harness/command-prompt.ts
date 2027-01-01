@@ -1,4 +1,4 @@
-import { SKILL_NAMES, skillContext } from "./context.js";
+import { SKILL_NAMES, skillContext } from './context.js';
 
 export const skillContent = skillContext([...SKILL_NAMES]);
 

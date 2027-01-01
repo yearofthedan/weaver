@@ -1,5 +1,5 @@
-import { type ExportedDeclarations, Node, type SourceFile } from "ts-morph";
-import { EngineError } from "../../domain/errors.js";
+import { type ExportedDeclarations, Node, type SourceFile } from 'ts-morph';
+import { EngineError } from '../../domain/errors.js';
 
 export class SymbolRef {
   readonly filePath: string;
@@ -39,7 +39,7 @@ export class SymbolRef {
     if (!exportedDecls) {
       throw new EngineError(
         `Symbol '${symbolName}' not found as an export in ${sourceFile.getFilePath()}`,
-        "SYMBOL_NOT_FOUND",
+        'SYMBOL_NOT_FOUND',
       );
     }
 

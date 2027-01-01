@@ -1,7 +1,7 @@
-import type { CaseEntry } from "../cases/cases.js";
-import { type AgenticResult, type ModelStep, runAgenticLoop } from "./agentic-loop.js";
-import { buildTrialConfig } from "./case-lane.js";
-import { decideEscalation } from "./verdict.js";
+import type { CaseEntry } from '../cases/cases.js';
+import { type AgenticResult, type ModelStep, runAgenticLoop } from './agentic-loop.js';
+import { buildTrialConfig } from './case-lane.js';
+import { decideEscalation } from './verdict.js';
 
 export async function runTrial(c: CaseEntry, step: ModelStep): Promise<AgenticResult> {
   return runAgenticLoop({ ...buildTrialConfig(c), step });

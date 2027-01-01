@@ -1,10 +1,10 @@
-import { defineConfig } from "vite-plus";
+import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   test: {
-    environment: "node",
+    environment: 'node',
     testTimeout: 60_000,
-    include: ["eval/**/*.test.ts"],
-    exclude: ["eval/cases/**/*.llm.test.ts"],
+    include: ['eval/**/*.test.ts'],
+    exclude: ['eval/cases/**/*.llm.test.ts'],
   },
 });

@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { startExitWatch } from "./exit-watch.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { startExitWatch } from './exit-watch.js';
 
 const MINUTE = 60_000;
 
-describe("startExitWatch", () => {
+describe('startExitWatch', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -24,7 +24,7 @@ describe("startExitWatch", () => {
     return { exit, watch };
   }
 
-  it("exits after 30 minutes without a connection, and not before", () => {
+  it('exits after 30 minutes without a connection, and not before', () => {
     const { exit } = harness();
 
     vi.advanceTimersByTime(29 * MINUTE + 59_999);
@@ -34,7 +34,7 @@ describe("startExitWatch", () => {
     expect(exit).toHaveBeenCalledOnce();
   });
 
-  it("starts the 30 minutes again on a connection", () => {
+  it('starts the 30 minutes again on a connection', () => {
     const { exit, watch } = harness();
 
     vi.advanceTimersByTime(20 * MINUTE);
@@ -47,7 +47,7 @@ describe("startExitWatch", () => {
     expect(exit).toHaveBeenCalledOnce();
   });
 
-  it("does not exit for idleness while a request is queued or running", () => {
+  it('does not exit for idleness while a request is queued or running', () => {
     let busy = true;
     const { exit } = harness({ isBusy: () => busy });
 
@@ -59,7 +59,7 @@ describe("startExitWatch", () => {
     expect(exit).toHaveBeenCalledOnce();
   });
 
-  it("exits at the first 60 s check after the workspace goes, however recent the last connection", () => {
+  it('exits at the first 60 s check after the workspace goes, however recent the last connection', () => {
     let gone = false;
     const { exit, watch } = harness({ isWorkspaceGone: () => gone });
 
@@ -75,7 +75,7 @@ describe("startExitWatch", () => {
     expect(exit).toHaveBeenCalledOnce();
   });
 
-  it("never exits once stopped", () => {
+  it('never exits once stopped', () => {
     const { exit, watch } = harness({ isWorkspaceGone: () => true });
 
     watch.stop();

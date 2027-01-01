@@ -1,26 +1,26 @@
-import { describe, expect, it } from "vite-plus/test";
-import { createWorkspaceRootCheck } from "./workspace-root-check.js";
+import { describe, expect, it } from 'vite-plus/test';
+import { createWorkspaceRootCheck } from './workspace-root-check.js';
 
-describe("createWorkspaceRootCheck", () => {
+describe('createWorkspaceRootCheck', () => {
   function harness(inode: number) {
     const state: { stat: () => { ino: number } | undefined } = { stat: () => ({ ino: inode }) };
     const statted: string[] = [];
-    const isGone = createWorkspaceRootCheck("/workspace", (root) => {
+    const isGone = createWorkspaceRootCheck('/workspace', (root) => {
       statted.push(root);
       return state.stat();
     });
     return { state, statted, isGone };
   }
 
-  it("is not gone while the root keeps the inode it had at startup", () => {
+  it('is not gone while the root keeps the inode it had at startup', () => {
     const { isGone, statted } = harness(42);
 
     expect(isGone()).toBe(false);
     expect(isGone()).toBe(false);
-    expect(statted).toEqual(["/workspace", "/workspace", "/workspace"]);
+    expect(statted).toEqual(['/workspace', '/workspace', '/workspace']);
   });
 
-  it("is gone when the root no longer exists", () => {
+  it('is gone when the root no longer exists', () => {
     const { state, isGone } = harness(42);
 
     state.stat = () => undefined;
@@ -28,7 +28,7 @@ describe("createWorkspaceRootCheck", () => {
     expect(isGone()).toBe(true);
   });
 
-  it("is gone when another directory stands at the same path", () => {
+  it('is gone when another directory stands at the same path', () => {
     const { state, isGone } = harness(42);
 
     state.stat = () => ({ ino: 43 });
@@ -36,11 +36,11 @@ describe("createWorkspaceRootCheck", () => {
     expect(isGone()).toBe(true);
   });
 
-  it("is not gone when the root cannot be read for another reason", () => {
+  it('is not gone when the root cannot be read for another reason', () => {
     const { state, isGone } = harness(42);
 
     state.stat = () => {
-      throw new Error("EACCES: permission denied");
+      throw new Error('EACCES: permission denied');
     };
 
     expect(isGone()).toBe(false);

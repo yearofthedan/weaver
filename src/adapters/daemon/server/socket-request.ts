@@ -1,10 +1,10 @@
-import type * as net from "node:net";
-import { z } from "zod";
-import { type DispatchResponse, dispatchRequest } from "./dispatcher.js";
-import { serialiseResponse } from "./serialise-response.js";
+import type * as net from 'node:net';
+import { z } from 'zod';
+import { type DispatchResponse, dispatchRequest } from './dispatcher.js';
+import { serialiseResponse } from './serialise-response.js';
 
 const RequestEnvelopeSchema = z.object({
-  method: z.string().min(1, "method is required"),
+  method: z.string().min(1, 'method is required'),
   params: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -17,7 +17,7 @@ function parseLine(line: string): { ok: true; value: unknown } | { ok: false; me
 }
 
 export async function handleSocketRequest(
-  socket: Pick<net.Socket, "write">,
+  socket: Pick<net.Socket, 'write'>,
   line: string,
   opts: {
     workspace: string;
@@ -27,22 +27,22 @@ export async function handleSocketRequest(
   },
 ): Promise<void> {
   const start = Date.now();
-  let method = "unknown";
+  let method = 'unknown';
   let response: DispatchResponse;
 
   const parsed = parseLine(line);
   if (!parsed.ok) {
-    response = { status: "error", error: "PARSE_ERROR", message: parsed.message };
+    response = { status: 'error', error: 'PARSE_ERROR', message: parsed.message };
   } else {
     const envelope = RequestEnvelopeSchema.safeParse(parsed.value);
     if (!envelope.success) {
-      const message = envelope.error.issues.map((i) => i.message).join("; ");
-      response = { status: "error", error: "PARSE_ERROR", message };
+      const message = envelope.error.issues.map((i) => i.message).join('; ');
+      response = { status: 'error', error: 'PARSE_ERROR', message };
     } else {
       method = envelope.data.method;
       response =
-        method === "ping"
-          ? { status: "success", buildId: opts.buildId }
+        method === 'ping'
+          ? { status: 'success', buildId: opts.buildId }
           : await dispatchRequest(envelope.data, opts.workspace, opts.onActivity);
     }
   }

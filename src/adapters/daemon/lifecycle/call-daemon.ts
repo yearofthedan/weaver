@@ -1,4 +1,4 @@
-import * as net from "node:net";
+import * as net from 'node:net';
 
 export function callDaemon(
   sockPath: string,
@@ -7,21 +7,21 @@ export function callDaemon(
 ): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(sockPath);
-    let buf = "";
+    let buf = '';
 
     socket.setTimeout(timeoutMs);
 
-    socket.on("timeout", () => {
+    socket.on('timeout', () => {
       socket.destroy(new Error(`callDaemon timed out after ${timeoutMs}ms`));
     });
 
-    socket.on("connect", () => {
+    socket.on('connect', () => {
       socket.write(`${JSON.stringify(req)}\n`);
     });
 
-    socket.on("data", (chunk: Buffer) => {
+    socket.on('data', (chunk: Buffer) => {
       buf += chunk.toString();
-      const nl = buf.indexOf("\n");
+      const nl = buf.indexOf('\n');
       if (nl !== -1) {
         try {
           resolve(JSON.parse(buf.slice(0, nl)));
@@ -32,6 +32,6 @@ export function callDaemon(
       }
     });
 
-    socket.on("error", reject);
+    socket.on('error', reject);
   });
 }

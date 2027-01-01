@@ -1,9 +1,9 @@
-import { EngineError } from "../../domain/errors.js";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { RenameResult } from "../../operations/types.js";
-import { applyTextEdits } from "../../utils/text-utils.js";
-import type { ProjectHost } from "../project/project-host.js";
-import { scanNameMatches } from "./name-matches.js";
+import { EngineError } from '../../domain/errors.js';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import type { RenameResult } from '../../operations/types.js';
+import { applyTextEdits } from '../../utils/text-utils.js';
+import type { ProjectHost } from '../project/project-host.js';
+import { scanNameMatches } from './name-matches.js';
 
 export async function tsRename(
   engine: ProjectHost,
@@ -19,7 +19,7 @@ export async function tsRename(
   if (!locs) {
     throw new EngineError(
       `No renameable symbol at line ${line}, col ${col} in ${file}`,
-      "SYMBOL_NOT_FOUND",
+      'SYMBOL_NOT_FOUND',
     );
   }
 

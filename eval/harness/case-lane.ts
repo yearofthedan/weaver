@@ -6,22 +6,22 @@ import {
   isBoundaryCase,
   isFrontLoadedCase,
   type ProgressiveOpCase,
-} from "../cases/cases.js";
-import { type AgenticLoopParams, resolveCannedResult } from "./agentic-loop.js";
-import { matchesExpectedCommand } from "./assertions.js";
-import type { ChatMessage, ToolCall } from "./call-model.js";
+} from '../cases/cases.js';
+import { type AgenticLoopParams, resolveCannedResult } from './agentic-loop.js';
+import { matchesExpectedCommand } from './assertions.js';
+import type { ChatMessage, ToolCall } from './call-model.js';
 import {
   buildClutterSystemPrompt,
   buildHostToolUsePolicySection,
   buildToolUsePolicySection,
-} from "./clutter.js";
-import { commandPrompt } from "./command-prompt.js";
-import { isCleanMode, isHostClutterMode } from "./config.js";
-import { buildAvailableSkillsPrompt, classifySkillReach, readSkillFile } from "./context.js";
-import { loadFixture } from "./fixtures.js";
-import { isMutatingCompetitor } from "./grade.js";
-import { buildHabitMomentumSeed, buildMomentumPreSteps, buildSeedFollowup } from "./seed.js";
-import { BASH_TOOL, rateLaneTools, SKILL_TOOL } from "./tools.js";
+} from './clutter.js';
+import { commandPrompt } from './command-prompt.js';
+import { isCleanMode, isHostClutterMode } from './config.js';
+import { buildAvailableSkillsPrompt, classifySkillReach, readSkillFile } from './context.js';
+import { loadFixture } from './fixtures.js';
+import { isMutatingCompetitor } from './grade.js';
+import { buildHabitMomentumSeed, buildMomentumPreSteps, buildSeedFollowup } from './seed.js';
+import { BASH_TOOL, rateLaneTools, SKILL_TOOL } from './tools.js';
 
 export const PROGRESSIVE_MAX_STEPS = 6;
 export const FRONT_LOADED_MAX_STEPS = 3;
@@ -35,14 +35,14 @@ function toolUsePolicy(): string {
 }
 
 export function systemPromptFor(exposure: Exposure): string {
-  const clutter = isCleanMode() ? "" : buildClutterSystemPrompt(toolUsePolicy());
-  if (exposure !== "progressive") return clutter;
+  const clutter = isCleanMode() ? '' : buildClutterSystemPrompt(toolUsePolicy());
+  if (exposure !== 'progressive') return clutter;
   return clutter ? `${clutter}\n\n${buildAvailableSkillsPrompt()}` : buildAvailableSkillsPrompt();
 }
 
 function systemMessage(exposure: Exposure): ChatMessage[] {
   const content = systemPromptFor(exposure);
-  return content ? [{ role: "system", content }] : [];
+  return content ? [{ role: 'system', content }] : [];
 }
 
 function resolveProgressiveCannedResult(
@@ -54,15 +54,15 @@ function resolveProgressiveCannedResult(
   if (reach !== undefined) {
     return readSkillFile(reach.skill);
   }
-  if (call.name === "Skill") {
-    return `Error: unknown skill "${String(call.arguments.skill ?? "")}".`;
+  if (call.name === 'Skill') {
+    return `Error: unknown skill "${String(call.arguments.skill ?? '')}".`;
   }
   return resolveCannedResult(call, declaredToolNames, caseResults);
 }
 
 function frontLoadedTaskMessages(c: FrontLoadedCase): ChatMessage[] {
   const momentum = isCleanMode() ? [] : buildMomentumPreSteps(c.momentumTurns ?? 1);
-  const taskMessage: ChatMessage = { role: "user", content: commandPrompt(c.task) };
+  const taskMessage: ChatMessage = { role: 'user', content: commandPrompt(c.task) };
   if (!c.seed) {
     return [...momentum, taskMessage];
   }
@@ -72,12 +72,12 @@ function frontLoadedTaskMessages(c: FrontLoadedCase): ChatMessage[] {
 
 function buildProgressiveConfig(
   c: ProgressiveOpCase | BoundaryCase,
-): Omit<AgenticLoopParams, "step"> {
+): Omit<AgenticLoopParams, 'step'> {
   const tools = [SKILL_TOOL, ...rateLaneTools()];
   const declaredToolNames = tools.map((t) => t.function.name);
-  const messages: ChatMessage[] = [...systemMessage("progressive"), ...seedForCase(c)];
-  const isSkillMdRead = (call: ToolCall) => classifySkillReach(call)?.via === "load";
-  const isSkillCalledAsTool = (call: ToolCall) => classifySkillReach(call)?.via === "tool";
+  const messages: ChatMessage[] = [...systemMessage('progressive'), ...seedForCase(c)];
+  const isSkillMdRead = (call: ToolCall) => classifySkillReach(call)?.via === 'load';
+  const isSkillCalledAsTool = (call: ToolCall) => classifySkillReach(call)?.via === 'tool';
   const cannedResultFor = (call: ToolCall) =>
     resolveProgressiveCannedResult(call, declaredToolNames, c.cannedResults);
 
@@ -106,10 +106,10 @@ function buildProgressiveConfig(
   };
 }
 
-function buildFrontLoadedConfig(c: FrontLoadedCase): Omit<AgenticLoopParams, "step"> {
+function buildFrontLoadedConfig(c: FrontLoadedCase): Omit<AgenticLoopParams, 'step'> {
   const tools = [BASH_TOOL];
   const declaredToolNames = tools.map((t) => t.function.name);
-  const messages: ChatMessage[] = [...systemMessage("front-loaded"), ...frontLoadedTaskMessages(c)];
+  const messages: ChatMessage[] = [...systemMessage('front-loaded'), ...frontLoadedTaskMessages(c)];
   const { command, keyArgs } = c.expect;
 
   return {
@@ -123,6 +123,6 @@ function buildFrontLoadedConfig(c: FrontLoadedCase): Omit<AgenticLoopParams, "st
   };
 }
 
-export function buildTrialConfig(c: CaseEntry): Omit<AgenticLoopParams, "step"> {
+export function buildTrialConfig(c: CaseEntry): Omit<AgenticLoopParams, 'step'> {
   return isFrontLoadedCase(c) ? buildFrontLoadedConfig(c) : buildProgressiveConfig(c);
 }

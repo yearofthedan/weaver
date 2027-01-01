@@ -1,10 +1,10 @@
-import * as path from "node:path";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { FileSystem } from "../../ports/filesystem.js";
-import { TS_EXTENSIONS } from "../../utils/extensions.js";
-import { walkRecursive } from "../../utils/file-walk.js";
-import type { ProjectHost } from "../project/project-host.js";
-import { relocate } from "../relocate/relocate.js";
+import * as path from 'node:path';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import type { FileSystem } from '../../ports/filesystem.js';
+import { TS_EXTENSIONS } from '../../utils/extensions.js';
+import { walkRecursive } from '../../utils/file-walk.js';
+import type { ProjectHost } from '../project/project-host.js';
+import { relocate } from '../relocate/relocate.js';
 
 export async function tsMoveDirectory(
   engine: ProjectHost,

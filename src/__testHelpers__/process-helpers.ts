@@ -1,12 +1,12 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import * as fs from "node:fs";
-import * as net from "node:net";
-import * as path from "node:path";
-import { daemonFiles } from "../adapters/daemon/lifecycle/paths.js";
-import { PROJECT_ROOT } from "./helpers.js";
+import { type ChildProcess, spawn } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as net from 'node:net';
+import * as path from 'node:path';
+import { daemonFiles } from '../adapters/daemon/lifecycle/paths.js';
+import { PROJECT_ROOT } from './helpers.js';
 
-const TSX_BIN = path.join(PROJECT_ROOT, "node_modules", ".bin", "tsx");
-const CLI_ENTRY = path.join(PROJECT_ROOT, "src", "main.ts");
+const TSX_BIN = path.join(PROJECT_ROOT, 'node_modules', '.bin', 'tsx');
+const CLI_ENTRY = path.join(PROJECT_ROOT, 'src', 'main.ts');
 
 export function spawnAndWaitForReady(
   args: string[],
@@ -15,25 +15,25 @@ export function spawnAndWaitForReady(
   const { timeoutMs = 30_000, pipeStdin = false, cwd } = opts;
   return new Promise((resolve, reject) => {
     const child = spawn(TSX_BIN, [CLI_ENTRY, ...args], {
-      stdio: [pipeStdin ? "pipe" : "ignore", "pipe", "pipe"],
-      env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+      stdio: [pipeStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+      env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
       ...(cwd ? { cwd } : {}),
     });
 
-    let stderrBuf = "";
+    let stderrBuf = '';
 
     const timer = setTimeout(() => {
       child.kill();
       reject(new Error(`Timed out waiting for ready signal after ${timeoutMs}ms`));
     }, timeoutMs);
 
-    if (!child.stderr) throw new Error("child.stderr is null");
-    child.stderr.on("data", (chunk: Buffer) => {
+    if (!child.stderr) throw new Error('child.stderr is null');
+    child.stderr.on('data', (chunk: Buffer) => {
       stderrBuf += chunk.toString();
-      for (const line of stderrBuf.split("\n")) {
+      for (const line of stderrBuf.split('\n')) {
         try {
           const msg = JSON.parse(line.trim());
-          if (msg.status === "ready") {
+          if (msg.status === 'ready') {
             clearTimeout(timer);
             resolve(child);
           }
@@ -41,7 +41,7 @@ export function spawnAndWaitForReady(
       }
     });
 
-    child.on("exit", (code) => {
+    child.on('exit', (code) => {
       clearTimeout(timer);
       reject(new Error(`Process exited early with code ${code}`));
     });
@@ -51,15 +51,15 @@ export function spawnAndWaitForReady(
 export function killDaemon(dir: string): void {
   const pidPath = daemonFiles(dir).lockfile;
   try {
-    const raw = fs.readFileSync(pidPath, "utf8").trim();
+    const raw = fs.readFileSync(pidPath, 'utf8').trim();
     const parsed = JSON.parse(raw) as unknown;
     const pid =
-      typeof parsed === "object" && parsed !== null
+      typeof parsed === 'object' && parsed !== null
         ? (parsed as Record<string, unknown>).pid
         : undefined;
-    if (typeof pid === "number" && !Number.isNaN(pid)) {
+    if (typeof pid === 'number' && !Number.isNaN(pid)) {
       try {
-        process.kill(pid, "SIGTERM");
+        process.kill(pid, 'SIGTERM');
       } catch {}
     }
   } catch {}
@@ -71,15 +71,15 @@ export function callDaemonSocket(
 ): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(daemonFiles(dir).socket);
-    let buf = "";
+    let buf = '';
 
-    socket.on("connect", () => {
+    socket.on('connect', () => {
       socket.write(`${JSON.stringify(req)}\n`);
     });
 
-    socket.on("data", (chunk: Buffer) => {
+    socket.on('data', (chunk: Buffer) => {
       buf += chunk.toString();
-      const nl = buf.indexOf("\n");
+      const nl = buf.indexOf('\n');
       if (nl !== -1) {
         try {
           resolve(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>);
@@ -90,11 +90,11 @@ export function callDaemonSocket(
       }
     });
 
-    socket.on("error", reject);
+    socket.on('error', reject);
   });
 }
 
-export const BUILT_CLI_ENTRY = path.join(PROJECT_ROOT, "dist", "main.js");
+export const BUILT_CLI_ENTRY = path.join(PROJECT_ROOT, 'dist', 'main.js');
 
 export function runBuiltCliCommand(
   args: string[],
@@ -123,27 +123,27 @@ function runOneShot(
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, argv, {
-      stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
       ...(opts.cwd ? { cwd: opts.cwd } : {}),
     });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk: Buffer) => {
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => {
       stdout += chunk.toString();
     });
-    child.stderr.on("data", (chunk: Buffer) => {
+    child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString();
     });
     const timer = setTimeout(() => {
       child.kill();
       reject(new Error(`CLI command timed out after ${timeoutMs}ms`));
     }, timeoutMs);
-    child.on("exit", (code) => {
+    child.on('exit', (code) => {
       clearTimeout(timer);
       resolve({ exitCode: code ?? 0, stdout, stderr });
     });
-    child.on("error", (err) => {
+    child.on('error', (err) => {
       clearTimeout(timer);
       reject(err);
     });

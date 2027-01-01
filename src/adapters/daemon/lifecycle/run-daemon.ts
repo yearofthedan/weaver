@@ -1,28 +1,28 @@
-import type * as net from "node:net";
-import type { FileSystem } from "../../../ports/filesystem.js";
-import { TS_EXTENSIONS } from "../../../utils/extensions.js";
-import { walkFiles } from "../../../utils/file-walk.js";
-import { daemonSelfWrites } from "../freshness/daemon-self-writes.js";
-import type { EngineFactory } from "../freshness/engine-factory.js";
-import { engineProvider } from "../freshness/engine-provider.js";
-import { buildWatcherCallbacks } from "../freshness/watcher-callbacks.js";
-import type { WatcherCallbacks } from "../freshness/watcher.js";
-import { startWatcher } from "../freshness/watcher.js";
-import { createRequestQueue } from "../server/request-queue.js";
-import { createRequestServer } from "../server/request-server.js";
-import { handleSocketRequest } from "../server/socket-request.js";
-import { readBuildId } from "./build-id.js";
-import { buildLogEntry } from "./build-log-entry.js";
-import { startExitWatch } from "./exit-watch.js";
-import { startIdleTimer } from "./idle-eviction.js";
-import type { DaemonHost } from "./lifecycle.js";
-import { runLifecycle } from "./lifecycle.js";
-import type { DaemonLogger } from "./logger.js";
-import { createLogger } from "./logger.js";
-import { daemonFiles } from "./paths.js";
-import { removeDaemonFiles } from "./remove-daemon-files.js";
-import { validateWorkspace } from "./validate-workspace.js";
-import { createWorkspaceRootCheck } from "./workspace-root-check.js";
+import type * as net from 'node:net';
+import type { FileSystem } from '../../../ports/filesystem.js';
+import { TS_EXTENSIONS } from '../../../utils/extensions.js';
+import { walkFiles } from '../../../utils/file-walk.js';
+import { daemonSelfWrites } from '../freshness/daemon-self-writes.js';
+import type { EngineFactory } from '../freshness/engine-factory.js';
+import { engineProvider } from '../freshness/engine-provider.js';
+import { buildWatcherCallbacks } from '../freshness/watcher-callbacks.js';
+import type { WatcherCallbacks } from '../freshness/watcher.js';
+import { startWatcher } from '../freshness/watcher.js';
+import { createRequestQueue } from '../server/request-queue.js';
+import { createRequestServer } from '../server/request-server.js';
+import { handleSocketRequest } from '../server/socket-request.js';
+import { readBuildId } from './build-id.js';
+import { buildLogEntry } from './build-log-entry.js';
+import { startExitWatch } from './exit-watch.js';
+import { startIdleTimer } from './idle-eviction.js';
+import type { DaemonHost } from './lifecycle.js';
+import { runLifecycle } from './lifecycle.js';
+import type { DaemonLogger } from './logger.js';
+import { createLogger } from './logger.js';
+import { daemonFiles } from './paths.js';
+import { removeDaemonFiles } from './remove-daemon-files.js';
+import { validateWorkspace } from './validate-workspace.js';
+import { createWorkspaceRootCheck } from './workspace-root-check.js';
 
 interface DaemonOpts {
   workspace: string;
@@ -40,12 +40,12 @@ const processHost: DaemonHost = {
 
 function logSocketError(logger: DaemonLogger | null, err: Error): void {
   if (!logger) return;
-  const code = (err as NodeJS.ErrnoException).code ?? "UNKNOWN";
+  const code = (err as NodeJS.ErrnoException).code ?? 'UNKNOWN';
   logger.log({
     ts: new Date().toISOString(),
-    method: "socket.error",
+    method: 'socket.error',
     durationMs: 0,
-    status: "error",
+    status: 'error',
     error: code,
     message: err.message,
   });
@@ -77,7 +77,7 @@ function prepareDaemonWorkspace(opts: DaemonOpts): {
   const wsResult = validateWorkspace(workspace, fs);
   if (!wsResult.ok) {
     process.stdout.write(
-      `${JSON.stringify({ status: "error", error: "VALIDATION_ERROR", message: wsResult.error })}\n`,
+      `${JSON.stringify({ status: 'error', error: 'VALIDATION_ERROR', message: wsResult.error })}\n`,
     );
     process.exit(1);
   }
@@ -108,7 +108,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
         buildId: RUNNING_BUILD_ID,
         onActivity: idleTimer.reset,
         onHandled: (method, durationMs, response) => {
-          if (method !== "ping") logger?.log(buildLogEntry(method, durationMs, response));
+          if (method !== 'ping') logger?.log(buildLogEntry(method, durationMs, response));
         },
       }),
     (err) => logSocketError(logger, err),
@@ -142,7 +142,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
       }),
     startWatcher: () => startWatcher(absWorkspace, TS_EXTENSIONS, daemonWatcherCallbacks()),
     signalReady: () => {
-      process.stderr.write(`${JSON.stringify({ status: "ready", workspace: absWorkspace })}\n`);
+      process.stderr.write(`${JSON.stringify({ status: 'ready', workspace: absWorkspace })}\n`);
     },
     logger: logger ?? undefined,
   });

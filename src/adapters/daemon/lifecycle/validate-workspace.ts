@@ -1,26 +1,26 @@
-import * as os from "node:os";
-import * as path from "node:path";
-import type { FileSystem } from "../../../ports/filesystem.js";
+import * as os from 'node:os';
+import * as path from 'node:path';
+import type { FileSystem } from '../../../ports/filesystem.js';
 
 const RESTRICTED_WORKSPACE_ROOT_BASES: readonly string[] = [
-  "/",
-  "/bin",
-  "/boot",
-  "/dev",
-  "/etc",
-  "/lib",
-  "/lib64",
-  "/proc",
-  "/root",
-  "/sbin",
-  "/sys",
-  "/usr",
-  "/var",
-  path.join(os.homedir(), ".aws"),
-  path.join(os.homedir(), ".azure"),
-  path.join(os.homedir(), ".gnupg"),
-  path.join(os.homedir(), ".kube"),
-  path.join(os.homedir(), ".ssh"),
+  '/',
+  '/bin',
+  '/boot',
+  '/dev',
+  '/etc',
+  '/lib',
+  '/lib64',
+  '/proc',
+  '/root',
+  '/sbin',
+  '/sys',
+  '/usr',
+  '/var',
+  path.join(os.homedir(), '.aws'),
+  path.join(os.homedir(), '.azure'),
+  path.join(os.homedir(), '.gnupg'),
+  path.join(os.homedir(), '.kube'),
+  path.join(os.homedir(), '.ssh'),
 ];
 
 function buildRestrictedSet(fs: FileSystem): ReadonlySet<string> {

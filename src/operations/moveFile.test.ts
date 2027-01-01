@@ -1,19 +1,19 @@
-import { describe, expect, it, vi } from "vite-plus/test";
-import { WorkspaceScope } from "../domain/workspace-scope.js";
-import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
-import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
-import { moveFile } from "./moveFile.js";
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { WorkspaceScope } from '../domain/workspace-scope.js';
+import { InMemoryFileSystem } from '../ports/__testHelpers__/in-memory-filesystem.js';
+import { makeMockCompiler } from './__testHelpers__/mock-compiler.js';
+import { moveFile } from './moveFile.js';
 
 const EXISTING_FILE = new URL(import.meta.url).pathname;
 
 function workspaceFromUrl(steps: string): string {
-  return new URL(steps, import.meta.url).pathname.replace(/\/$/, "");
+  return new URL(steps, import.meta.url).pathname.replace(/\/$/, '');
 }
 
-describe("moveFile action", () => {
-  describe("workspace boundary and scope tracking", () => {
-    it("delegates to engine.moveFile with resolved paths", async () => {
-      const workspace = workspaceFromUrl("../..");
+describe('moveFile action', () => {
+  describe('workspace boundary and scope tracking', () => {
+    it('delegates to engine.moveFile with resolved paths', async () => {
+      const workspace = workspaceFromUrl('../..');
       const newFilePath = `${workspace}/moved-file.ts`;
 
       const moveFileFn = vi.fn().mockImplementation((_old, _new, scope) => {
@@ -23,7 +23,7 @@ describe("moveFile action", () => {
       const compiler = makeMockCompiler({ moveFile: moveFileFn });
 
       const memFs = new InMemoryFileSystem();
-      memFs.writeFile(EXISTING_FILE, "// source content");
+      memFs.writeFile(EXISTING_FILE, '// source content');
       const scope = new WorkspaceScope(workspace, memFs);
 
       const result = await moveFile(compiler, EXISTING_FILE, newFilePath, scope);
@@ -33,8 +33,8 @@ describe("moveFile action", () => {
       expect(result.newPath).toBe(newFilePath);
     });
 
-    it("records modified files from scope into result", async () => {
-      const workspace = workspaceFromUrl("../..");
+    it('records modified files from scope into result', async () => {
+      const workspace = workspaceFromUrl('../..');
       const inFile = `${workspace}/some-file.ts`;
       const newFilePath = `${workspace}/some-file-new.ts`;
 
@@ -47,7 +47,7 @@ describe("moveFile action", () => {
       });
 
       const memFs = new InMemoryFileSystem();
-      memFs.writeFile(EXISTING_FILE, "// source content");
+      memFs.writeFile(EXISTING_FILE, '// source content');
       const scope = new WorkspaceScope(workspace, memFs);
 
       const result = await moveFile(compiler, EXISTING_FILE, newFilePath, scope);
@@ -56,9 +56,9 @@ describe("moveFile action", () => {
       expect(result.filesModified).toContain(newFilePath);
     });
 
-    it("records skipped files from scope into result", async () => {
-      const workspace = workspaceFromUrl("../..");
-      const outFile = "/outside/consumer.ts";
+    it('records skipped files from scope into result', async () => {
+      const workspace = workspaceFromUrl('../..');
+      const outFile = '/outside/consumer.ts';
 
       const compiler = makeMockCompiler({
         moveFile: vi.fn().mockImplementation((_old, _new, scope) => {
@@ -68,7 +68,7 @@ describe("moveFile action", () => {
       });
 
       const memFs = new InMemoryFileSystem();
-      memFs.writeFile(EXISTING_FILE, "// source content");
+      memFs.writeFile(EXISTING_FILE, '// source content');
       const scope = new WorkspaceScope(workspace, memFs);
 
       const result = await moveFile(compiler, EXISTING_FILE, `${EXISTING_FILE}.moved`, scope);
@@ -77,15 +77,15 @@ describe("moveFile action", () => {
       expect(result.filesModified).not.toContain(outFile);
     });
 
-    it("throws FILE_NOT_FOUND when source file does not exist", async () => {
-      const workspace = workspaceFromUrl("../..");
+    it('throws FILE_NOT_FOUND when source file does not exist', async () => {
+      const workspace = workspaceFromUrl('../..');
       const compiler = makeMockCompiler();
       const memFs = new InMemoryFileSystem();
       const scope = new WorkspaceScope(workspace, memFs);
 
       await expect(
         moveFile(compiler, `${workspace}/does-not-exist.ts`, `${workspace}/out.ts`, scope),
-      ).rejects.toMatchObject({ code: "FILE_NOT_FOUND" });
+      ).rejects.toMatchObject({ code: 'FILE_NOT_FOUND' });
     });
   });
 });

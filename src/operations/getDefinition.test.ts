@@ -1,24 +1,24 @@
-import { describe, expect } from "vite-plus/test";
-import { fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { InMemoryFileSystem } from "../ports/__testHelpers__/in-memory-filesystem.js";
-import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
-import { getDefinition } from "./getDefinition.js";
+import { describe, expect } from 'vite-plus/test';
+import { fixtureTest as test } from '../__testHelpers__/helpers.js';
+import { InMemoryFileSystem } from '../ports/__testHelpers__/in-memory-filesystem.js';
+import { makeMockCompiler } from './__testHelpers__/mock-compiler.js';
+import { getDefinition } from './getDefinition.js';
 
-describe("getDefinition action", () => {
-  describe("existence check goes through the injected FileSystem", () => {
-    test("resolves existence from the injected fs, not real disk", async () => {
+describe('getDefinition action', () => {
+  describe('existence check goes through the injected FileSystem', () => {
+    test('resolves existence from the injected fs, not real disk', async () => {
       const memFs = new InMemoryFileSystem();
-      memFs.writeFile("/ws/src/a.ts", "greetUser");
+      memFs.writeFile('/ws/src/a.ts', 'greetUser');
       const compiler = makeMockCompiler({
         getDefinitionAtPosition: async () => [
-          { name: "greetUser", fileName: "/ws/src/a.ts", textSpan: { start: 0, length: 9 } },
+          { name: 'greetUser', fileName: '/ws/src/a.ts', textSpan: { start: 0, length: 9 } },
         ],
-        readFile: () => "greetUser()",
+        readFile: () => 'greetUser()',
       });
 
-      const result = await getDefinition(compiler, "/ws/src/a.ts", 1, 1, memFs);
+      const result = await getDefinition(compiler, '/ws/src/a.ts', 1, 1, memFs);
 
-      expect(result.symbolName).toBe("greetUser");
+      expect(result.symbolName).toBe('greetUser');
       expect(result.definitions).toHaveLength(1);
     });
   });

@@ -1,8 +1,8 @@
-import type { ToolCall } from "./call-model.js";
+import type { ToolCall } from './call-model.js';
 
-const PATH_KEY_ARGS = new Set(["oldPath", "newPath", "file", "sourceFile", "destFile"]);
+const PATH_KEY_ARGS = new Set(['oldPath', 'newPath', 'file', 'sourceFile', 'destFile']);
 
-export type CommandOutcome = "correct" | "wrong-tool" | "wrong-args";
+export type CommandOutcome = 'correct' | 'wrong-tool' | 'wrong-args';
 
 export interface WeaverCommandMatch {
   matched: boolean;
@@ -21,10 +21,10 @@ export function weaverSubcommand(command: string): string | undefined {
 
 export function extractBashCommands(toolCalls: ToolCall[]): string[] {
   return toolCalls
-    .filter((tc) => tc.name === "bash")
+    .filter((tc) => tc.name === 'bash')
     .map((tc) => {
       const cmd = tc.arguments.command;
-      return typeof cmd === "string" ? cmd : "";
+      return typeof cmd === 'string' ? cmd : '';
     })
     .flatMap((cmd) => cmd.split(/\s*&&\s*/))
     .map((cmd) => cmd.trim())
@@ -38,10 +38,10 @@ export function matchWeaverCommand(
 ): WeaverCommandMatch {
   const { matched, reason } = classifyCommand(command, subcommand, keyArgs);
   const outcome: CommandOutcome = matched
-    ? "correct"
+    ? 'correct'
     : weaverSubcommand(command) === subcommand
-      ? "wrong-args"
-      : "wrong-tool";
+      ? 'wrong-args'
+      : 'wrong-tool';
   return reason === undefined ? { matched, outcome } : { matched, outcome, reason };
 }
 
@@ -117,7 +117,7 @@ function classifyCommand(
 }
 
 function pathArgMatches(expected: unknown, actual: unknown): boolean {
-  if (typeof expected !== "string" || typeof actual !== "string") {
+  if (typeof expected !== 'string' || typeof actual !== 'string') {
     return expected === actual;
   }
   return expected === actual || expected.endsWith(`/${actual}`);

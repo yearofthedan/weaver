@@ -1,6 +1,6 @@
-import type { WorkspaceScope } from "../domain/workspace-scope.js";
-import { assertFileExists } from "../utils/assert-file.js";
-import type { Engine, ExtractFunctionResult } from "./engine.js";
+import type { WorkspaceScope } from '../domain/workspace-scope.js';
+import { assertFileExists } from '../utils/assert-file.js';
+import type { Engine, ExtractFunctionResult } from './engine.js';
 
 export async function extractFunction(
   engine: Engine,

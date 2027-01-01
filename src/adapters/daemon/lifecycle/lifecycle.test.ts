@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vite-plus/test";
-import { InMemoryFileSystem } from "../../../ports/__testHelpers__/in-memory-filesystem.js";
-import type { DaemonHost, DaemonServer, DaemonWatcher } from "./lifecycle.js";
-import { runLifecycle } from "./lifecycle.js";
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { InMemoryFileSystem } from '../../../ports/__testHelpers__/in-memory-filesystem.js';
+import type { DaemonHost, DaemonServer, DaemonWatcher } from './lifecycle.js';
+import { runLifecycle } from './lifecycle.js';
 
 function makeFakeHost(): DaemonHost & {
   capturedHandlers: Map<string, () => void>;
@@ -37,14 +37,14 @@ function makeFakeWatcher(): DaemonWatcher & { stop: ReturnType<typeof vi.fn> } {
   return { stop: vi.fn().mockResolvedValue(undefined) };
 }
 
-const SOCK_PATH = "/workspace/.cache/daemon.sock";
-const LOCK_PATH = "/workspace/.cache/daemon.pid";
+const SOCK_PATH = '/workspace/.cache/daemon.sock';
+const LOCK_PATH = '/workspace/.cache/daemon.pid';
 
 type LifecycleOpts = Parameters<typeof runLifecycle>[0];
 
 function makeOpts(
   overrides: Partial<LifecycleOpts> &
-    Pick<LifecycleOpts, "fs" | "host" | "startServer" | "startWatcher" | "signalReady">,
+    Pick<LifecycleOpts, 'fs' | 'host' | 'startServer' | 'startWatcher' | 'signalReady'>,
 ): LifecycleOpts {
   return {
     sockPath: SOCK_PATH,
@@ -54,14 +54,14 @@ function makeOpts(
   };
 }
 
-describe("daemon lifecycle", () => {
-  describe("startup ordering", () => {
-    it("installs both signal handlers before the daemon becomes discoverable (lockfile, then server, watcher, ready)", async () => {
+describe('daemon lifecycle', () => {
+  describe('startup ordering', () => {
+    it('installs both signal handlers before the daemon becomes discoverable (lockfile, then server, watcher, ready)', async () => {
       const fs = new InMemoryFileSystem();
       const events: string[] = [];
       const origWrite = fs.writeFile.bind(fs);
       fs.writeFile = (p, c) => {
-        events.push("lockfile");
+        events.push('lockfile');
         origWrite(p, c);
       };
       const host: DaemonHost = {
@@ -76,30 +76,30 @@ describe("daemon lifecycle", () => {
           fs,
           host,
           startServer: () => {
-            events.push("server");
+            events.push('server');
             return makeFakeServer();
           },
           startWatcher: () => {
-            events.push("watcher");
+            events.push('watcher');
             return makeFakeWatcher();
           },
           signalReady: () => {
-            events.push("ready");
+            events.push('ready');
           },
         }),
       );
 
       expect(events).toEqual([
-        "signal:SIGTERM",
-        "signal:SIGINT",
-        "lockfile",
-        "server",
-        "watcher",
-        "ready",
+        'signal:SIGTERM',
+        'signal:SIGINT',
+        'lockfile',
+        'server',
+        'watcher',
+        'ready',
       ]);
     });
 
-    it("writes the lockfile with the given pid and a startedAt timestamp", async () => {
+    it('writes the lockfile with the given pid and a startedAt timestamp', async () => {
       const fs = new InMemoryFileSystem();
 
       await runLifecycle(
@@ -115,7 +115,7 @@ describe("daemon lifecycle", () => {
 
       const lock = JSON.parse(fs.readFile(LOCK_PATH)) as { pid: number; startedAt: number };
       expect(lock.pid).toBe(99999);
-      expect(typeof lock.startedAt).toBe("number");
+      expect(typeof lock.startedAt).toBe('number');
       expect(lock.startedAt).toBeGreaterThan(0);
     });
 
@@ -137,8 +137,8 @@ describe("daemon lifecycle", () => {
     });
   });
 
-  describe("shutdown via SIGTERM", () => {
-    it("removes the socket and lockfile and calls exit(0) after full startup", async () => {
+  describe('shutdown via SIGTERM', () => {
+    it('removes the socket and lockfile and calls exit(0) after full startup', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
 
@@ -150,7 +150,7 @@ describe("daemon lifecycle", () => {
             const server = makeFakeServer();
             const origListen = server.listen.bind(server);
             server.listen = (p) => {
-              fs.writeFile(p, "");
+              fs.writeFile(p, '');
               origListen(p);
             };
             return server;
@@ -163,7 +163,7 @@ describe("daemon lifecycle", () => {
       expect(fs.exists(LOCK_PATH)).toBe(true);
       expect(fs.exists(SOCK_PATH)).toBe(true);
 
-      const sigtermHandler = host.capturedHandlers.get("SIGTERM");
+      const sigtermHandler = host.capturedHandlers.get('SIGTERM');
       expect(sigtermHandler).toBeDefined();
       sigtermHandler?.();
       await new Promise((r) => setTimeout(r, 0));
@@ -173,7 +173,7 @@ describe("daemon lifecycle", () => {
       expect(host.exitCode).toBe(0);
     });
 
-    it("closes the server on SIGTERM", async () => {
+    it('closes the server on SIGTERM', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
       const server = makeFakeServer();
@@ -188,13 +188,13 @@ describe("daemon lifecycle", () => {
         }),
       );
 
-      host.capturedHandlers.get("SIGTERM")?.();
+      host.capturedHandlers.get('SIGTERM')?.();
       await new Promise((r) => setTimeout(r, 0));
 
       expect(server.closed).toBe(true);
     });
 
-    it("stops the watcher on SIGTERM", async () => {
+    it('stops the watcher on SIGTERM', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
       const watcher = makeFakeWatcher();
@@ -209,15 +209,15 @@ describe("daemon lifecycle", () => {
         }),
       );
 
-      host.capturedHandlers.get("SIGTERM")?.();
+      host.capturedHandlers.get('SIGTERM')?.();
       await new Promise((r) => setTimeout(r, 0));
 
       expect(watcher.stop).toHaveBeenCalledOnce();
     });
   });
 
-  describe("shutdown via SIGINT", () => {
-    it("removes files and calls exit(0)", async () => {
+  describe('shutdown via SIGINT', () => {
+    it('removes files and calls exit(0)', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
 
@@ -229,7 +229,7 @@ describe("daemon lifecycle", () => {
             const server = makeFakeServer();
             const origListen = server.listen.bind(server);
             server.listen = (p) => {
-              fs.writeFile(p, "");
+              fs.writeFile(p, '');
               origListen(p);
             };
             return server;
@@ -242,7 +242,7 @@ describe("daemon lifecycle", () => {
       expect(fs.exists(LOCK_PATH)).toBe(true);
       expect(fs.exists(SOCK_PATH)).toBe(true);
 
-      host.capturedHandlers.get("SIGINT")?.();
+      host.capturedHandlers.get('SIGINT')?.();
       await new Promise((r) => setTimeout(r, 0));
 
       expect(fs.exists(SOCK_PATH)).toBe(false);
@@ -251,15 +251,15 @@ describe("daemon lifecycle", () => {
     });
   });
 
-  describe("early-stage shutdown (signal before server and watcher are attached)", () => {
-    it("removes the lockfile and exits cleanly when the signal fires before the server starts", async () => {
+  describe('early-stage shutdown (signal before server and watcher are attached)', () => {
+    it('removes the lockfile and exits cleanly when the signal fires before the server starts', async () => {
       const fs = new InMemoryFileSystem();
       let exitCode: number | null = null;
       let capturedHandler: (() => void) | undefined;
 
       const host: DaemonHost = {
         onSignal(signal, handler) {
-          if (signal === "SIGTERM") capturedHandler = handler;
+          if (signal === 'SIGTERM') capturedHandler = handler;
         },
         exit(code) {
           exitCode = code;
@@ -290,8 +290,8 @@ describe("daemon lifecycle", () => {
     });
   });
 
-  describe("logger cleanup", () => {
-    it("calls logger.cleanup() on shutdown when a logger is provided", async () => {
+  describe('logger cleanup', () => {
+    it('calls logger.cleanup() on shutdown when a logger is provided', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
       const logger = { cleanup: vi.fn() };
@@ -307,13 +307,13 @@ describe("daemon lifecycle", () => {
         }),
       );
 
-      host.capturedHandlers.get("SIGTERM")?.();
+      host.capturedHandlers.get('SIGTERM')?.();
       await new Promise((r) => setTimeout(r, 0));
 
       expect(logger.cleanup).toHaveBeenCalledOnce();
     });
 
-    it("does not throw when no logger is provided", async () => {
+    it('does not throw when no logger is provided', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
 
@@ -332,8 +332,8 @@ describe("daemon lifecycle", () => {
     });
   });
 
-  describe("shutdown hook", () => {
-    it("calls onShutdown on shutdown", async () => {
+  describe('shutdown hook', () => {
+    it('calls onShutdown on shutdown', async () => {
       const fs = new InMemoryFileSystem();
       const host = makeFakeHost();
       const onShutdown = vi.fn();
@@ -349,13 +349,13 @@ describe("daemon lifecycle", () => {
         }),
       );
 
-      host.capturedHandlers.get("SIGTERM")?.();
+      host.capturedHandlers.get('SIGTERM')?.();
 
       expect(onShutdown).toHaveBeenCalledOnce();
     });
   });
 
-  describe("the returned shutdown", () => {
+  describe('the returned shutdown', () => {
     function startWithSocket(fs: InMemoryFileSystem) {
       const host = makeFakeHost();
       const server = makeFakeServer();
@@ -368,7 +368,7 @@ describe("daemon lifecycle", () => {
           host,
           startServer: () => server,
           startWatcher: () => watcher,
-          signalReady: () => fs.writeFile(SOCK_PATH, ""),
+          signalReady: () => fs.writeFile(SOCK_PATH, ''),
           logger,
           onShutdown,
         }),
@@ -376,7 +376,7 @@ describe("daemon lifecycle", () => {
       return { host, server, watcher, logger, onShutdown, started };
     }
 
-    it("stops the daemon the way a signal does", async () => {
+    it('stops the daemon the way a signal does', async () => {
       const fs = new InMemoryFileSystem();
       const { host, server, watcher, logger, onShutdown, started } = startWithSocket(fs);
 
@@ -391,7 +391,7 @@ describe("daemon lifecycle", () => {
       expect(host.exitCode).toBe(0);
     });
 
-    it("exits without touching the files of a daemon that has taken the lockfile over", async () => {
+    it('exits without touching the files of a daemon that has taken the lockfile over', async () => {
       const fs = new InMemoryFileSystem();
       const { host, server, watcher, logger, onShutdown, started } = startWithSocket(fs);
       const shutdown = await started;
@@ -410,9 +410,9 @@ describe("daemon lifecycle", () => {
     });
 
     it.each([
-      ["is missing", (fs: InMemoryFileSystem) => fs.unlink(LOCK_PATH)],
-      ["is unreadable", (fs: InMemoryFileSystem) => fs.writeFile(LOCK_PATH, "not json")],
-    ])("leaves the socket when the lockfile %s", async (_label, damage) => {
+      ['is missing', (fs: InMemoryFileSystem) => fs.unlink(LOCK_PATH)],
+      ['is unreadable', (fs: InMemoryFileSystem) => fs.writeFile(LOCK_PATH, 'not json')],
+    ])('leaves the socket when the lockfile %s', async (_label, damage) => {
       const fs = new InMemoryFileSystem();
       const { host, started } = startWithSocket(fs);
       const shutdown = await started;

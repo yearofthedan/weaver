@@ -1,13 +1,13 @@
-import * as fs from "node:fs";
-import * as net from "node:net";
-import { daemonFiles } from "../adapters/daemon/lifecycle/paths.js";
+import * as fs from 'node:fs';
+import * as net from 'node:net';
+import { daemonFiles } from '../adapters/daemon/lifecycle/paths.js';
 
 const args = process.argv.slice(2);
-const workspace = args[args.indexOf("--workspace") + 1];
-const buildId = Number(args[args.indexOf("--build-id") + 1]);
+const workspace = args[args.indexOf('--workspace') + 1];
+const buildId = Number(args[args.indexOf('--build-id') + 1]);
 
 if (!workspace || Number.isNaN(buildId)) {
-  process.stderr.write("Usage: fake-daemon.ts --workspace <dir> --build-id <N>\n");
+  process.stderr.write('Usage: fake-daemon.ts --workspace <dir> --build-id <N>\n');
   process.exit(1);
 }
 
@@ -17,22 +17,22 @@ fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(pidPath, JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
 
 const server = net.createServer((socket) => {
-  let buf = "";
-  socket.on("data", (chunk: Buffer) => {
+  let buf = '';
+  socket.on('data', (chunk: Buffer) => {
     buf += chunk.toString();
-    const lines = buf.split("\n");
-    buf = lines.pop() ?? "";
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
     for (const line of lines) {
       if (line.trim()) {
-        socket.write(`${JSON.stringify({ status: "success", buildId })}\n`);
+        socket.write(`${JSON.stringify({ status: 'success', buildId })}\n`);
       }
     }
   });
-  socket.on("error", () => {});
+  socket.on('error', () => {});
 });
 
 server.listen(sockPath, () => {
-  process.stderr.write(`${JSON.stringify({ status: "ready", workspace })}\n`);
+  process.stderr.write(`${JSON.stringify({ status: 'ready', workspace })}\n`);
 });
 
 function shutdown(): void {
@@ -45,5 +45,5 @@ function shutdown(): void {
   process.exit(0);
 }
 
-process.on("SIGTERM", shutdown);
-process.on("SIGINT", shutdown);
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

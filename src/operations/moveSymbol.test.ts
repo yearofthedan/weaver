@@ -1,19 +1,19 @@
-import * as path from "node:path";
-import { describe, expect, vi } from "vite-plus/test";
-import { fixtureTest as test } from "../__testHelpers__/helpers.js";
-import { WorkspaceScope } from "../domain/workspace-scope.js";
-import { NodeFileSystem } from "../ports/node-filesystem.js";
-import { makeMockCompiler } from "./__testHelpers__/mock-compiler.js";
-import { moveSymbol } from "./moveSymbol.js";
+import * as path from 'node:path';
+import { describe, expect, vi } from 'vite-plus/test';
+import { fixtureTest as test } from '../__testHelpers__/helpers.js';
+import { WorkspaceScope } from '../domain/workspace-scope.js';
+import { NodeFileSystem } from '../ports/node-filesystem.js';
+import { makeMockCompiler } from './__testHelpers__/mock-compiler.js';
+import { moveSymbol } from './moveSymbol.js';
 
-const SYMBOL = "greetUser";
-const SOURCE_REL = "src/utils.ts";
-const SOURCE_CONTENT = "export function greetUser(name: string): string { return name; }\n";
-const DEST_REL = "src/helpers.ts";
+const SYMBOL = 'greetUser';
+const SOURCE_REL = 'src/utils.ts';
+const SOURCE_CONTENT = 'export function greetUser(name: string): string { return name; }\n';
+const DEST_REL = 'src/helpers.ts';
 
-describe("moveSymbol operation (thin orchestrator)", () => {
-  describe("orchestrator delegates to engine", () => {
-    test("calls engine.moveSymbol with resolved absolute paths, symbol, scope, and options", async ({
+describe('moveSymbol operation (thin orchestrator)', () => {
+  describe('orchestrator delegates to engine', () => {
+    test('calls engine.moveSymbol with resolved absolute paths, symbol, scope, and options', async ({
       seedInlineFixture,
     }) => {
       const dir = await seedInlineFixture({ [SOURCE_REL]: SOURCE_CONTENT });
@@ -33,7 +33,7 @@ describe("moveSymbol operation (thin orchestrator)", () => {
       );
     });
 
-    test("forwards options to engine.moveSymbol", async ({ seedInlineFixture }) => {
+    test('forwards options to engine.moveSymbol', async ({ seedInlineFixture }) => {
       const dir = await seedInlineFixture({ [SOURCE_REL]: SOURCE_CONTENT });
       const source = path.join(dir, SOURCE_REL);
       const dest = path.join(dir, DEST_REL);
@@ -53,15 +53,15 @@ describe("moveSymbol operation (thin orchestrator)", () => {
     });
   });
 
-  describe("scope modifications flow to result", () => {
-    test("files recorded into scope by engine.moveSymbol appear in filesModified", async ({
+  describe('scope modifications flow to result', () => {
+    test('files recorded into scope by engine.moveSymbol appear in filesModified', async ({
       seedInlineFixture,
     }) => {
       const dir = await seedInlineFixture({ [SOURCE_REL]: SOURCE_CONTENT });
       const source = path.join(dir, SOURCE_REL);
       const dest = path.join(dir, DEST_REL);
       const scope = new WorkspaceScope(dir, new NodeFileSystem());
-      const extraFile = path.join(dir, "src/extra.ts");
+      const extraFile = path.join(dir, 'src/extra.ts');
       const engine = makeMockCompiler({
         moveSymbol: vi
           .fn()
@@ -75,14 +75,14 @@ describe("moveSymbol operation (thin orchestrator)", () => {
       expect(result.filesModified).toContain(extraFile);
     });
 
-    test("skipped files recorded into scope by engine.moveSymbol appear in filesSkipped", async ({
+    test('skipped files recorded into scope by engine.moveSymbol appear in filesSkipped', async ({
       seedInlineFixture,
     }) => {
       const dir = await seedInlineFixture({ [SOURCE_REL]: SOURCE_CONTENT });
       const source = path.join(dir, SOURCE_REL);
       const dest = path.join(dir, DEST_REL);
       const scope = new WorkspaceScope(dir, new NodeFileSystem());
-      const skippedFile = "/outside/workspace/file.ts";
+      const skippedFile = '/outside/workspace/file.ts';
       const engine = makeMockCompiler({
         moveSymbol: vi
           .fn()
@@ -97,8 +97,8 @@ describe("moveSymbol operation (thin orchestrator)", () => {
     });
   });
 
-  describe("return shape", () => {
-    test("returns correct filesModified, filesSkipped, symbolName, sourceFile, and destFile", async ({
+  describe('return shape', () => {
+    test('returns correct filesModified, filesSkipped, symbolName, sourceFile, and destFile', async ({
       seedInlineFixture,
     }) => {
       const dir = await seedInlineFixture({ [SOURCE_REL]: SOURCE_CONTENT });

@@ -1,24 +1,24 @@
-import { describe, expect, it } from "vite-plus/test";
-import { expandResponseSugar, scenarioFile } from "./scenario-schema.js";
+import { describe, expect, it } from 'vite-plus/test';
+import { expandResponseSugar, scenarioFile } from './scenario-schema.js';
 
-const SUCCESS = { response: { status: "success" } };
+const SUCCESS = { response: { status: 'success' } };
 
 function scenarioOf(parts: { when?: unknown; outcome?: unknown } = {}): unknown {
   return {
-    name: "a scenario",
-    given: { files: { "a.ts": "" } },
-    when: parts.when ?? [{ moveFile: { oldPath: "a.ts", newPath: "b.ts" } }],
+    name: 'a scenario',
+    given: { files: { 'a.ts': '' } },
+    when: parts.when ?? [{ moveFile: { oldPath: 'a.ts', newPath: 'b.ts' } }],
     // oxlint-disable-next-line unicorn/no-thenable -- the Given/When/Then vocabulary of the format under test.
-    then: "outcome" in parts ? parts.outcome : SUCCESS,
+    then: 'outcome' in parts ? parts.outcome : SUCCESS,
   };
 }
 
-describe("scenarioFile", () => {
-  it("rejects a file with no scenarios, so an empty suite cannot pass silently", () => {
+describe('scenarioFile', () => {
+  it('rejects a file with no scenarios, so an empty suite cannot pass silently', () => {
     expect(() => scenarioFile.parse({ scenarios: [] })).toThrow();
   });
 
-  it("rejects a step declaring two methods, naming both", () => {
+  it('rejects a step declaring two methods, naming both', () => {
     const parse = () =>
       scenarioFile.parse({
         scenarios: [scenarioOf({ when: [{ moveFile: {}, renameSymbol: {} }] })],
@@ -27,7 +27,7 @@ describe("scenarioFile", () => {
     expect(parse).toThrow(/exactly one method, got: moveFile, renameSymbol/);
   });
 
-  it("accepts a sequence of steps, which is how state carried between calls is tested", () => {
+  it('accepts a sequence of steps, which is how state carried between calls is tested', () => {
     const file = scenarioFile.parse({
       scenarios: [
         scenarioOf({ when: [{ moveFile: {} }, { moveFile: {} }], outcome: { files: {} } }),
@@ -37,7 +37,7 @@ describe("scenarioFile", () => {
     expect(file.scenarios[0].when).toHaveLength(2);
   });
 
-  it("rejects a multi-step scenario that states a response, which could only be the last", () => {
+  it('rejects a multi-step scenario that states a response, which could only be the last', () => {
     const parse = () =>
       scenarioFile.parse({
         scenarios: [scenarioOf({ when: [{ moveFile: {} }, { moveFile: {} }] })],
@@ -46,21 +46,21 @@ describe("scenarioFile", () => {
     expect(parse).toThrow(/records the workspace, not one step's response/);
   });
 
-  it("reads the workspace the case records, keyed by path", () => {
+  it('reads the workspace the case records, keyed by path', () => {
     const file = scenarioFile.parse({
-      scenarios: [scenarioOf({ outcome: { ...SUCCESS, files: { "a.ts": "const a = 1;\n" } } })],
+      scenarios: [scenarioOf({ outcome: { ...SUCCESS, files: { 'a.ts': 'const a = 1;\n' } } })],
     });
 
-    expect(file.scenarios[0].then.files).toEqual({ "a.ts": "const a = 1;\n" });
+    expect(file.scenarios[0].then.files).toEqual({ 'a.ts': 'const a = 1;\n' });
   });
 
-  it("defaults the recorded workspace, so omitting `files` claims nothing is there", () => {
+  it('defaults the recorded workspace, so omitting `files` claims nothing is there', () => {
     const file = scenarioFile.parse({ scenarios: [scenarioOf()] });
 
     expect(file.scenarios[0].then.files).toEqual({});
   });
 
-  it("rejects a scenario that states no response, the contract a consumer receives", () => {
+  it('rejects a scenario that states no response, the contract a consumer receives', () => {
     const parse = () => scenarioFile.parse({ scenarios: [scenarioOf({ outcome: { files: {} } })] });
 
     expect(parse).toThrow(/must state the response a consumer receives/);
@@ -68,25 +68,25 @@ describe("scenarioFile", () => {
 
   it("keeps a scenario's description, which the runner puts in front of a failure", () => {
     const file = scenarioFile.parse({
-      scenarios: [{ ...(scenarioOf() as object), description: "the stale path is deliberate" }],
+      scenarios: [{ ...(scenarioOf() as object), description: 'the stale path is deliberate' }],
     });
 
-    expect(file.scenarios[0].description).toBe("the stale path is deliberate");
+    expect(file.scenarios[0].description).toBe('the stale path is deliberate');
   });
 
-  it("drops keys the schema does not declare instead of rejecting them", () => {
+  it('drops keys the schema does not declare instead of rejecting them', () => {
     const file = scenarioFile.parse({
-      scenarios: [{ ...(scenarioOf() as object), invented: "ignored" }],
+      scenarios: [{ ...(scenarioOf() as object), invented: 'ignored' }],
     });
 
-    expect(file.scenarios[0]).not.toHaveProperty("invented");
+    expect(file.scenarios[0]).not.toHaveProperty('invented');
   });
 });
 
-describe("expandResponseSugar", () => {
-  it("expands `typeErrors: none` into the four fields a clean check returns", () => {
-    expect(expandResponseSugar({ status: "success", typeErrors: "none" })).toEqual({
-      status: "success",
+describe('expandResponseSugar', () => {
+  it('expands `typeErrors: none` into the four fields a clean check returns', () => {
+    expect(expandResponseSugar({ status: 'success', typeErrors: 'none' })).toEqual({
+      status: 'success',
       typeErrors: [],
       typeErrorCount: 0,
       typeErrorsTruncated: false,
@@ -94,14 +94,14 @@ describe("expandResponseSugar", () => {
     });
   });
 
-  it("leaves a written-out typeErrors array alone", () => {
-    const written = { status: "warn", typeErrors: [{ file: "a.ts" }], typeErrorCount: 1 };
+  it('leaves a written-out typeErrors array alone', () => {
+    const written = { status: 'warn', typeErrors: [{ file: 'a.ts' }], typeErrorCount: 1 };
 
     expect(expandResponseSugar(written)).toEqual(written);
   });
 
-  it("leaves a response that never mentions typeErrors alone", () => {
-    const written = { status: "error", error: "FILE_NOT_FOUND" };
+  it('leaves a response that never mentions typeErrors alone', () => {
+    const written = { status: 'error', error: 'FILE_NOT_FOUND' };
 
     expect(expandResponseSugar(written)).toEqual(written);
   });

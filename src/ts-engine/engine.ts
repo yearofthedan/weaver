@@ -1,26 +1,26 @@
-import type { WorkspaceScope } from "../domain/workspace-scope.js";
+import type { WorkspaceScope } from '../domain/workspace-scope.js';
 import type {
   DefinitionLocation,
   DeleteFileActionResult,
   Engine,
   ExtractFunctionResult,
   SpanLocation,
-} from "../operations/engine.js";
-import type { GetTypeErrorsResult, RenameResult, SetExportResult } from "../operations/types.js";
-import { tsDeleteFile } from "./delete-file/delete-file.js";
-import { tsExtractFunction } from "./extract-function/extract-function.js";
-import { tsMoveDirectory } from "./move-directory/move-directory.js";
-import { tsMoveFile } from "./move-file/move-file.js";
-import { tsMoveSymbol } from "./move-symbol/move-symbol.js";
-import { ProjectHost } from "./project/project-host.js";
-import { tsRename } from "./rename/rename.js";
-import { tsSetExport } from "./set-export/set-export.js";
-import { tsGetTypeErrors } from "./type-errors/type-errors.js";
+} from '../operations/engine.js';
+import type { GetTypeErrorsResult, RenameResult, SetExportResult } from '../operations/types.js';
+import { tsDeleteFile } from './delete-file/delete-file.js';
+import { tsExtractFunction } from './extract-function/extract-function.js';
+import { tsMoveDirectory } from './move-directory/move-directory.js';
+import { tsMoveFile } from './move-file/move-file.js';
+import { tsMoveSymbol } from './move-symbol/move-symbol.js';
+import { ProjectHost } from './project/project-host.js';
+import { tsRename } from './rename/rename.js';
+import { tsSetExport } from './set-export/set-export.js';
+import { tsGetTypeErrors } from './type-errors/type-errors.js';
 
 export class TsMorphEngine implements Engine {
   private readonly host: ProjectHost;
 
-  constructor(workspaceRoot = "") {
+  constructor(workspaceRoot = '') {
     this.host = new ProjectHost(workspaceRoot);
   }
 

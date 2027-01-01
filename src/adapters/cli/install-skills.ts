@@ -1,7 +1,7 @@
-import * as nodePath from "node:path";
-import type { FileSystem } from "../../ports/filesystem.js";
+import * as nodePath from 'node:path';
+import type { FileSystem } from '../../ports/filesystem.js';
 
-type SkillInstallOutcome = "installed" | "up-to-date" | "skipped-diverged" | "overwritten";
+type SkillInstallOutcome = 'installed' | 'up-to-date' | 'skipped-diverged' | 'overwritten';
 
 interface SkillInstallResult {
   name: string;
@@ -24,29 +24,29 @@ function installSkills(
   const report: InstallReport = [];
 
   for (const name of skillNames) {
-    const srcPath = nodePath.join(sourceDir, name, "SKILL.md");
-    const destPath = nodePath.join(destDir, name, "SKILL.md");
+    const srcPath = nodePath.join(sourceDir, name, 'SKILL.md');
+    const destPath = nodePath.join(destDir, name, 'SKILL.md');
     const srcContent = fs.readFile(srcPath);
 
     if (!fs.exists(destPath)) {
       fs.mkdir(nodePath.join(destDir, name), { recursive: true });
       fs.writeFile(destPath, srcContent);
-      report.push({ name, outcome: "installed" });
+      report.push({ name, outcome: 'installed' });
       continue;
     }
 
     const destContent = fs.readFile(destPath);
 
     if (destContent === srcContent) {
-      report.push({ name, outcome: "up-to-date" });
+      report.push({ name, outcome: 'up-to-date' });
       continue;
     }
 
     if (options.force) {
       fs.writeFile(destPath, srcContent);
-      report.push({ name, outcome: "overwritten" });
+      report.push({ name, outcome: 'overwritten' });
     } else {
-      report.push({ name, outcome: "skipped-diverged" });
+      report.push({ name, outcome: 'skipped-diverged' });
     }
   }
 
@@ -61,7 +61,7 @@ function deriveSkillNamesFromPackageJson(packageJsonContent: string): string[] {
   const pkg = JSON.parse(packageJsonContent) as PackageJson;
   const files = pkg.files ?? [];
   return files
-    .filter((entry) => entry.startsWith(".claude/skills/"))
+    .filter((entry) => entry.startsWith('.claude/skills/'))
     .map((entry) => nodePath.basename(entry));
 }
 
@@ -69,16 +69,16 @@ function formatInstallReport(report: InstallReport, displayDir: string): string[
   const lines: string[] = [];
   for (const { name, outcome } of report) {
     switch (outcome) {
-      case "installed":
-        lines.push(`installed ${name} → ${nodePath.join(displayDir, name, "SKILL.md")}\n`);
+      case 'installed':
+        lines.push(`installed ${name} → ${nodePath.join(displayDir, name, 'SKILL.md')}\n`);
         break;
-      case "up-to-date":
+      case 'up-to-date':
         lines.push(`up-to-date ${name}\n`);
         break;
-      case "skipped-diverged":
+      case 'skipped-diverged':
         lines.push(`skipped ${name} (diverged; use --force to overwrite)\n`);
         break;
-      case "overwritten":
+      case 'overwritten':
         lines.push(`overwritten ${name}\n`);
         break;
     }
@@ -97,8 +97,8 @@ export function runInstallSkills(
   context: InstallSkillsContext,
 ): void {
   const { fs, pkgRoot, write } = context;
-  const packageJsonPath = nodePath.join(pkgRoot, "package.json");
-  const sourceDir = nodePath.join(pkgRoot, ".claude/skills");
+  const packageJsonPath = nodePath.join(pkgRoot, 'package.json');
+  const sourceDir = nodePath.join(pkgRoot, '.claude/skills');
   const destDir = nodePath.resolve(opts.dir);
 
   const skillNames = deriveSkillNamesFromPackageJson(fs.readFile(packageJsonPath));

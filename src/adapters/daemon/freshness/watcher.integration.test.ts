@@ -1,12 +1,12 @@
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { TS_EXTENSIONS } from "../../../utils/extensions.js";
-import type { WatcherHandle } from "./watcher.js";
-import { startWatcher } from "./watcher.js";
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { TS_EXTENSIONS } from '../../../utils/extensions.js';
+import type { WatcherHandle } from './watcher.js';
+import { startWatcher } from './watcher.js';
 
-describe("startWatcher", () => {
+describe('startWatcher', () => {
   let tmpDir: string;
   const handles: WatcherHandle[] = [];
 
@@ -15,9 +15,9 @@ describe("startWatcher", () => {
   }
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "watcher-test-"));
-    fs.mkdirSync(path.join(tmpDir, "src"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "src", "index.ts"), "export const x = 1;\n");
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-test-'));
+    fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'src', 'index.ts'), 'export const x = 1;\n');
   });
 
   afterEach(async () => {
@@ -27,7 +27,7 @@ describe("startWatcher", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("calls onFileChanged when a .ts file is modified", async () => {
+  it('calls onFileChanged when a .ts file is modified', async () => {
     const changed: string[] = [];
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
       onFileChanged: (p) => changed.push(p),
@@ -38,14 +38,14 @@ describe("startWatcher", () => {
 
     await handle.ready;
 
-    const file = path.join(tmpDir, "src", "index.ts");
-    fs.writeFileSync(file, "export const x = 2;\n");
+    const file = path.join(tmpDir, 'src', 'index.ts');
+    fs.writeFileSync(file, 'export const x = 2;\n');
 
     await wait(400);
     expect(changed).toContain(file);
   });
 
-  it("calls onFileAdded when a new .ts file is created", async () => {
+  it('calls onFileAdded when a new .ts file is created', async () => {
     const added: string[] = [];
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
       onFileChanged: () => {},
@@ -56,14 +56,14 @@ describe("startWatcher", () => {
 
     await handle.ready;
 
-    const newFile = path.join(tmpDir, "src", "new.ts");
-    fs.writeFileSync(newFile, "export const y = 1;\n");
+    const newFile = path.join(tmpDir, 'src', 'new.ts');
+    fs.writeFileSync(newFile, 'export const y = 1;\n');
 
     await wait(400);
     expect(added).toContain(newFile);
   });
 
-  it("calls onFileRemoved when a .ts file is deleted", async () => {
+  it('calls onFileRemoved when a .ts file is deleted', async () => {
     const removed: string[] = [];
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
       onFileChanged: () => {},
@@ -74,14 +74,14 @@ describe("startWatcher", () => {
 
     await handle.ready;
 
-    const file = path.join(tmpDir, "src", "index.ts");
+    const file = path.join(tmpDir, 'src', 'index.ts');
     fs.unlinkSync(file);
 
     await wait(400);
     expect(removed).toContain(file);
   });
 
-  it("does not call callbacks for non-source files", async () => {
+  it('does not call callbacks for non-source files', async () => {
     const calls: string[] = [];
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
       onFileChanged: (p) => calls.push(`change ${p}`),
@@ -92,16 +92,16 @@ describe("startWatcher", () => {
 
     await handle.ready;
 
-    fs.writeFileSync(path.join(tmpDir, "README.md"), "hello\n");
-    fs.writeFileSync(path.join(tmpDir, "config.json"), "{}");
+    fs.writeFileSync(path.join(tmpDir, 'README.md'), 'hello\n');
+    fs.writeFileSync(path.join(tmpDir, 'config.json'), '{}');
 
     await wait(400);
     expect(calls, JSON.stringify(calls)).toHaveLength(0);
   });
 
-  it("does not call callbacks for files inside node_modules", async () => {
+  it('does not call callbacks for files inside node_modules', async () => {
     const calls: string[] = [];
-    const nmDir = path.join(tmpDir, "node_modules", "some-pkg");
+    const nmDir = path.join(tmpDir, 'node_modules', 'some-pkg');
     fs.mkdirSync(nmDir, { recursive: true });
 
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
@@ -113,13 +113,13 @@ describe("startWatcher", () => {
 
     await handle.ready;
 
-    fs.writeFileSync(path.join(nmDir, "index.ts"), "// module\n");
+    fs.writeFileSync(path.join(nmDir, 'index.ts'), '// module\n');
 
     await wait(400);
     expect(calls).toHaveLength(0);
   });
 
-  it("stop() closes the watcher and no further events fire", async () => {
+  it('stop() closes the watcher and no further events fire', async () => {
     const changed: string[] = [];
     const handle = startWatcher(tmpDir, TS_EXTENSIONS, {
       onFileChanged: (p) => changed.push(p),
@@ -130,8 +130,8 @@ describe("startWatcher", () => {
     await handle.ready;
     await handle.stop();
 
-    const file = path.join(tmpDir, "src", "index.ts");
-    fs.writeFileSync(file, "export const x = 3;\n");
+    const file = path.join(tmpDir, 'src', 'index.ts');
+    fs.writeFileSync(file, 'export const x = 3;\n');
 
     await wait(400);
     expect(changed).toHaveLength(0);

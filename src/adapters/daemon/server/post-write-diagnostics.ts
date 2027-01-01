@@ -1,9 +1,9 @@
-import * as path from "node:path";
-import type { WorkspaceScope } from "../../../domain/workspace-scope.js";
-import type { Engine } from "../../../operations/engine.js";
-import type { PostWriteDiagnostics, TypeDiagnostic } from "../../../operations/types.js";
-import { MAX_DIAGNOSTICS } from "../../../operations/types.js";
-import { TYPECHECK_EXTENSIONS } from "../../../utils/extensions.js";
+import * as path from 'node:path';
+import type { WorkspaceScope } from '../../../domain/workspace-scope.js';
+import type { Engine } from '../../../operations/engine.js';
+import type { PostWriteDiagnostics, TypeDiagnostic } from '../../../operations/types.js';
+import { MAX_DIAGNOSTICS } from '../../../operations/types.js';
+import { TYPECHECK_EXTENSIONS } from '../../../utils/extensions.js';
 
 export async function getTypeErrorsForFiles(
   engine: Engine,

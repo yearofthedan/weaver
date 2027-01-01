@@ -2,10 +2,10 @@ import type {
   ExportDeclaration,
   ImportDeclaration,
   SourceFile as TsMorphSourceFile,
-} from "ts-morph";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { persistSourceFile } from "../project/persist-source-file.js";
-import type { ProjectHost } from "../project/project-host.js";
+} from 'ts-morph';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { persistSourceFile } from '../project/persist-source-file.js';
+import type { ProjectHost } from '../project/project-host.js';
 
 export async function tsRemoveImportersOf(
   compiler: ProjectHost,

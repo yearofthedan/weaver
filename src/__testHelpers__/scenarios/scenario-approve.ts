@@ -1,8 +1,8 @@
-import * as fs from "node:fs";
-import { isDeepStrictEqual } from "node:util";
-import { readScenarioMarkdown, writeThen } from "./scenario-markdown.js";
-import { caseFiles, type Run } from "./scenario-runner.js";
-import { expandResponseSugar, scenario } from "./scenario-schema.js";
+import * as fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { readScenarioMarkdown, writeThen } from './scenario-markdown.js';
+import { caseFiles, type Run } from './scenario-runner.js';
+import { expandResponseSugar, scenario } from './scenario-schema.js';
 
 function collapseSugar(response: Record<string, unknown>): Record<string, unknown> {
   if (
@@ -17,9 +17,9 @@ function collapseSugar(response: Record<string, unknown>): Record<string, unknow
   }
   const collapsed: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(response)) {
-    if (key === "typeErrorCount" || key === "typeErrorsTruncated" || key === "filesNotTypeChecked")
+    if (key === 'typeErrorCount' || key === 'typeErrorsTruncated' || key === 'filesNotTypeChecked')
       continue;
-    collapsed[key] = key === "typeErrors" ? "none" : value;
+    collapsed[key] = key === 'typeErrors' ? 'none' : value;
   }
   return collapsed;
 }
@@ -28,7 +28,7 @@ export function writeApprovedResponses(target: string, observed: Map<string, Run
   const written: string[] = [];
 
   for (const file of caseFiles(target)) {
-    const text = fs.readFileSync(file, "utf8");
+    const text = fs.readFileSync(file, 'utf8');
     const parsed = scenario.parse(readScenarioMarkdown(text, file));
     const run = observed.get(parsed.name);
     if (run === undefined) continue;

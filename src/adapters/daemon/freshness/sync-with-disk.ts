@@ -1,4 +1,4 @@
-import type { DiskStamps } from "./disk-stamps.js";
+import type { DiskStamps } from './disk-stamps.js';
 
 export function syncWithDisk(
   stamps: DiskStamps,

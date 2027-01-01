@@ -1,9 +1,9 @@
-import * as path from "node:path";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { JS_TS_PAIRS } from "../../utils/extensions.js";
-import { createThrowawaySourceFile } from "./throwaway-project.js";
+import * as path from 'node:path';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { JS_TS_PAIRS } from '../../utils/extensions.js';
+import { createThrowawaySourceFile } from './throwaway-project.js';
 
-const RESOLVABLE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"];
+const RESOLVABLE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'];
 
 function resolvedFromDirExists(fromDir: string, specifier: string, scope: WorkspaceScope): boolean {
   const base = path.resolve(fromDir, specifier);
@@ -39,14 +39,14 @@ export function rewriteMovedFileOwnImports(
 
   for (const decl of [...sf.getImportDeclarations(), ...sf.getExportDeclarations()]) {
     const specifier = decl.getModuleSpecifierValue();
-    if (!specifier?.startsWith(".")) continue;
+    if (!specifier?.startsWith('.')) continue;
 
     if (resolvedFromDirExists(newDir, specifier, scope)) continue;
 
     const resolvedAbsolute = path.resolve(oldDir, specifier);
     let newSpecifier = path.relative(newDir, resolvedAbsolute);
-    newSpecifier = newSpecifier.replace(/\\/g, "/");
-    if (!newSpecifier.startsWith(".")) newSpecifier = `./${newSpecifier}`;
+    newSpecifier = newSpecifier.replace(/\\/g, '/');
+    if (!newSpecifier.startsWith('.')) newSpecifier = `./${newSpecifier}`;
 
     if (newSpecifier !== specifier) {
       decl.setModuleSpecifier(newSpecifier);

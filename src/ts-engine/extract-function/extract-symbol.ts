@@ -1,7 +1,7 @@
-import * as path from "node:path";
-import type { ts } from "ts-morph";
-import { EngineError } from "../../domain/errors.js";
-import { applyTextEdits } from "../../utils/text-utils.js";
+import * as path from 'node:path';
+import type { ts } from 'ts-morph';
+import { EngineError } from '../../domain/errors.js';
+import { applyTextEdits } from '../../utils/text-utils.js';
 
 export function applyExtractSymbol(
   ls: ts.LanguageService,
@@ -11,10 +11,10 @@ export function applyExtractSymbol(
   functionName: string,
 ): ts.FileTextChanges[] {
   const refactors = ls.getApplicableRefactors(fileName, range, {});
-  const extractRefactor = refactors.find((r) => r.name === "Extract Symbol");
+  const extractRefactor = refactors.find((r) => r.name === 'Extract Symbol');
 
   if (!extractRefactor) {
-    throw new EngineError("No extractable code at the given selection", "NOT_SUPPORTED");
+    throw new EngineError('No extractable code at the given selection', 'NOT_SUPPORTED');
   }
 
   const applicable = extractRefactor.actions.filter(
@@ -24,13 +24,13 @@ export function applyExtractSymbol(
   if (applicable.length === 0) {
     const first = extractRefactor.actions.find((a) => /^function_scope_\d+$/.test(a.name));
     throw new EngineError(
-      first?.notApplicableReason ?? "Cannot extract to a function at this location",
-      "NOT_SUPPORTED",
+      first?.notApplicableReason ?? 'Cannot extract to a function at this location',
+      'NOT_SUPPORTED',
     );
   }
 
   applicable.sort((a, b) => {
-    const n = (name: string) => Number(name.replace("function_scope_", ""));
+    const n = (name: string) => Number(name.replace('function_scope_', ''));
     return n(b.name) - n(a.name);
   });
 
@@ -39,13 +39,13 @@ export function applyExtractSymbol(
     fileName,
     {},
     range,
-    "Extract Symbol",
+    'Extract Symbol',
     targetAction.name,
     {},
   );
 
   if (!editInfo?.edits?.length) {
-    throw new EngineError("Extract function refactor produced no edits", "NOT_SUPPORTED");
+    throw new EngineError('Extract function refactor produced no edits', 'NOT_SUPPORTED');
   }
 
   let generatedName: string | undefined;

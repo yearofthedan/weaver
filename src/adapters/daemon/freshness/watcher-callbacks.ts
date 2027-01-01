@@ -1,4 +1,4 @@
-import type { WatcherCallbacks } from "./watcher.js";
+import type { WatcherCallbacks } from './watcher.js';
 
 export function buildWatcherCallbacks(deps: {
   shouldSuppress: (filePath: string) => boolean;

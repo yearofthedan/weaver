@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
-import { GATING_MODELS } from "../eval/harness/config.js";
-import { buildGatePlans, extractRunCost, type GateRunPlan } from "../eval/harness/gate-plan.js";
+import { spawn } from 'node:child_process';
+import { GATING_MODELS } from '../eval/harness/config.js';
+import { buildGatePlans, extractRunCost, type GateRunPlan } from '../eval/harness/gate-plan.js';
 
 interface GateRunResult {
   plan: GateRunPlan;
@@ -10,34 +10,34 @@ interface GateRunResult {
 
 function runPlan(plan: GateRunPlan): Promise<GateRunResult> {
   return new Promise((resolve) => {
-    let stdout = "";
-    const child = spawn("pnpm", plan.argv, {
+    let stdout = '';
+    const child = spawn('pnpm', plan.argv, {
       env: {
         ...process.env,
         WEAVER_EVAL_MODEL: plan.modelId,
         WEAVER_EVAL_TRIALS: String(plan.trials),
       },
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ['ignore', 'pipe', 'inherit'],
     });
 
-    child.stdout.on("data", (chunk: Buffer) => {
+    child.stdout.on('data', (chunk: Buffer) => {
       process.stdout.write(chunk);
       stdout += chunk.toString();
     });
 
-    child.on("error", (err) => {
-      console.error(`Failed to start "pnpm ${plan.argv.join(" ")}": ${err.message}`);
+    child.on('error', (err) => {
+      console.error(`Failed to start "pnpm ${plan.argv.join(' ')}": ${err.message}`);
       resolve({ plan, exitCode: 1, cost: undefined });
     });
 
-    child.on("close", (code) => {
+    child.on('close', (code) => {
       resolve({ plan, exitCode: code ?? 1, cost: extractRunCost(stdout) });
     });
   });
 }
 
 function formatCost(cost: number | undefined): string {
-  return cost === undefined ? "cost unknown" : `$${cost.toFixed(4)}`;
+  return cost === undefined ? 'cost unknown' : `$${cost.toFixed(4)}`;
 }
 
 async function main(): Promise<void> {
@@ -53,14 +53,14 @@ async function main(): Promise<void> {
     results.push(await runPlan(plan));
   }
 
-  console.log("\n=== eval:gate summary ===");
+  console.log('\n=== eval:gate summary ===');
   for (const result of results) {
-    const status = result.exitCode === 0 ? "PASS" : "FAIL";
+    const status = result.exitCode === 0 ? 'PASS' : 'FAIL';
     console.log(`${status}  ${result.plan.modelId}  ${formatCost(result.cost)}`);
   }
 
   const anyFailed = results.some((result) => result.exitCode !== 0);
-  console.log(anyFailed ? "\neval:gate — FAILED" : "\neval:gate — PASSED");
+  console.log(anyFailed ? '\neval:gate — FAILED' : '\neval:gate — PASSED');
   process.exitCode = anyFailed ? 1 : 0;
 }
 

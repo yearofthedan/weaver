@@ -1,4 +1,4 @@
-import * as path from "node:path";
+import * as path from 'node:path';
 import {
   type ExportedDeclarations,
   type ImportDeclaration,
@@ -7,21 +7,21 @@ import {
   type Project,
   type SourceFile,
   SymbolFlags,
-} from "ts-morph";
-import { EngineError } from "../../domain/errors.js";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { JS_EXTENSIONS } from "../../utils/extensions.js";
-import { forwardThroughStarBarrels } from "../imports/forward-star-barrel-exports.js";
-import { mergeNamedImports } from "../imports/merge-named-imports.js";
-import { repointReExports } from "../imports/repoint-re-exports.js";
-import { starExportsOf } from "../imports/star-exports-of.js";
-import { matchNewLine } from "../project/match-new-line.js";
-import { persistSourceFile } from "../project/persist-source-file.js";
-import type { ProjectHost } from "../project/project-host.js";
-import { moveToFile } from "./move-to-file.js";
-import { findNonExportedDeclaration } from "./non-exported-declaration.js";
-import { SymbolRef } from "./symbol-ref.js";
-import { useDestinationNames } from "./use-destination-names.js";
+} from 'ts-morph';
+import { EngineError } from '../../domain/errors.js';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { JS_EXTENSIONS } from '../../utils/extensions.js';
+import { forwardThroughStarBarrels } from '../imports/forward-star-barrel-exports.js';
+import { mergeNamedImports } from '../imports/merge-named-imports.js';
+import { repointReExports } from '../imports/repoint-re-exports.js';
+import { starExportsOf } from '../imports/star-exports-of.js';
+import { matchNewLine } from '../project/match-new-line.js';
+import { persistSourceFile } from '../project/persist-source-file.js';
+import type { ProjectHost } from '../project/project-host.js';
+import { moveToFile } from './move-to-file.js';
+import { findNonExportedDeclaration } from './non-exported-declaration.js';
+import { SymbolRef } from './symbol-ref.js';
+import { useDestinationNames } from './use-destination-names.js';
 
 export async function tsMoveSymbol(
   tsCompiler: ProjectHost,
@@ -37,10 +37,10 @@ export async function tsMoveSymbol(
   const srcSF = project.getSourceFile(absSource) ?? project.addSourceFileAtPath(absSource);
 
   const sourceRef = SymbolRef.fromExport(srcSF, symbolName);
-  if (!sourceRef.declarationText.trimStart().startsWith("export")) {
+  if (!sourceRef.declarationText.trimStart().startsWith('export')) {
     throw new EngineError(
       `Symbol '${symbolName}' in ${absSource} is not a direct export. Re-exports via 'export { }' are not supported.`,
-      "NOT_SUPPORTED",
+      'NOT_SUPPORTED',
     );
   }
 
@@ -87,7 +87,7 @@ function includeJavaScriptImporters(project: Project, absDest: string): void {
   if (project.getCompilerOptions().allowJs === true || !holdsJavaScript(project)) return;
   project.compilerOptions.set({ allowJs: true });
   // workaround: TypeScript 6.0.2 reuses a program built without allowJs until its list of files changes; remove when setting the option alone adds the .js files.
-  project.createSourceFile(`${absDest}.allow-js.ts`, "", { overwrite: true });
+  project.createSourceFile(`${absDest}.allow-js.ts`, '', { overwrite: true });
 }
 
 function holdsJavaScript(project: Project): boolean {
@@ -102,7 +102,7 @@ function openDestination(project: Project, absDest: string, scope: WorkspaceScop
   if (scope.fs.exists(absDest)) {
     return project.getSourceFile(absDest) ?? project.addSourceFileAtPath(absDest);
   }
-  return project.createSourceFile(absDest, "");
+  return project.createSourceFile(absDest, '');
 }
 
 function clearDestinationConflict(
@@ -116,7 +116,7 @@ function clearDestinationConflict(
     if (!force) {
       throw new EngineError(
         `Symbol '${symbolName}' already exists as an export in ${absDest}. Pass force: true to replace the existing declaration with the source version.`,
-        "SYMBOL_EXISTS",
+        'SYMBOL_EXISTS',
       );
     }
     return destRef;
@@ -127,7 +127,7 @@ function clearDestinationConflict(
     if (!force) {
       throw new EngineError(
         `Symbol '${symbolName}' already exists as a non-exported declaration in ${absDest}. Pass force: true to replace it.`,
-        "SYMBOL_EXISTS",
+        'SYMBOL_EXISTS',
       );
     }
     nonExportedConflict.remove();
@@ -139,7 +139,7 @@ function findExport(sourceFile: SourceFile, symbolName: string): SymbolRef | nul
   try {
     return SymbolRef.fromExport(sourceFile, symbolName);
   } catch (err) {
-    if (!(err instanceof EngineError) || err.code !== "SYMBOL_NOT_FOUND") {
+    if (!(err instanceof EngineError) || err.code !== 'SYMBOL_NOT_FOUND') {
       throw err;
     }
     return null;
@@ -178,7 +178,7 @@ function reachesTheMovedDeclaration(
 function ensureSourceIsAModule(sourceFile: SourceFile): void {
   if (isModule(sourceFile)) return;
   matchNewLine(sourceFile);
-  sourceFile.insertStatements(sourceFile.getStatements().length, "export {};");
+  sourceFile.insertStatements(sourceFile.getStatements().length, 'export {};');
 }
 
 function isModule(sourceFile: SourceFile): boolean {

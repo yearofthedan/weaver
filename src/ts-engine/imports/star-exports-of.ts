@@ -1,5 +1,5 @@
-import type { ExportDeclaration, SourceFile } from "ts-morph";
-import { isPlainStar } from "./plain-star.js";
+import type { ExportDeclaration, SourceFile } from 'ts-morph';
+import { isPlainStar } from './plain-star.js';
 
 export function starExportsOf(source: SourceFile): ExportDeclaration[] {
   return source

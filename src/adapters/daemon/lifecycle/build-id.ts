@@ -1,5 +1,5 @@
-import * as fs from "node:fs";
-import { CLI_ENTRY } from "./cli-entry.js";
+import * as fs from 'node:fs';
+import { CLI_ENTRY } from './cli-entry.js';
 
 export function readBuildId(): number | null {
   try {

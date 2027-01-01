@@ -1,10 +1,10 @@
-import * as nodeFs from "node:fs";
-import * as nodePath from "node:path";
-import type { DirEntry, FileStat, FileSystem } from "./filesystem.js";
+import * as nodeFs from 'node:fs';
+import * as nodePath from 'node:path';
+import type { DirEntry, FileStat, FileSystem } from './filesystem.js';
 
 export class NodeFileSystem implements FileSystem {
   readFile(path: string): string {
-    return nodeFs.readFileSync(path, "utf8");
+    return nodeFs.readFileSync(path, 'utf8');
   }
 
   readBytes(path: string): Buffer {
@@ -12,7 +12,7 @@ export class NodeFileSystem implements FileSystem {
   }
 
   writeFile(path: string, content: string): void {
-    nodeFs.writeFileSync(path, content, "utf8");
+    nodeFs.writeFileSync(path, content, 'utf8');
   }
 
   exists(path: string): boolean {

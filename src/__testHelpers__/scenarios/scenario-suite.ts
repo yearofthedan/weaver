@@ -1,10 +1,10 @@
-import { afterAll, describe } from "vite-plus/test";
-import { fixtureTest as test } from "../helpers.js";
-import { writeApprovedResponses } from "./scenario-approve.js";
-import { executeScenario, loadScenarios, type Run } from "./scenario-runner.js";
+import { afterAll, describe } from 'vite-plus/test';
+import { fixtureTest as test } from '../helpers.js';
+import { writeApprovedResponses } from './scenario-approve.js';
+import { executeScenario, loadScenarios, type Run } from './scenario-runner.js';
 
 export function runScenarioFile(name: string, filePath: string): void {
-  const named = new Set((process.env.WEAVER_APPROVE ?? "").split("\n").filter(Boolean));
+  const named = new Set((process.env.WEAVER_APPROVE ?? '').split('\n').filter(Boolean));
   if (named.size > 0 && !named.has(filePath)) {
     throw new Error(`WEAVER_APPROVE names no scenario file this run plays: ${filePath}`);
   }

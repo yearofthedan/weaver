@@ -1,11 +1,11 @@
-import { EventEmitter } from "node:events";
-import * as net from "node:net";
-import * as path from "node:path";
-import * as tmp from "tmp";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { InMemoryFileSystem } from "../../../ports/__testHelpers__/in-memory-filesystem.js";
-import type { FileSystem } from "../../../ports/filesystem.js";
-import { NodeFileSystem } from "../../../ports/node-filesystem.js";
+import { EventEmitter } from 'node:events';
+import * as net from 'node:net';
+import * as path from 'node:path';
+import * as tmp from 'tmp';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { InMemoryFileSystem } from '../../../ports/__testHelpers__/in-memory-filesystem.js';
+import type { FileSystem } from '../../../ports/filesystem.js';
+import { NodeFileSystem } from '../../../ports/node-filesystem.js';
 
 const nodeFs = new NodeFileSystem();
 
@@ -14,45 +14,45 @@ const mockRemoveDaemonFiles = vi.fn<(workspaceRoot: string) => void>();
 const mockStopDaemon = vi.fn<(workspaceRoot: string) => Promise<void>>();
 const mockSpawn = vi.fn();
 
-let currentSockPath = "";
+let currentSockPath = '';
 
-vi.mock("./is-daemon-alive.js", () => ({
+vi.mock('./is-daemon-alive.js', () => ({
   isDaemonAlive: (w: string) => mockIsDaemonAlive(w),
 }));
 
-vi.mock("./remove-daemon-files.js", () => ({
+vi.mock('./remove-daemon-files.js', () => ({
   removeDaemonFiles: (w: string) => mockRemoveDaemonFiles(w),
 }));
 
-vi.mock("./stop-daemon.js", () => ({
+vi.mock('./stop-daemon.js', () => ({
   stopDaemon: (w: string) => mockStopDaemon(w),
 }));
 
 const LOCAL_BUILD_ID = 1000;
 
-vi.mock("./build-id.js", () => ({ readBuildId: () => LOCAL_BUILD_ID }));
+vi.mock('./build-id.js', () => ({ readBuildId: () => LOCAL_BUILD_ID }));
 
-vi.mock("./cli-entry.js", () => ({ CLI_ENTRY: "/fake/cli.js" }));
+vi.mock('./cli-entry.js', () => ({ CLI_ENTRY: '/fake/cli.js' }));
 
-vi.mock("./paths.js", () => ({
+vi.mock('./paths.js', () => ({
   daemonFiles: (_w: string) => ({ socket: currentSockPath }),
 }));
 
-vi.mock("node:child_process", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:child_process")>();
+vi.mock('node:child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:child_process')>();
   return { ...actual, spawn: (...args: unknown[]) => mockSpawn(...args) };
 });
 
-const WORKSPACE = "/test/workspace";
+const WORKSPACE = '/test/workspace';
 
 function createPingServer(sockPath: string, buildId: number): Promise<net.Server> {
   return new Promise((resolve) => {
     const server = net.createServer((conn) => {
-      let buf = "";
-      conn.on("data", (chunk: Buffer) => {
+      let buf = '';
+      conn.on('data', (chunk: Buffer) => {
         buf += chunk.toString();
-        if (buf.includes("\n")) {
-          conn.write(`${JSON.stringify({ status: "success", buildId })}\n`);
+        if (buf.includes('\n')) {
+          conn.write(`${JSON.stringify({ status: 'success', buildId })}\n`);
           conn.end();
         }
       });
@@ -78,10 +78,10 @@ function makeFakeChild(opts: { ready?: boolean; exitCode?: number } = { ready: t
   const child = new FakeChild();
 
   if (opts.exitCode !== undefined) {
-    setTimeout(() => child.emit("exit", opts.exitCode), 0);
+    setTimeout(() => child.emit('exit', opts.exitCode), 0);
   } else if (opts.ready !== false) {
     setTimeout(
-      () => child.stderr.emit("data", Buffer.from(`${JSON.stringify({ status: "ready" })}\n`)),
+      () => child.stderr.emit('data', Buffer.from(`${JSON.stringify({ status: 'ready' })}\n`)),
       0,
     );
   }
@@ -94,7 +94,7 @@ let tmpDir: tmp.DirResult;
 
 beforeEach(async () => {
   tmpDir = tmp.dirSync({ unsafeCleanup: true });
-  currentSockPath = path.join(tmpDir.name, "test.sock");
+  currentSockPath = path.join(tmpDir.name, 'test.sock');
 
   mockIsDaemonAlive.mockReset().mockReturnValue(false);
   mockRemoveDaemonFiles.mockReset();
@@ -102,7 +102,7 @@ beforeEach(async () => {
   mockSpawn.mockReset();
 
   vi.resetModules();
-  const mod = await import("./ensure-daemon.js");
+  const mod = await import('./ensure-daemon.js');
   ensureDaemon = mod.ensureDaemon;
 });
 
@@ -113,11 +113,11 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("ensureDaemon", () => {
-  describe("stale socket", () => {
-    it("removes stale files and spawns when socket exists but process is dead", async () => {
+describe('ensureDaemon', () => {
+  describe('stale socket', () => {
+    it('removes stale files and spawns when socket exists but process is dead', async () => {
       const memFs = new InMemoryFileSystem();
-      memFs.writeFile(currentSockPath, "");
+      memFs.writeFile(currentSockPath, '');
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
@@ -127,7 +127,7 @@ describe("ensureDaemon", () => {
       expect(mockSpawn).toHaveBeenCalled();
     });
 
-    it("spawns directly without cleanup when no socket file exists", async () => {
+    it('spawns directly without cleanup when no socket file exists', async () => {
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
@@ -138,9 +138,9 @@ describe("ensureDaemon", () => {
     });
   });
 
-  describe("live daemon", () => {
-    describe("already build-verified this session", () => {
-      it("returns immediately without pinging", async () => {
+  describe('live daemon', () => {
+    describe('already build-verified this session', () => {
+      it('returns immediately without pinging', async () => {
         mockIsDaemonAlive.mockReturnValue(true);
         await ensureDaemon(WORKSPACE, { fs: nodeFs });
 
@@ -154,8 +154,8 @@ describe("ensureDaemon", () => {
       });
     });
 
-    describe("build matches", () => {
-      it("returns without stopping or spawning", async () => {
+    describe('build matches', () => {
+      it('returns without stopping or spawning', async () => {
         const server = await createPingServer(currentSockPath, LOCAL_BUILD_ID);
         activeServers.push(server);
         mockIsDaemonAlive.mockReturnValue(true);
@@ -167,7 +167,7 @@ describe("ensureDaemon", () => {
         expect(mockRemoveDaemonFiles).not.toHaveBeenCalled();
       });
 
-      it("caches the result so a later call in the same process does not re-ping", async () => {
+      it('caches the result so a later call in the same process does not re-ping', async () => {
         const matching = await createPingServer(currentSockPath, LOCAL_BUILD_ID);
         activeServers.push(matching);
         mockIsDaemonAlive.mockReturnValue(true);
@@ -185,8 +185,8 @@ describe("ensureDaemon", () => {
       });
     });
 
-    describe("build mismatch", () => {
-      it("stops the old daemon and spawns a fresh one", async () => {
+    describe('build mismatch', () => {
+      it('stops the old daemon and spawns a fresh one', async () => {
         const server = await createPingServer(currentSockPath, LOCAL_BUILD_ID + 1);
         activeServers.push(server);
         mockIsDaemonAlive.mockReturnValue(true);
@@ -199,8 +199,8 @@ describe("ensureDaemon", () => {
       });
     });
 
-    describe("ping fails unexpectedly", () => {
-      it("marks as verified and returns without spawning", async () => {
+    describe('ping fails unexpectedly', () => {
+      it('marks as verified and returns without spawning', async () => {
         mockIsDaemonAlive.mockReturnValue(true);
 
         await ensureDaemon(WORKSPACE, { fs: nodeFs });
@@ -211,8 +211,8 @@ describe("ensureDaemon", () => {
     });
   });
 
-  describe("no daemon running", () => {
-    it("spawns with daemon command, workspace arg, and detached stdio options", async () => {
+  describe('no daemon running', () => {
+    it('spawns with daemon command, workspace arg, and detached stdio options', async () => {
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
@@ -224,57 +224,57 @@ describe("ensureDaemon", () => {
         string[],
         Record<string, unknown>,
       ];
-      expect(spawnArgs).toContain("daemon");
-      expect(spawnArgs).toContain("--workspace");
+      expect(spawnArgs).toContain('daemon');
+      expect(spawnArgs).toContain('--workspace');
       expect(spawnArgs).toContain(WORKSPACE);
       expect(spawnOpts).toMatchObject({
-        stdio: ["ignore", "ignore", "pipe"],
+        stdio: ['ignore', 'ignore', 'pipe'],
         detached: true,
       });
     });
 
-    it("passes --verbose to the daemon it spawns when asked", async () => {
+    it('passes --verbose to the daemon it spawns when asked', async () => {
       mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
       await ensureDaemon(WORKSPACE, { fs: nodeFs, verbose: true });
 
       expect(mockSpawn.mock.calls[0][1]).toEqual([
-        "/fake/cli.js",
-        "daemon",
-        "--workspace",
-        "/test/workspace",
-        "--verbose",
+        '/fake/cli.js',
+        'daemon',
+        '--workspace',
+        '/test/workspace',
+        '--verbose',
       ]);
     });
 
-    it("spawns without --verbose by default, whatever WEAVER_VERBOSE says", async () => {
-      vi.stubEnv("WEAVER_VERBOSE", "1");
+    it('spawns without --verbose by default, whatever WEAVER_VERBOSE says', async () => {
+      vi.stubEnv('WEAVER_VERBOSE', '1');
       mockSpawn.mockReturnValue(makeFakeChild({ ready: true }));
 
       await ensureDaemon(WORKSPACE, { fs: nodeFs });
 
       expect(mockSpawn.mock.calls[0][1]).toEqual([
-        "/fake/cli.js",
-        "daemon",
-        "--workspace",
-        "/test/workspace",
+        '/fake/cli.js',
+        'daemon',
+        '--workspace',
+        '/test/workspace',
       ]);
     });
 
-    it("rejects when the daemon exits before signalling ready", async () => {
+    it('rejects when the daemon exits before signalling ready', async () => {
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockReturnValue(makeFakeChild({ exitCode: 1 }));
 
       await expect(ensureDaemon(WORKSPACE, { fs: nodeFs })).rejects.toThrow(/exited unexpectedly/i);
     });
 
-    it("rejects rather than resolving on a non-ready stderr line before crash", async () => {
+    it('rejects rather than resolving on a non-ready stderr line before crash', async () => {
       mockIsDaemonAlive.mockReturnValue(false);
 
       const child = new FakeChild();
       setTimeout(() => {
-        child.stderr.emit("data", Buffer.from(`${JSON.stringify({ status: "starting" })}\n`));
-        child.emit("exit", 1);
+        child.stderr.emit('data', Buffer.from(`${JSON.stringify({ status: 'starting' })}\n`));
+        child.emit('exit', 1);
       }, 0);
       mockSpawn.mockImplementation(() => child);
 
@@ -290,10 +290,10 @@ describe("ensureDaemon", () => {
 
       expect(child.stderr.destroy).toHaveBeenCalled();
       expect(child.unref).toHaveBeenCalled();
-      expect(child.listenerCount("exit")).toBe(0);
+      expect(child.listenerCount('exit')).toBe(0);
     });
 
-    it("skips ping on the next call after a successful spawn", async () => {
+    it('skips ping on the next call after a successful spawn', async () => {
       mockIsDaemonAlive.mockReturnValue(false);
       mockSpawn.mockImplementation(() => makeFakeChild({ ready: true }));
       await ensureDaemon(WORKSPACE, { fs: nodeFs });

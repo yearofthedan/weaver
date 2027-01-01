@@ -1,5 +1,5 @@
-import type { ImportDeclaration, SourceFile } from "ts-morph";
-import { removeImportLines } from "./remove-import-lines.js";
+import type { ImportDeclaration, SourceFile } from 'ts-morph';
+import { removeImportLines } from './remove-import-lines.js';
 
 export function mergeNamedImports(sourceFile: SourceFile, declarations: ImportDeclaration[]): void {
   const withNames = declarations.filter((decl) => decl.getNamedImports().length > 0);

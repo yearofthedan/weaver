@@ -1,4 +1,4 @@
-import type { FileTextEdit } from "../../operations/engine.js";
+import type { FileTextEdit } from '../../operations/engine.js';
 
 export function mergeFileEdits(editSets: FileTextEdit[][]): FileTextEdit[] {
   const byFile = new Map<

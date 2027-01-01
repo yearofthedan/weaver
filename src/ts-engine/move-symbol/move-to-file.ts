@@ -1,10 +1,10 @@
-import type { Node, Project, SourceFile } from "ts-morph";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import { keepDeclarationVerbatim } from "./keep-declaration-verbatim.js";
-import { moveToFileEdits } from "./move-to-file-edits.js";
-import { newlineOf } from "./newline-of.js";
-import { settleModuleBindings } from "./settle-module-bindings.js";
-import { startWithAttachedComments } from "./start-with-attached-comments.js";
+import type { Node, Project, SourceFile } from 'ts-morph';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import { keepDeclarationVerbatim } from './keep-declaration-verbatim.js';
+import { moveToFileEdits } from './move-to-file-edits.js';
+import { newlineOf } from './newline-of.js';
+import { settleModuleBindings } from './settle-module-bindings.js';
+import { startWithAttachedComments } from './start-with-attached-comments.js';
 
 export function moveToFile(
   project: Project,
@@ -46,7 +46,7 @@ export function moveToFile(
     setText(srcSF, remaining.replace(/\s+$/, newlineOf(sourceText)));
   }
   const existingText = dstSF.getFullText().trim();
-  const before = existingText.length > 0 ? existingText + destNewline + destNewline : "";
+  const before = existingText.length > 0 ? existingText + destNewline + destNewline : '';
   setText(dstSF, before + withNewline(comments + declarationText, destNewline) + destNewline);
   settleModuleBindings(dstSF, carriedImports, before.length);
   return changed;
@@ -57,7 +57,7 @@ function setCommentsAside(
   srcSF: SourceFile,
   statement: Node,
 ): { header: string; comments: string; moved: Node } {
-  if (srcSF.getStatements()[0] !== statement) return { header: "", comments: "", moved: statement };
+  if (srcSF.getStatements()[0] !== statement) return { header: '', comments: '', moved: statement };
   const text = srcSF.getFullText();
   const attachedStart = startWithAttachedComments(statement);
   const declarationStart = statement.getStart();

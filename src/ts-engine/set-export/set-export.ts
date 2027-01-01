@@ -7,11 +7,11 @@ import {
   type TypeAliasDeclaration,
   type VariableDeclaration,
   type VariableStatement,
-} from "ts-morph";
-import { EngineError } from "../../domain/errors.js";
-import type { WorkspaceScope } from "../../domain/workspace-scope.js";
-import type { SetExportResult } from "../../operations/types.js";
-import type { ProjectHost } from "../project/project-host.js";
+} from 'ts-morph';
+import { EngineError } from '../../domain/errors.js';
+import type { WorkspaceScope } from '../../domain/workspace-scope.js';
+import type { SetExportResult } from '../../operations/types.js';
+import type { ProjectHost } from '../project/project-host.js';
 
 const MAX_LISTED_FILES = 10;
 
@@ -54,7 +54,7 @@ export async function tsSetExport(
   if (!exported) {
     const users = [...new Set([...referencingFiles(target.declaration, file), ...knownReferences])];
     if (users.length > 0) {
-      throw new EngineError(inUseMessage(symbolName, file, users.sort()), "SYMBOL_IN_USE");
+      throw new EngineError(inUseMessage(symbolName, file, users.sort()), 'SYMBOL_IN_USE');
     }
   }
 
@@ -72,19 +72,19 @@ function resolveTarget(sourceFile: SourceFile, symbolName: string, file: string)
     if (hasReExportOf(sourceFile, symbolName)) {
       throw new EngineError(
         `Symbol '${symbolName}' in ${file} is a re-export via 'export { } from'. Only declarations in this file can have their visibility changed.`,
-        "NOT_SUPPORTED",
+        'NOT_SUPPORTED',
       );
     }
     throw new EngineError(
       `Symbol '${symbolName}' not found as a top-level declaration in ${file}`,
-      "SYMBOL_NOT_FOUND",
+      'SYMBOL_NOT_FOUND',
     );
   }
 
   if (candidates.length > 1) {
     throw new EngineError(
       `Symbol '${symbolName}' has ${candidates.length} top-level declarations in ${file}. Overloaded and duplicated names are not supported.`,
-      "NOT_SUPPORTED",
+      'NOT_SUPPORTED',
     );
   }
 
@@ -93,21 +93,21 @@ function resolveTarget(sourceFile: SourceFile, symbolName: string, file: string)
   if (target.statement.isDefaultExport()) {
     throw new EngineError(
       `Symbol '${symbolName}' in ${file} is a default export. Only named exports are supported.`,
-      "NOT_SUPPORTED",
+      'NOT_SUPPORTED',
     );
   }
 
   if (Node.isVariableStatement(target.statement) && target.statement.getDeclarations().length > 1) {
     throw new EngineError(
       `Symbol '${symbolName}' in ${file} is one of several declarators in a single statement. Split the statement first — changing it would carry the siblings along.`,
-      "NOT_SUPPORTED",
+      'NOT_SUPPORTED',
     );
   }
 
   if (hasLocalExportSpecifier(sourceFile, symbolName)) {
     throw new EngineError(
       `Symbol '${symbolName}' in ${file} is exported by a separate 'export { }' statement. Only the 'export' keyword on a declaration is supported.`,
-      "NOT_SUPPORTED",
+      'NOT_SUPPORTED',
     );
   }
 
@@ -155,7 +155,7 @@ function hasLocalExportSpecifier(sourceFile: SourceFile, symbolName: string): bo
 }
 
 function namesExport(
-  declaration: ReturnType<SourceFile["getExportDeclarations"]>[number],
+  declaration: ReturnType<SourceFile['getExportDeclarations']>[number],
   symbolName: string,
 ): boolean {
   return declaration
@@ -175,7 +175,7 @@ function referencingFiles(declaration: NamedDeclaration, file: string): string[]
 }
 
 function inUseMessage(symbolName: string, file: string, users: string[]): string {
-  const listed = users.slice(0, MAX_LISTED_FILES).join(", ");
-  const overflow = users.length > MAX_LISTED_FILES ? ", ..." : "";
+  const listed = users.slice(0, MAX_LISTED_FILES).join(', ');
+  const overflow = users.length > MAX_LISTED_FILES ? ', ...' : '';
   return `Symbol '${symbolName}' in ${file} is used by ${users.length} other file(s); un-exporting it would break them: ${listed}${overflow}`;
 }

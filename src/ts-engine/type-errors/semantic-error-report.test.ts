@@ -1,15 +1,15 @@
-import { type Diagnostic, DiagnosticCategory, type RootedFilePath } from "typescript/sync";
-import { describe, expect, it } from "vite-plus/test";
-import { semanticErrorReport } from "./semantic-error-report.js";
+import { type Diagnostic, DiagnosticCategory, type RootedFilePath } from 'typescript/sync';
+import { describe, expect, it } from 'vite-plus/test';
+import { semanticErrorReport } from './semantic-error-report.js';
 
 function diagnostic(overrides: Partial<Diagnostic> = {}): Diagnostic {
-  return { pos: 0, end: 0, code: 0, category: DiagnosticCategory.Error, text: "", ...overrides };
+  return { pos: 0, end: 0, code: 0, category: DiagnosticCategory.Error, text: '', ...overrides };
 }
 
-const FILE = "/project/src/main.ts" as RootedFilePath;
+const FILE = '/project/src/main.ts' as RootedFilePath;
 
-describe("semanticErrorReport", () => {
-  it("keeps errors and drops every other category", () => {
+describe('semanticErrorReport', () => {
+  it('keeps errors and drops every other category', () => {
     const result = semanticErrorReport([
       diagnostic({ category: DiagnosticCategory.Error, code: 2307 }),
       diagnostic({ category: DiagnosticCategory.Warning, code: 6133 }),
@@ -21,7 +21,7 @@ describe("semanticErrorReport", () => {
     expect(result.errorCount).toBe(1);
   });
 
-  it("reads the top message of a diagnostic that also carries a chain", () => {
+  it('reads the top message of a diagnostic that also carries a chain', () => {
     const result = semanticErrorReport([
       diagnostic({
         code: 2322,
@@ -39,8 +39,8 @@ describe("semanticErrorReport", () => {
     expect(result.diagnostics[0].message).toBe("Type 'string' is not assignable to type 'number'.");
   });
 
-  describe("cap", () => {
-    it("caps the list at 100 and reports the true total above it", () => {
+  describe('cap', () => {
+    it('caps the list at 100 and reports the true total above it', () => {
       const errors = Array.from({ length: 101 }, (_, i) => diagnostic({ code: i }));
 
       const result = semanticErrorReport(errors);
@@ -49,7 +49,7 @@ describe("semanticErrorReport", () => {
       expect(result.errorCount).toBe(101);
     });
 
-    it("keeps every error when the count is exactly the cap", () => {
+    it('keeps every error when the count is exactly the cap', () => {
       const errors = Array.from({ length: 100 }, (_, i) => diagnostic({ code: i }));
 
       const result = semanticErrorReport(errors);
@@ -59,8 +59,8 @@ describe("semanticErrorReport", () => {
     });
   });
 
-  describe("position", () => {
-    it("maps a zero-based line and character to 1-based line and column", () => {
+  describe('position', () => {
+    it('maps a zero-based line and character to 1-based line and column', () => {
       const result = semanticErrorReport([
         diagnostic({ code: 2322, fileName: FILE, startPosition: { line: 1, character: 6 } }),
       ]);
@@ -70,17 +70,17 @@ describe("semanticErrorReport", () => {
         line: 2,
         col: 7,
         code: 2322,
-        message: "",
+        message: '',
       });
     });
 
-    it("falls back to 1:1 for a diagnostic with no source position", () => {
+    it('falls back to 1:1 for a diagnostic with no source position', () => {
       const result = semanticErrorReport([diagnostic({ code: 5000 })]);
 
-      expect(result.diagnostics[0]).toMatchObject({ file: "", line: 1, col: 1 });
+      expect(result.diagnostics[0]).toMatchObject({ file: '', line: 1, col: 1 });
     });
 
-    it("falls back to 1:1 for a file-level diagnostic that names a file but no position", () => {
+    it('falls back to 1:1 for a file-level diagnostic that names a file but no position', () => {
       const result = semanticErrorReport([diagnostic({ code: 6059, fileName: FILE })]);
 
       expect(result.diagnostics[0]).toMatchObject({ file: FILE, line: 1, col: 1 });

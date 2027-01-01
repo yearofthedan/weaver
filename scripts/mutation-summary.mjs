@@ -1,22 +1,22 @@
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
 
 const [reportPath, lane] = process.argv.slice(2);
 
-const SCORED = new Set(["Killed", "Survived", "NoCoverage", "Timeout"]);
-const KILLED = new Set(["Killed", "Timeout"]);
+const SCORED = new Set(['Killed', 'Survived', 'NoCoverage', 'Timeout']);
+const KILLED = new Set(['Killed', 'Timeout']);
 
 function render() {
   let report;
   try {
-    report = JSON.parse(readFileSync(reportPath, "utf8"));
+    report = JSON.parse(readFileSync(reportPath, 'utf8'));
   } catch (error) {
     return [
       `## ${lane} mutation run failed`,
-      "",
+      '',
       `No report at \`${reportPath}\` — the run did not complete, so there is no score to read.`,
-      "",
+      '',
       `\`\`\`\n${error.message}\n\`\`\``,
-    ].join("\n");
+    ].join('\n');
   }
 
   const mutants = Object.values(report.files ?? {}).flatMap((file) => file.mutants ?? []);
@@ -26,31 +26,31 @@ function render() {
   }
 
   const killed = scored.filter((m) => KILLED.has(m.status)).length;
-  const timedOut = scored.filter((m) => m.status === "Timeout").length;
-  const survived = scored.filter((m) => m.status === "Survived").length;
-  const noCoverage = scored.filter((m) => m.status === "NoCoverage").length;
+  const timedOut = scored.filter((m) => m.status === 'Timeout').length;
+  const survived = scored.filter((m) => m.status === 'Survived').length;
+  const noCoverage = scored.filter((m) => m.status === 'NoCoverage').length;
   const score = ((killed / scored.length) * 100).toFixed(2);
 
   const lines = [
     `## ${lane} mutation score: ${score}%`,
-    "",
-    "| Killed | of which timed out | Survived | No coverage | Scored |",
-    "|---|---|---|---|---|",
+    '',
+    '| Killed | of which timed out | Survived | No coverage | Scored |',
+    '|---|---|---|---|---|',
     `| ${killed} | ${timedOut} | ${survived} | ${noCoverage} | ${scored.length} |`,
-    "",
-    "Scored against whatever the incremental cache did not already cover, so this is",
-    "not comparable to a full-scope run. Download the report artifact for detail.",
+    '',
+    'Scored against whatever the incremental cache did not already cover, so this is',
+    'not comparable to a full-scope run. Download the report artifact for detail.',
   ];
 
   if (timedOut > killed / 4) {
     lines.push(
-      "",
+      '',
       `> ${timedOut} of ${killed} kills were timeouts. Those mutants were not`,
-      "> meaningfully tested — treat the score as an upper bound.",
+      '> meaningfully tested — treat the score as an upper bound.',
     );
   }
 
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 console.log(render());

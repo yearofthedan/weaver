@@ -1,6 +1,6 @@
-import type { Engine } from "../../../operations/engine.js";
-import type { EngineFactory } from "./engine-factory.js";
-import type { ProjectEngine } from "./project-engine.js";
+import type { Engine } from '../../../operations/engine.js';
+import type { EngineFactory } from './engine-factory.js';
+import type { ProjectEngine } from './project-engine.js';
 
 class EngineProvider {
   private engine: ProjectEngine | undefined;
@@ -14,7 +14,7 @@ class EngineProvider {
 
   getProjectEngine = async (workspaceRoot: string): Promise<Engine> => {
     if (!this.engine) {
-      if (!this.createEngine) throw new Error("engineProvider has no engine factory");
+      if (!this.createEngine) throw new Error('engineProvider has no engine factory');
       this.engine = await this.createEngine(workspaceRoot);
     }
     return this.engine;

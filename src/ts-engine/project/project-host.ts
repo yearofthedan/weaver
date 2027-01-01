@@ -1,18 +1,18 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { Project, type ts } from "ts-morph";
-import type { Diagnostic } from "typescript/sync";
-import { EngineError } from "../../domain/errors.js";
-import type { DefinitionLocation, SpanLocation } from "../../operations/engine.js";
-import { TS_EXTENSIONS } from "../../utils/extensions.js";
-import { walkFiles } from "../../utils/file-walk.js";
-import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from "../../utils/ts-project.js";
-import { CompilerProcess } from "./compiler-process.js";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { Project, type ts } from 'ts-morph';
+import type { Diagnostic } from 'typescript/sync';
+import { EngineError } from '../../domain/errors.js';
+import type { DefinitionLocation, SpanLocation } from '../../operations/engine.js';
+import { TS_EXTENSIONS } from '../../utils/extensions.js';
+import { walkFiles } from '../../utils/file-walk.js';
+import { findTsConfig, findTsConfigForFile, tsConfigCacheKey } from '../../utils/ts-project.js';
+import { CompilerProcess } from './compiler-process.js';
 import {
   type ConfigParseCache,
   findTsConfigsForFile,
   type TsConfigCandidate,
-} from "./ts-config-candidates.js";
+} from './ts-config-candidates.js';
 
 export class ProjectHost {
   private projectEntries = new Map<string, Project>();
@@ -21,7 +21,7 @@ export class ProjectHost {
   private configParses: ConfigParseCache = new Map();
   private workspaceRoot: string;
 
-  constructor(workspaceRoot = "") {
+  constructor(workspaceRoot = '') {
     this.workspaceRoot = workspaceRoot;
     this.compiler = new CompilerProcess({ cwd: workspaceRoot || undefined });
   }
@@ -36,7 +36,7 @@ export class ProjectHost {
   private ensureProject(filePath: string): {
     project: Project;
     languageService: ts.LanguageService;
-    sourceFile: import("ts-morph").SourceFile;
+    sourceFile: import('ts-morph').SourceFile;
   } {
     const project = this.getProject(filePath);
     const sourceFile = project.getSourceFile(filePath) ?? project.addSourceFileAtPath(filePath);
@@ -76,7 +76,7 @@ export class ProjectHost {
     this.configParses.clear();
   }
 
-  getCachedProjectForFile(filePath: string): import("ts-morph").Project | undefined {
+  getCachedProjectForFile(filePath: string): import('ts-morph').Project | undefined {
     return this.projectEntries.get(tsConfigCacheKey(findTsConfigForFile(filePath)));
   }
 
@@ -147,7 +147,7 @@ export class ProjectHost {
     try {
       return sourceFile.compilerNode.getPositionOfLineAndCharacter(line - 1, col - 1);
     } catch {
-      throw new EngineError(`No symbol at line ${line}, col ${col} in ${file}`, "SYMBOL_NOT_FOUND");
+      throw new EngineError(`No symbol at line ${line}, col ${col} in ${file}`, 'SYMBOL_NOT_FOUND');
     }
   }
 
@@ -157,8 +157,8 @@ export class ProjectHost {
     const renameInfo = ls.getRenameInfo(resolvedPath, offset, { allowRenameOfImportPath: false });
     if (!renameInfo.canRename) {
       throw new EngineError(
-        renameInfo.localizedErrorMessage ?? "Symbol cannot be renamed",
-        "RENAME_NOT_ALLOWED",
+        renameInfo.localizedErrorMessage ?? 'Symbol cannot be renamed',
+        'RENAME_NOT_ALLOWED',
       );
     }
 
@@ -212,6 +212,6 @@ export class ProjectHost {
   }
 
   readFile(filePath: string): string {
-    return fs.readFileSync(filePath, "utf8");
+    return fs.readFileSync(filePath, 'utf8');
   }
 }

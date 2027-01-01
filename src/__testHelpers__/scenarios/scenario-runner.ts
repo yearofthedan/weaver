@@ -1,28 +1,28 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { type DispatchResponse, dispatchRequest } from "../../adapters/daemon/server/dispatcher.js";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { type DispatchResponse, dispatchRequest } from '../../adapters/daemon/server/dispatcher.js';
 import {
   OPERATION_SPECS,
   type OperationSpec,
-} from "../../adapters/daemon/server/operation-specs.js";
-import { resolveRelativePaths } from "../../utils/resolve-path-params.js";
-import { writeFiles } from "../fixtures/write-files.js";
-import { readScenarioMarkdown } from "./scenario-markdown.js";
+} from '../../adapters/daemon/server/operation-specs.js';
+import { resolveRelativePaths } from '../../utils/resolve-path-params.js';
+import { writeFiles } from '../fixtures/write-files.js';
+import { readScenarioMarkdown } from './scenario-markdown.js';
 import {
   assertResponseMatches,
   assertStepSucceeded,
   assertTree,
   describeFailure,
   type Tree,
-} from "./scenario-oracle.js";
-import { type Scenario, type ScenarioFile, scenario } from "./scenario-schema.js";
+} from './scenario-oracle.js';
+import { type Scenario, type ScenarioFile, scenario } from './scenario-schema.js';
 
 const SPECS: Readonly<Record<string, OperationSpec | undefined>> = OPERATION_SPECS;
 
 export function caseFiles(dir: string): string[] {
   return fs
     .readdirSync(dir)
-    .filter((name) => name.endsWith(".md") && name !== "fixtures.md")
+    .filter((name) => name.endsWith('.md') && name !== 'fixtures.md')
     .sort()
     .map((name) => path.join(dir, name));
 }
@@ -30,7 +30,7 @@ export function caseFiles(dir: string): string[] {
 export function loadScenarios(target: string): ScenarioFile {
   return {
     scenarios: caseFiles(target).map((file) =>
-      scenario.parse(readScenarioMarkdown(fs.readFileSync(file, "utf8"), file)),
+      scenario.parse(readScenarioMarkdown(fs.readFileSync(file, 'utf8'), file)),
     ),
   };
 }
@@ -40,7 +40,7 @@ export function readTree(root: string): Tree {
   for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const abs = path.join(entry.parentPath, entry.name);
-    tree[path.relative(root, abs)] = fs.readFileSync(abs, "utf8");
+    tree[path.relative(root, abs)] = fs.readFileSync(abs, 'utf8');
   }
   return tree;
 }
@@ -48,7 +48,7 @@ export function readTree(root: string): Tree {
 function scrubRoot(root: string, value: DispatchResponse): unknown {
   const realRoot = fs.realpathSync(root);
   return JSON.parse(
-    JSON.stringify(value).split(`${realRoot}/`).join("").split(`${root}/`).join(""),
+    JSON.stringify(value).split(`${realRoot}/`).join('').split(`${root}/`).join(''),
   );
 }
 
