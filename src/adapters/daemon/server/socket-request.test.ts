@@ -5,9 +5,16 @@ function harness(buildId: number | null = 1700000000000) {
   const socket = { write: vi.fn(() => true) };
   const onActivity = vi.fn();
   const onHandled = vi.fn();
+  const retire = vi.fn(() => false);
   const handle = (line: string) =>
-    handleSocketRequest(socket, line, { workspace: '/workspace', buildId, onActivity, onHandled });
-  return { socket, onActivity, onHandled, handle };
+    handleSocketRequest(socket, line, {
+      workspace: '/workspace',
+      buildId,
+      onActivity,
+      onHandled,
+      retire,
+    });
+  return { socket, onActivity, onHandled, retire, handle };
 }
 
 describe('handleSocketRequest', () => {
@@ -25,6 +32,26 @@ describe('handleSocketRequest', () => {
       expect(onHandled).toHaveBeenCalledExactlyOnceWith('ping', expect.any(Number), {
         status: 'success',
         buildId,
+      });
+    },
+  );
+
+  it.each([[true], [false]])(
+    'answers retire with retiring: %s and the usedAt the caller read',
+    async (retiring) => {
+      const { socket, onActivity, onHandled, retire, handle } = harness();
+      retire.mockReturnValue(retiring);
+
+      await handle('{"method":"retire","params":{"usedAt":1700000000123}}');
+
+      expect(retire).toHaveBeenCalledExactlyOnceWith(1700000000123);
+      expect(socket.write).toHaveBeenCalledExactlyOnceWith(
+        `{"status":"success","retiring":${retiring}}\n`,
+      );
+      expect(onActivity).not.toHaveBeenCalled();
+      expect(onHandled).toHaveBeenCalledExactlyOnceWith('retire', expect.any(Number), {
+        status: 'success',
+        retiring,
       });
     },
   );

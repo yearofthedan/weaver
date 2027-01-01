@@ -107,6 +107,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
         workspace: absWorkspace,
         buildId: RUNNING_BUILD_ID,
         onActivity: idleTimer.reset,
+        retire: (requested) => lifecycle.retireIfNotUsedSince(requested),
         onHandled: (method, durationMs, response) => {
           if (method !== 'ping') logger?.log(buildLogEntry(method, durationMs, response));
         },

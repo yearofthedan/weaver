@@ -24,6 +24,7 @@ export async function handleSocketRequest(
     buildId: number | null;
     onActivity: () => void;
     onHandled: (method: string, durationMs: number, response: DispatchResponse) => void;
+    retire: (requestedUsedAt: unknown) => boolean;
   },
 ): Promise<void> {
   const start = Date.now();
@@ -40,10 +41,13 @@ export async function handleSocketRequest(
       response = { status: 'error', error: 'PARSE_ERROR', message };
     } else {
       method = envelope.data.method;
-      response =
-        method === 'ping'
-          ? { status: 'success', buildId: opts.buildId }
-          : await dispatchRequest(envelope.data, opts.workspace, opts.onActivity);
+      if (method === 'ping') {
+        response = { status: 'success', buildId: opts.buildId };
+      } else if (method === 'retire') {
+        response = { status: 'success', retiring: opts.retire(envelope.data.params.usedAt) };
+      } else {
+        response = await dispatchRequest(envelope.data, opts.workspace, opts.onActivity);
+      }
     }
   }
 

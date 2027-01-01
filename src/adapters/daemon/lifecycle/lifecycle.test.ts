@@ -462,6 +462,50 @@ describe('daemon lifecycle', () => {
       expect(host.exitCode).toBe(0);
     });
 
+    it('agrees when it is still the usedAt the caller read, with only the caller connected', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, started } = startRetiring(fs);
+      const lifecycle = await started;
+      server.connections = 1;
+
+      expect(lifecycle.retireIfNotUsedSince(lifecycle.usedAt())).toBe(true);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(fs.exists(LOCK_PATH)).toBe(false);
+      expect(host.exitCode).toBeNull();
+
+      server.connections = 0;
+      await vi.advanceTimersByTimeAsync(10);
+      expect(host.exitCode).toBe(0);
+    });
+
+    it('declines when it has been used since the caller read usedAt', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, started } = startRetiring(fs);
+      const lifecycle = await started;
+      const readByCaller = lifecycle.usedAt();
+      vi.setSystemTime(readByCaller + 1_000);
+      lifecycle.markUsed();
+
+      expect(lifecycle.retireIfNotUsedSince(readByCaller)).toBe(false);
+      await vi.advanceTimersByTimeAsync(20);
+
+      expect(fs.exists(LOCK_PATH)).toBe(true);
+      expect(host.exitCode).toBeNull();
+    });
+
+    it('declines while another caller is connected', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, started } = startRetiring(fs);
+      const lifecycle = await started;
+      server.connections = 2;
+
+      expect(lifecycle.retireIfNotUsedSince(lifecycle.usedAt())).toBe(false);
+      await vi.advanceTimersByTimeAsync(20);
+
+      expect(fs.exists(LOCK_PATH)).toBe(true);
+      expect(host.exitCode).toBeNull();
+    });
+
     it('retires once however often it is asked', async () => {
       const fs = new InMemoryFileSystem();
       const exit = vi.fn();

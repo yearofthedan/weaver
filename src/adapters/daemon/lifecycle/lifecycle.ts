@@ -33,11 +33,60 @@ export interface DaemonLifecycleOpts {
 export interface DaemonLifecycle {
   shutdown: () => void;
   retire: () => void;
+  retireIfNotUsedSince: (requested: unknown) => boolean;
   markUsed: () => void;
   usedAt: () => number;
 }
 
 const DRAIN_CHECK_MS = 10;
+
+function createLockfile(pidPath: string, pid: number, fs: FileSystem) {
+  const startedAt = Date.now();
+  let usedAt = startedAt;
+
+  function isOurs(): boolean {
+    return readLockfileAt(pidPath, fs)?.pid === pid;
+  }
+
+  function write(at: number): void {
+    const tmpPath = `${pidPath}.${pid}.tmp`;
+    fs.writeFile(tmpPath, JSON.stringify({ pid, startedAt, usedAt: at }));
+    fs.rename(tmpPath, pidPath);
+  }
+
+  function markUsed(): void {
+    if (!isOurs()) return;
+    const at = Date.now();
+    try {
+      write(at);
+    } catch {
+      return;
+    }
+    usedAt = at;
+  }
+
+  return { start: () => write(startedAt), isOurs, markUsed, usedAt: () => usedAt };
+}
+
+function unlinkEach(fs: FileSystem, paths: string[]): void {
+  for (const path of paths) {
+    try {
+      fs.unlink(path);
+    } catch {}
+  }
+}
+
+function exitWhenDrained(opts: {
+  openConnections: () => number;
+  isBusy: () => boolean;
+  exit: () => void;
+}): void {
+  if (opts.openConnections() === 0 && !opts.isBusy()) {
+    opts.exit();
+    return;
+  }
+  setTimeout(() => exitWhenDrained(opts), DRAIN_CHECK_MS);
+}
 
 export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLifecycle> {
   const {
@@ -54,75 +103,47 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
     onShutdown,
   } = opts;
 
-  const startedAt = Date.now();
-  let usedAt = startedAt;
+  const lockfile = createLockfile(pidPath, pid, fs);
   let server: DaemonServer | undefined;
   let watcher: DaemonWatcher | undefined;
   let retired = false;
 
-  function isLockfileOurs(): boolean {
-    return readLockfileAt(pidPath, fs)?.pid === pid;
-  }
-
-  function writeLockfile(at: number): void {
-    const tmpPath = `${pidPath}.${pid}.tmp`;
-    fs.writeFile(tmpPath, JSON.stringify({ pid, startedAt, usedAt: at }));
-    fs.rename(tmpPath, pidPath);
-  }
+  const openConnections = () => server?.openConnections() ?? 0;
 
   function removeFiles(): void {
     logger?.cleanup();
-    for (const path of [sockPath, pidPath]) {
-      try {
-        fs.unlink(path);
-      } catch {}
-    }
-  }
-
-  function releaseFiles(): void {
-    server?.close();
-    removeFiles();
+    unlinkEach(fs, [sockPath, pidPath]);
   }
 
   function shutdown(): void {
     void watcher?.stop();
-    if (isLockfileOurs()) releaseFiles();
+    if (lockfile.isOurs()) {
+      server?.close();
+      removeFiles();
+    }
     onShutdown?.();
     host.exit(0);
-  }
-
-  function exitWhenDrained(): void {
-    if ((server?.openConnections() ?? 0) === 0 && !isBusy()) {
-      host.exit(0);
-      return;
-    }
-    setTimeout(exitWhenDrained, DRAIN_CHECK_MS);
   }
 
   function retire(): void {
     if (retired) return;
     retired = true;
-    if (isLockfileOurs()) removeFiles();
+    if (lockfile.isOurs()) removeFiles();
     void watcher?.stop();
     onShutdown?.();
-    exitWhenDrained();
+    exitWhenDrained({ openConnections, isBusy, exit: () => host.exit(0) });
   }
 
-  function markUsed(): void {
-    if (!isLockfileOurs()) return;
-    const at = Date.now();
-    try {
-      writeLockfile(at);
-    } catch {
-      return;
-    }
-    usedAt = at;
+  function retireIfNotUsedSince(requested: unknown): boolean {
+    if (requested !== lockfile.usedAt() || openConnections() > 1) return false;
+    retire();
+    return true;
   }
 
   host.onSignal('SIGTERM', shutdown);
   host.onSignal('SIGINT', shutdown);
 
-  writeLockfile(startedAt);
+  lockfile.start();
 
   server = startServer();
   server.listen(sockPath);
@@ -131,5 +152,11 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
 
   signalReady();
 
-  return { shutdown, retire, markUsed, usedAt: () => usedAt };
+  return {
+    shutdown,
+    retire,
+    retireIfNotUsedSince,
+    markUsed: lockfile.markUsed,
+    usedAt: lockfile.usedAt,
+  };
 }
