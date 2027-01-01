@@ -1,4 +1,4 @@
-import { Node, type SourceFile } from "ts-morph";
+import { type ExportedDeclarations, Node, type SourceFile } from "ts-morph";
 import { EngineError } from "../../domain/errors.js";
 
 export class SymbolRef {
@@ -10,6 +10,8 @@ export class SymbolRef {
 
   readonly statements: Node[];
 
+  readonly declarations: readonly ExportedDeclarations[];
+
   private readonly _removeFn: () => void;
   private readonly _isDirectExport: boolean;
   private _removed = false;
@@ -19,6 +21,7 @@ export class SymbolRef {
     name: string,
     declarationText: string,
     statements: Node[],
+    declarations: readonly ExportedDeclarations[],
     removeFn: () => void,
     isDirectExport: boolean,
   ) {
@@ -26,6 +29,7 @@ export class SymbolRef {
     this.name = name;
     this.declarationText = declarationText;
     this.statements = statements;
+    this.declarations = declarations;
     this._removeFn = removeFn;
     this._isDirectExport = isDirectExport;
   }
@@ -53,6 +57,7 @@ export class SymbolRef {
       symbolName,
       declarationText,
       statements,
+      exportedDecls,
       removeFn,
       isDirectExport,
     );

@@ -6,6 +6,7 @@ import {
   Node,
   type Project,
   type SourceFile,
+  SymbolFlags,
 } from "ts-morph";
 import { EngineError } from "../../domain/errors.js";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
@@ -46,11 +47,10 @@ export async function tsMoveSymbol(
   const dstSF = openDestination(project, absDest, scope);
   const destRef = clearDestinationConflict(dstSF, symbolName, absDest, force);
 
-  const movedDeclarations = srcSF.getExportedDeclarations().get(symbolName) ?? [];
   removeNamedImports(
     dstSF,
     (spec) =>
-      spec.getName() === symbolName && reachesTheMovedDeclaration(spec, srcSF, movedDeclarations),
+      spec.getName() === symbolName && reachesTheMovedDeclaration(spec, sourceRef.declarations),
   );
   if (destRef?.isDirectExport()) destRef.remove();
 
@@ -58,8 +58,8 @@ export async function tsMoveSymbol(
     useDestinationNames(sourceRef.statements, importsFrom(srcSF, absDest));
     includeJavaScriptImporters(project, absDest);
     const barrels = repointReExports(srcSF, symbolName, dstSF, scope);
-    const typeOnly = sourceRef.statements.every(
-      (stmt) => Node.isTypeAliasDeclaration(stmt) || Node.isInterfaceDeclaration(stmt),
+    const typeOnly = !sourceRef.declarations.some(
+      (decl) => ((decl.getSymbol()?.getFlags() ?? 0) & SymbolFlags.Value) !== 0,
     );
     const stars = starExportsOf(srcSF);
     const moved = moveToFile(project, sourceRef.statements[0], dstSF, scope);
@@ -69,7 +69,7 @@ export async function tsMoveSymbol(
         spec.getImportDeclaration().getModuleSpecifierSourceFile()?.getFilePath() === absDest,
     );
     if (stars.length > 0) ensureSourceIsAModule(srcSF);
-    const forwarding = forwardThroughStarBarrels(stars, symbolName, dstSF, scope, typeOnly);
+    const forwarding = forwardThroughStarBarrels(srcSF, symbolName, dstSF, scope, typeOnly);
 
     const changed = new Set([...barrels, ...moved, ...forwarding]);
     for (const sf of changed) {
@@ -166,13 +166,13 @@ function removeNamedImports(
 
 function reachesTheMovedDeclaration(
   spec: ImportSpecifier,
-  srcSF: SourceFile,
   movedDeclarations: readonly ExportedDeclarations[],
 ): boolean {
-  const moduleFile = spec.getImportDeclaration().getModuleSpecifierSourceFile();
-  if (moduleFile === undefined) return false;
-  if (moduleFile === srcSF) return true;
-  const reached = moduleFile.getExportedDeclarations().get(spec.getName());
+  const reached = spec
+    .getImportDeclaration()
+    .getModuleSpecifierSourceFile()
+    ?.getExportedDeclarations()
+    .get(spec.getName());
   return reached?.some((decl) => movedDeclarations.includes(decl)) ?? false;
 }
 
