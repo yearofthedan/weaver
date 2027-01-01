@@ -174,4 +174,87 @@ describe("a check after a write", () => {
       filesNotTypeChecked: [],
     });
   });
+
+  test("judges an importer by the module format a package.json type edit gave its import", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "package.json": JSON.stringify({ name: "p", type: "module" }),
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true, noEmit: true, module: "node16", types: [] },
+        include: ["src"],
+      }),
+      "src/a.ts": 'import { b } from "./b.js";\nexport const out: number = b;\n',
+      "src/b.ts": "export const b = 1;\n",
+    });
+
+    const warm = await dispatchRequest(
+      { method: "replaceText", params: { ...TOUCH, glob: "src/a.ts" } },
+      dir,
+    );
+    expect(warm.status).toBe("success");
+
+    await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: '"module"', replacement: '"commonjs"', glob: "package.json" },
+      },
+      dir,
+    );
+    const written = await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "const result", replacement: "const out", glob: "src/a.ts" },
+      },
+      dir,
+    );
+
+    expect(written).toMatchObject({
+      status: "success",
+      typeErrors: [],
+      filesNotTypeChecked: [],
+    });
+  });
+
+  test("reports an importer's error after a write to the file its import reaches through a symlink", async ({
+    seedInlineFixture,
+  }) => {
+    const dir = await seedInlineFixture({
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true, noEmit: true, module: "nodenext", types: [] },
+        include: ["src"],
+      }),
+      "shared/x.ts": "export const x = 1;\n",
+      "src/a.ts": 'import { x } from "./sh/x.js";\nexport const out: number = x;\n',
+    });
+    fs.symlinkSync(path.join(dir, "shared"), path.join(dir, "src", "sh"), "dir");
+    const importer = path.join(dir, "src", "a.ts");
+
+    const warm = await dispatchRequest(
+      { method: "replaceText", params: { ...TOUCH, glob: "src/a.ts" } },
+      dir,
+    );
+    expect(warm.status).toBe("success");
+
+    await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "x = 1", replacement: 'x = "s"', glob: "shared/x.ts" },
+      },
+      dir,
+    );
+    const written = await dispatchRequest(
+      {
+        method: "replaceText",
+        params: { pattern: "const result", replacement: "const out", glob: "src/a.ts" },
+      },
+      dir,
+    );
+
+    expect(written).toMatchObject({
+      status: "warn",
+      typeErrors: [expect.objectContaining({ file: importer, code: 2322 })],
+      filesNotTypeChecked: [],
+    });
+  });
 });

@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import * as path from "node:path";
 import { describe, expect } from "vitest";
 import { fixtureTest as test } from "../../__testHelpers__/helpers.js";
@@ -171,7 +172,14 @@ describe("ProjectHost.getTypeErrorsForFile", () => {
     dir,
     seedInlineFixture,
   }) => {
-    execFileSync("mkfifo", [path.join(dir, "base.json")]);
+    const fifo = path.join(dir, "base.json");
+    execFileSync("mkfifo", [fifo]);
+    const refusedIfRead = JSON.stringify({ compilerOptions: { baseUrl: "." } });
+    const writer = spawn(
+      "timeout",
+      ["10", "sh", "-c", `while :; do printf '%s' '${refusedIfRead}' > '${fifo}'; done`],
+      { stdio: "ignore" },
+    );
     await seedInlineFixture({
       "tsconfig.json": JSON.stringify({
         extends: "./base.json",
@@ -181,6 +189,11 @@ describe("ProjectHost.getTypeErrorsForFile", () => {
     });
     const p = new ProjectHost();
 
-    expect(p.getTypeErrorsForFile(path.join(dir, "a.ts"))?.map((d) => d.code)).toEqual([2322]);
+    try {
+      expect(p.getTypeErrorsForFile(path.join(dir, "a.ts"))?.map((d) => d.code)).toEqual([2322]);
+    } finally {
+      writer.kill();
+      await once(writer, "exit");
+    }
   });
 });

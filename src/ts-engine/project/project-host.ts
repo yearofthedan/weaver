@@ -90,7 +90,7 @@ export class ProjectHost {
     const named = candidates.find((candidate) => candidate.fileNames.includes(resolved));
     for (const candidate of named ? [named] : candidates) {
       const answer = this.compiler.ask(candidate, (program) =>
-        program.getSourceFile(resolved) === undefined
+        program.getSourceFileMetadata(resolved) === undefined
           ? null
           : program.getSemanticDiagnostics(resolved),
       );

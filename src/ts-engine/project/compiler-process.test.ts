@@ -50,7 +50,7 @@ describe("CompilerProcess", () => {
         calls.push("createProgram");
         return {
           getProgramDiagnostics: () => programCodes.map((code) => ({ code })),
-          getSourceFile: () => ({}),
+          getSourceFileMetadata: () => ({}),
           getSemanticDiagnostics: () => {
             calls.push("getSemanticDiagnostics");
             return [];
@@ -87,7 +87,7 @@ describe("CompilerProcess", () => {
 
   function askFake(compiler: CompilerProcess) {
     return compiler.ask(CANDIDATE, (program) =>
-      program.getSourceFile("/proj/a.ts") === undefined
+      program.getSourceFileMetadata("/proj/a.ts") === undefined
         ? null
         : program.getSemanticDiagnostics("/proj/a.ts"),
     );
