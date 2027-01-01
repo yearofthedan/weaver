@@ -7,7 +7,11 @@ import {
   type FixtureName,
   fixtureTest as test,
 } from '../../../__testHelpers__/helpers.js';
-import { killDaemon, spawnAndWaitForReady } from '../../../__testHelpers__/process-helpers.js';
+import {
+  callDaemonSocket,
+  killDaemon,
+  spawnAndWaitForReady,
+} from '../../../__testHelpers__/process-helpers.js';
 import { NodeFileSystem } from '../../../ports/node-filesystem.js';
 import { daemonFiles } from './paths.js';
 import { removeDaemonFiles } from './remove-daemon-files.js';
@@ -136,6 +140,34 @@ describe('the retire request', () => {
     caller.close();
     expect(await exited).toBe(0);
     expect(() => process.kill(pid, 0)).toThrow();
+  });
+
+  test('leaves the files of a new daemon started while it retires', async ({
+    seedNamedFixture,
+    seedInlineFixture,
+  }) => {
+    const { dir, proc } = await start(seedNamedFixture, seedInlineFixture);
+    const retiredPid = pidOf(dir);
+    const exited = exitCode(proc);
+    const caller = await openConnection(daemonFiles(dir).socket);
+    send(caller, { method: 'retire', params: { usedAt: usedAtOf(dir) } });
+    expect(await caller.nextReply()).toEqual({ status: 'success', retiring: true });
+
+    const successor = await spawnAndWaitForReady(['daemon', '--workspace', dir]);
+    procs.push(successor);
+    const successorPid = pidOf(dir);
+    expect(successorPid).not.toBe(retiredPid);
+
+    caller.close();
+    expect(await exited).toBe(0);
+
+    expect(fs.existsSync(daemonFiles(dir).socket)).toBe(true);
+    expect(fs.existsSync(daemonFiles(dir).lockfile)).toBe(true);
+    expect(pidOf(dir)).toBe(successorPid);
+    expect(() => process.kill(successorPid, 0)).not.toThrow();
+    expect(await callDaemonSocket(dir, { method: 'ping', params: {} })).toMatchObject({
+      status: 'success',
+    });
   });
 
   test('declines while another caller is connected', async ({
