@@ -306,7 +306,7 @@ The replacement template always outputs `from ${quote}${rel}${quote}` (single sp
 The implementation prepends `**/` for patterns without `/`, producing regex `^.*/[^/]*\.ts$`. This requires at least one directory separator before the basename. Root-level files (e.g. `"foo.ts"`) never match. Tests must assert `"src/foo.ts"` not `"foo.ts"`.
 
 **The binary skip (`readTextFile`, `src/operations/read-text-file.ts`) is exercised by writing a real file with a null byte.**
-Use `Buffer.concat([Buffer.from("text"), Buffer.from([0x00]), Buffer.from("more")])` and write via `fs.writeFileSync`. The binary skip is only triggered when the file is read during `searchText`, not during the glob walk.
+Use `Buffer.concat([Buffer.from("text"), Buffer.from([0x00]), Buffer.from("more")])` and write via `fs.writeFileSync`. The binary skip is only triggered when the file is read during `searchText` or pattern-mode `replaceText`, not during the glob walk.
 
 **`filter(Boolean)` in the git path is an equivalent mutant.**
 After `split("\n")`, the subsequent `.filter((line) => extSet.has(path.extname(line)))` also filters empty strings (since `path.extname("")` is `""`, which is never in the extension set). Removing `filter(Boolean)` produces identical output. Accept this survivor.

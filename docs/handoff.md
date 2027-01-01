@@ -87,6 +87,8 @@ These came from using weaver on real work, where a gap costs a user something.
 
 Real gains that nothing else is blocked on.
 
+- **`search-text` reports a match for an anchored pattern that `replace-text` does not replace** `[needs design]` — **Measured 2027-01-01** with the built CLI: on a file holding `one\nneedle\n`, `search-text` with `^needle` matched line 2, and `replace-text` with the same pattern answered `status: "success"`, `replacementCount: 0`. `searchText` applies the pattern to each line (`appendMatchesInText`, `src/operations/searchText.ts`); `replaceText` applies it to the whole file without the `m` flag (`applyPatternReplace`, `src/operations/replaceText.ts`). Design: which of the two meanings `^` has in both commands.
+
 - **`extract-function` writes the new function unformatted** `[needs design]` — `applyExtractSymbol` (`extract-symbol.ts`) passes `{}` as `getEditsForRefactor`'s format options, so the body comes back unindented with no spaces around operators or after commas (`function add(x: number,y: number) {\nreturn x+y;\n}`), and the call site loses its comma space too. **Measured 2026-12-22:** the same refactor with `ts.getDefaultFormatCodeSettings("\n")` returns `function add(x: number, y: number) {\n    return x + y;\n}` — formatted, but at four-space indent, which is not what a two-space project wants either. Decide where the settings come from (the project's editorconfig or formatter config, the indent of the surrounding code, a fixed default). The four success cases in `src/operations/extractFunction.scenarios/` pin today's output; update their `## Then` with the fix.
 
 Cheap and unblocked first — none of these needs a spec session.
