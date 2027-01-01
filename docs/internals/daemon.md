@@ -46,13 +46,13 @@ The engine is loaded lazily on the first request; the dispatcher resolves it thr
 
 An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
 
-If the socket file exists but the process is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned. The same happens when the lockfile's pid is alive but the socket refuses connections: the ping fails with `ECONNREFUSED`, so the pid now belongs to another process, and the files are removed and a daemon spawned. That pid is never signalled, because it is not the daemon's.
+If the socket file exists but the pid in its lockfile is not running (stale lockfile), the stale socket and lockfile are removed and a new daemon is spawned. The same happens when that pid is running but the ping fails with `ECONNREFUSED`. The pid then belongs to another process, so it is never signalled.
 
 ## Auto-spawn
 
 An operation command auto-spawns the daemon if none is running for the workspace. The spawned daemon runs as a detached, unref'd child process so it outlives the command that created it. Once the ready signal arrives, `spawnDaemon` destroys the child's piped stderr as well as calling `child.unref()`: the pipe is a separate handle, and leaving it open keeps the parent's event loop alive.
 
-Every operation command sends its request through `requestDaemon` (`src/adapters/daemon/lifecycle/request-daemon.ts`), which ensures a daemon first. A daemon can still exit between that check and the request. When connecting fails with `ENOENT` or `ECONNREFUSED`, nothing was sent, so `requestDaemon` ensures a daemon and sends the request once more. It does not retry any other failure, because the daemon may already have written files. The command returns `DAEMON_STARTING` when the second attempt cannot connect either, when the daemon closes the connection before a complete reply, or when the call times out (`classifyDaemonError`, `src/adapters/cli/classify-error.ts`).
+Every operation command sends its request through `requestDaemon` (`src/adapters/daemon/lifecycle/request-daemon.ts`), which finds or spawns a daemon and then connects. The daemon can exit between those two steps, so when connecting fails with `ENOENT` or `ECONNREFUSED`, `requestDaemon` repeats both once. It retries no other failure, because the daemon may already have written files. `classifyDaemonError` (`src/adapters/cli/classify-error.ts`) decides which failures the caller sees as [`DAEMON_STARTING`](../reference/error-codes.md#daemon-and-protocol).
 
 ## Readiness
 

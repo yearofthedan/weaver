@@ -39,7 +39,7 @@ pnpm test:mutate:eval         # the eval harness lane (seconds); test:mutate:eva
 
 Tests that use `runBuiltCliCommand` (`src/__testHelpers__/process-helpers.ts`) run `dist/`, not `src/`, because build identity is only observable on the built entry. They need `pnpm build` first; `pnpm check` builds before it tests.
 
-Each test file runs with `HOME` set to its own temporary directory (`src/__testHelpers__/test-home.ts`), so the daemons it starts are separate from yours. Keep that file first in `setupFiles`, because `paths.ts` reads the home directory when it is imported.
+Each test file runs with `HOME` set to its own temporary directory (`src/__testHelpers__/test-home.ts`), so the daemons it starts are separate from yours.
 
 `src/__testHelpers__/test-cleanup.ts` deletes git's repository-discovery variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest) from the test process. A git hook exports them, and a child `git` that inherits them ignores its `cwd`. In a linked worktree `GIT_DIR` is absolute, so a test's `git commit` in a temp directory would write into the real repository.
 

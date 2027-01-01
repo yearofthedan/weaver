@@ -37,8 +37,8 @@ This overrides the `mutate` array from the config. Useful when checking mutation
 **`vitest.related: true` hangs the dry run — do not enable it.**
 Measured 2026-09-12 against a fixed 394-mutant, four-file scope: with `related: false` the initial test run completes in 108s, and with `related: true` it never completes — `DryRunExecutor` gave up after 16m40s with `Initial test run timed out!`, so the run produced no score at all. This supersedes an earlier note calling it "harmless and may help slightly"; it is not harmless. The cause was not isolated, so treat the timeout as the observed behaviour rather than a known mechanism.
 
-**Stryker must run tests in the `forks` pool.**
-In a worker thread, `os.homedir()` ignores a change to `process.env.HOME`, so tests in the `threads` pool would use your real `~/.cache/weaver`.
+**Keep `vitest.pool: 'forks'` in `stryker.config.mjs`.**
+`src/__testHelpers__/test-home.ts` gives each test file its own `HOME`. Stryker's default pool is `threads`, where `os.homedir()` ignores that change, so tests would use your real `~/.cache/weaver`.
 
 **The incremental cache is keyed on source text alone — a config or Stryker upgrade does not invalidate it.**
 `incremental-differ.js` compares only the source of each source and test file (`performFileDiff(oldFile.source, currentFileSource, ...)`). There is no Stryker version check and no config hash, and the `schemaVersion` field the reporter writes is never read back. So narrowing the `mutate` array or bumping Stryker leaves every prior verdict in place: observed 2026-09-12, the tracked cache still held `src/daemon/*` and `src/ts-engine/*` entries from a broader scope that is now commented out, across a v9 to v10 upgrade. Delete the incremental file after either kind of change — a stale entry reports a cached verdict as if it were fresh, which is the one case where the cache gives you an unearned green.
