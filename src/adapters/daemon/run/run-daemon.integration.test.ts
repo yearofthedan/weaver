@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as net from 'node:net';
 import * as path from 'node:path';
-import { afterEach, describe, expect, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   FIXTURES,
   type FixtureName,
@@ -13,9 +13,10 @@ import {
   spawnAndWaitForReady,
 } from '../../../__testHelpers__/process-helpers.js';
 import { NodeFileSystem } from '../../../ports/node-filesystem.js';
-import { isDaemonAlive } from './is-daemon-alive.js';
-import { daemonFiles } from './paths.js';
-import { removeDaemonFiles } from './remove-daemon-files.js';
+import { isDaemonAlive } from '../lifecycle/is-daemon-alive.js';
+import { daemonFiles } from '../lifecycle/paths.js';
+import { removeDaemonFiles } from '../lifecycle/remove-daemon-files.js';
+import { runDaemon } from './run-daemon.js';
 
 const nodeFs = new NodeFileSystem();
 
@@ -255,5 +256,30 @@ describe('daemon command', () => {
     });
 
     expect(response).toMatchObject({ status: 'error', error: 'FILE_NOT_FOUND' });
+  });
+});
+
+describe('runDaemon validation', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('writes VALIDATION_ERROR and exits 1 when workspace does not exist', async () => {
+    const writeSpy = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('EXIT');
+    });
+
+    await expect(
+      runDaemon({
+        workspace: '/nonexistent/path/xyz_test_abc',
+        fs: nodeFs,
+        createEngine: () => Promise.reject(new Error('no engine in this test')),
+      }),
+    ).rejects.toThrow('EXIT');
+
+    const output = writeSpy.mock.calls.map(([chunk]) => String(chunk)).join('');
+    expect(output).toContain('"VALIDATION_ERROR"');
+    expect(exitSpy).toHaveBeenCalledWith(1);
   });
 });

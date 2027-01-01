@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { Command, type CommanderError } from 'commander';
 import { NodeFileSystem } from '../../ports/node-filesystem.js';
 import type { EngineFactory } from '../daemon/freshness/engine-factory.js';
-import { runDaemon } from '../daemon/lifecycle/run-daemon.js';
 import { runStop } from '../daemon/lifecycle/run-stop.js';
+import { runDaemon } from '../daemon/run/run-daemon.js';
 import { runInstallSkills } from './install-skills.js';
 import { registerOperationSubcommands } from './operations.js';
 
