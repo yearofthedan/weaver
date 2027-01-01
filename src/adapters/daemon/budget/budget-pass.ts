@@ -1,0 +1,140 @@
+import * as path from 'node:path';
+import type { DirEntry, FileSystem } from '../../../ports/filesystem.js';
+import { readLockfileAt } from '../lifecycle/read-lockfile-at.js';
+import { askRetire } from './ask-retire.js';
+import { daemonMemoryBytes } from './daemon-memory.js';
+import type { ProcessInfo } from './process-list.js';
+import { readProcesses } from './process-list.js';
+
+export interface BudgetPassOpts {
+  cacheDir: string;
+  budgetBytes: number;
+  fs: FileSystem;
+  usedAt: () => number;
+  processes?: () => Promise<ProcessInfo[] | null>;
+}
+
+interface DaemonLockfile {
+  pid: number;
+  sockPath: string;
+  usedAt: number | null;
+}
+
+interface CountedDaemon extends DaemonLockfile {
+  bytes: number;
+}
+
+interface RetireTarget {
+  pid: number;
+  sockPath: string;
+  usedAt: number;
+  bytes: number;
+}
+
+const LOCKFILE_NAME = /^[0-9a-f]{16}\.pid$/;
+const SOCKET_SUFFIX = '.sock';
+const DAEMON_ARG = 'daemon';
+const RETIRE_TIMEOUT_MS = 1_000;
+
+function listCacheDir(fs: FileSystem, cacheDir: string): DirEntry[] {
+  try {
+    return fs.readdir(cacheDir);
+  } catch {
+    return [];
+  }
+}
+
+function daemonLockfiles(fs: FileSystem, cacheDir: string): DaemonLockfile[] {
+  const lockfiles: DaemonLockfile[] = [];
+  for (const entry of listCacheDir(fs, cacheDir)) {
+    if (!entry.isFile() || !LOCKFILE_NAME.test(entry.name)) continue;
+    const lock = readLockfileAt(path.join(cacheDir, entry.name), fs);
+    if (lock === null) continue;
+    const base = entry.name.slice(0, -'.pid'.length);
+    lockfiles.push({
+      pid: lock.pid,
+      sockPath: path.join(cacheDir, `${base}${SOCKET_SUFFIX}`),
+      usedAt: lock.usedAt ?? null,
+    });
+  }
+  return lockfiles;
+}
+
+function countedDaemons(rows: ProcessInfo[], fs: FileSystem, cacheDir: string): CountedDaemon[] {
+  const counted: CountedDaemon[] = [];
+  const seen = new Set<number>();
+  for (const lockfile of daemonLockfiles(fs, cacheDir)) {
+    if (seen.has(lockfile.pid)) continue;
+    if (!rows.some((row) => row.pid === lockfile.pid && row.args.includes(DAEMON_ARG))) continue;
+    seen.add(lockfile.pid);
+    counted.push({ ...lockfile, bytes: daemonMemoryBytes(rows, lockfile.pid) });
+  }
+  return counted;
+}
+
+function oldestAskable(
+  counted: CountedDaemon[],
+  selfUsedAt: number,
+  asked: Set<number>,
+): RetireTarget | undefined {
+  let target: RetireTarget | undefined;
+  let oldest = Infinity;
+  for (const daemon of counted) {
+    const { usedAt } = daemon;
+    if (usedAt === null || usedAt >= selfUsedAt || usedAt >= oldest) continue;
+    if (asked.has(daemon.pid)) continue;
+    target = { pid: daemon.pid, sockPath: daemon.sockPath, usedAt, bytes: daemon.bytes };
+    oldest = usedAt;
+  }
+  return target;
+}
+
+async function retireUntilUnder(
+  counted: CountedDaemon[],
+  selfUsedAt: number,
+  budgetBytes: number,
+): Promise<void> {
+  const asked = new Set<number>();
+  let total = counted.reduce((sum, daemon) => sum + daemon.bytes, 0);
+  while (total > budgetBytes) {
+    const target = oldestAskable(counted, selfUsedAt, asked);
+    if (target === undefined) break;
+    asked.add(target.pid);
+    const answer = await askRetire(target.sockPath, target.usedAt, RETIRE_TIMEOUT_MS);
+    if (answer.retiring || !answer.reachable) total -= target.bytes;
+  }
+}
+
+export function createBudgetPass(opts: BudgetPassOpts): () => Promise<void> {
+  const read = opts.processes ?? readProcesses;
+  let inFlight: Promise<void> | null = null;
+  let again = false;
+
+  async function pass(): Promise<void> {
+    const rows = await read();
+    if (rows === null) return;
+    const counted = countedDaemons(rows, opts.fs, opts.cacheDir);
+    await retireUntilUnder(counted, opts.usedAt(), opts.budgetBytes);
+  }
+
+  async function run(): Promise<void> {
+    try {
+      do {
+        again = false;
+        await pass();
+      } while (again);
+    } finally {
+      inFlight = null;
+    }
+  }
+
+  return () => {
+    const running = inFlight;
+    if (running !== null) {
+      again = true;
+      return running;
+    }
+    inFlight = run();
+    return inFlight;
+  };
+}
