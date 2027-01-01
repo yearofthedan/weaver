@@ -38,7 +38,7 @@ Every failed tool call returns `{ "status": "error", "error": "<CODE>", "message
 
 | Code | Meaning | Retry? |
 | --- | --- | --- |
-| `DAEMON_STARTING` | The daemon is still loading the project graph. | **Yes** — retry shortly. |
+| `DAEMON_STARTING` | The daemon could not be reached, closed the connection before replying, or did not reply in time. | **Yes** — retry shortly. After a command that writes, check the files first, because the daemon may already have changed them. |
 | `UNKNOWN_METHOD` | The daemon does not implement the requested method (version mismatch). | No — restart the daemon to pick up the new version. |
 | `INTERNAL_ERROR` | Unexpected failure inside weaver itself. | Maybe — the response carries `message` and `stack`; include both when reporting it. |
 
