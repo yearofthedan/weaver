@@ -1,5 +1,4 @@
 {
   "image": "mcr.microsoft.com/devcontainers/javascript-node:26",
-  "forwardPorts": [3000, 5173, 8080],
   "postCreateCommand": "pnpm install"
 }
