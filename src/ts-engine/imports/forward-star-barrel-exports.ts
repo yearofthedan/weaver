@@ -1,5 +1,7 @@
+import * as path from "node:path";
 import { type ExportDeclaration, Node, type SourceFile, SyntaxKind } from "ts-morph";
 import type { WorkspaceScope } from "../../domain/workspace-scope.js";
+import { JS_EXTENSIONS } from "../../utils/extensions.js";
 import { matchNewLine } from "../project/match-new-line.js";
 import { isPlainStar } from "./plain-star.js";
 import { repoint } from "./repoint.js";
@@ -26,6 +28,7 @@ export function forwardThroughStarBarrels(
       scope.recordSkipped(barrel.getFilePath());
       continue;
     }
+    if (!value && JS_EXTENSIONS.has(path.extname(barrel.getFilePath()))) continue;
     const star = starsOfBarrel.find((each) => each.isTypeOnly() !== value) ?? starsOfBarrel[0];
     addForward(star, symbolName, dest, value);
     changed.push(barrel);
