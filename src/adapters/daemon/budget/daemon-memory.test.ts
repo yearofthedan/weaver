@@ -1,6 +1,11 @@
 import type { ChildProcess } from 'node:child_process';
-import { spawn } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
+import {
+  killTree,
+  rowWith,
+  spawnProcessTree,
+  whenReady,
+} from '../../../__testHelpers__/process-tree.js';
 import { daemonMemoryBytes } from './daemon-memory.js';
 import type { ProcessInfo } from './process-list.js';
 import { readProcesses } from './process-list.js';
@@ -10,46 +15,6 @@ const CHILD_MARKER = 'wv-memory-child';
 const CHILD_READY = 'wv-memory-child-ready';
 const HELD_BYTES = 48 * 1024 * 1024;
 
-function spawnParent(): ChildProcess {
-  const childScript = [
-    `const held = Buffer.alloc(${HELD_BYTES}, 1);`,
-    `process.stdout.write('${CHILD_READY}\\n');`,
-    'setTimeout(() => {}, 60000);',
-  ].join('\n');
-  const parentScript = [
-    "const { spawn } = require('node:child_process');",
-    `spawn(process.execPath, ['-e', ${JSON.stringify(childScript)}, '${CHILD_MARKER}'], { stdio: ['ignore', 'inherit', 'ignore'] });`,
-    'setTimeout(() => {}, 60000);',
-  ].join('\n');
-  return spawn(process.execPath, ['-e', parentScript, PARENT_MARKER], {
-    stdio: ['ignore', 'pipe', 'ignore'],
-    detached: true,
-  });
-}
-
-function whenReady(proc: ChildProcess): Promise<void> {
-  return new Promise((resolve) => {
-    let seen = '';
-    proc.stdout?.on('data', (chunk: Buffer) => {
-      seen += chunk.toString();
-      if (seen.includes(CHILD_READY)) resolve();
-    });
-  });
-}
-
-function killTree(proc: ChildProcess): void {
-  if (proc.pid === undefined) return;
-  try {
-    process.kill(-proc.pid, 'SIGKILL');
-  } catch {
-    proc.kill('SIGKILL');
-  }
-}
-
-function rowWith(rows: ProcessInfo[], marker: string): ProcessInfo | undefined {
-  return rows.find((row) => row.args.includes(marker));
-}
-
 describe('daemonMemoryBytes', () => {
   const procs: ChildProcess[] = [];
 
@@ -58,9 +23,12 @@ describe('daemonMemoryBytes', () => {
   });
 
   async function startedRows(): Promise<ProcessInfo[]> {
-    const proc = spawnParent();
+    const proc = spawnProcessTree(
+      { parent: PARENT_MARKER, child: CHILD_MARKER, ready: CHILD_READY },
+      { heldBytes: HELD_BYTES },
+    );
     procs.push(proc);
-    await whenReady(proc);
+    await whenReady(proc, CHILD_READY);
     return (await readProcesses()) ?? [];
   }
 

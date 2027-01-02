@@ -5,49 +5,18 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fixtureTest as test } from '../../../__testHelpers__/helpers.js';
+import {
+  killTree,
+  rowWith,
+  spawnProcessTree,
+  whenReady,
+} from '../../../__testHelpers__/process-tree.js';
 import type { ProcessInfo } from './process-list.js';
 import { readProcesses } from './process-list.js';
 
 const PARENT_MARKER = 'wv-process-parent';
 const CHILD_MARKER = 'wv-process-child';
 const CHILD_READY = 'wv-process-child-ready';
-
-function spawnTree(): ChildProcess {
-  const childScript = `process.stdout.write('${CHILD_READY}\\n');setTimeout(()=>{},60000)`;
-
-  const parentScript = [
-    "const { spawn } = require('node:child_process');",
-    `spawn(process.execPath, ['-e', ${JSON.stringify(childScript)}, '${CHILD_MARKER}'], { stdio: ['ignore', 'inherit', 'ignore'] });`,
-    'setTimeout(() => {}, 60000);',
-  ].join('\n');
-  return spawn(process.execPath, ['-e', parentScript, PARENT_MARKER], {
-    stdio: ['ignore', 'pipe', 'ignore'],
-    detached: true,
-  });
-}
-
-function whenReady(proc: ChildProcess): Promise<void> {
-  return new Promise((resolve) => {
-    let seen = '';
-    proc.stdout?.on('data', (chunk: Buffer) => {
-      seen += chunk.toString();
-      if (seen.includes(CHILD_READY)) resolve();
-    });
-  });
-}
-
-function killTree(proc: ChildProcess): void {
-  if (proc.pid === undefined) return;
-  try {
-    process.kill(-proc.pid, 'SIGKILL');
-  } catch {
-    proc.kill('SIGKILL');
-  }
-}
-
-function rowWith(rows: ProcessInfo[], marker: string): ProcessInfo | undefined {
-  return rows.find((row) => row.args.includes(marker));
-}
 
 describe('readProcesses', () => {
   const procs: ChildProcess[] = [];
@@ -58,9 +27,13 @@ describe('readProcesses', () => {
   });
 
   async function startTree(): Promise<void> {
-    const proc = spawnTree();
+    const proc = spawnProcessTree({
+      parent: PARENT_MARKER,
+      child: CHILD_MARKER,
+      ready: CHILD_READY,
+    });
     procs.push(proc);
-    await whenReady(proc);
+    await whenReady(proc, CHILD_READY);
   }
 
   async function expectTree(source: 'proc' | 'ps'): Promise<ProcessInfo[]> {
