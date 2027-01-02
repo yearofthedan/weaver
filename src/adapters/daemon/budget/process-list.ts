@@ -18,7 +18,7 @@ export interface ProcessListOpts {
 
 const PROC_ROOT = '/proc';
 const PS_PATH = '/bin/ps';
-const PS_ARGS = ['-eo', 'pid=,ppid=,rss=,args='];
+const PS_ARGS = ['-ww', '-eo', 'pid=,ppid=,rss=,args='];
 const PS_LINE = /^\s*(\d+)\s+(\d+)\s+(\d+)\s?(.*)$/;
 const PID_LINE = /^Pid:\s+(\d+)/m;
 const PPID_LINE = /^PPid:\s+(\d+)/m;

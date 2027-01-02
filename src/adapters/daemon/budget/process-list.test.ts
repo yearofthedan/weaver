@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -94,6 +95,24 @@ describe('readProcesses', () => {
 
   it('reports the same rows from /bin/ps', async () => {
     await expectTree('ps');
+  });
+
+  test('keeps a long command line whole when COLUMNS is small', async ({ dir }) => {
+    vi.stubEnv('COLUMNS', '40');
+    const longPath = path.join(dir, 'x'.repeat(120), 'daemon-marker');
+    const script = "process.stdout.write('ready\\n');setTimeout(() => {}, 60000)";
+    const proc = spawn(process.execPath, ['-e', script, longPath], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    try {
+      if (proc.stdout === null) throw new Error('no stdout');
+      await once(proc.stdout, 'data');
+      const rows = (await readProcesses({ source: 'ps' })) ?? [];
+
+      expect(rowWith(rows, longPath)?.args).toContain(longPath);
+    } finally {
+      proc.kill('SIGKILL');
+    }
   });
 
   test('never runs a program named ps earlier on PATH', async ({ dir }) => {
