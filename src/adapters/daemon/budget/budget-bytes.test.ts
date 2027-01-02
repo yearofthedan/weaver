@@ -17,4 +17,8 @@ describe('budgetBytes', () => {
   it('ignores a limit of zero', () => {
     expect(budgetBytes({ totalMemBytes: 8_000_000, constrainedBytes: 0 })).toBe(2_000_000);
   });
+
+  it('ignores a negative limit', () => {
+    expect(budgetBytes({ totalMemBytes: 8_000_000, constrainedBytes: -1 })).toBe(2_000_000);
+  });
 });

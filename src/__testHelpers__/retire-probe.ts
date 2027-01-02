@@ -1,6 +1,6 @@
 import * as net from 'node:net';
 
-export type RetireReply = 'agrees' | 'declines' | 'unfielded' | 'partial' | 'dribbles';
+export type RetireReply = 'agrees' | 'declines' | 'unfielded' | 'partial' | 'dribbles' | 'closes';
 
 export interface RetireProbe {
   asked: number[];
@@ -8,7 +8,7 @@ export interface RetireProbe {
   close: () => Promise<void>;
 }
 
-const REPLIES: Record<Exclude<RetireReply, 'dribbles'>, string> = {
+const REPLIES: Record<Exclude<RetireReply, 'dribbles' | 'closes'>, string> = {
   agrees: '{"status":"success","retiring":true}\n',
   declines: '{"status":"success","retiring":false}\n',
   unfielded: '{"status":"success"}\n',
@@ -26,6 +26,10 @@ export async function startRetireProbe(sockPath: string, reply: RetireReply): Pr
     if (reply === 'dribbles') {
       const timer = setInterval(() => socket.write(' '), DRIBBLE_MS);
       socket.on('close', () => clearInterval(timer));
+      return;
+    }
+    if (reply === 'closes') {
+      socket.destroy();
       return;
     }
     socket.write(REPLIES[reply]);

@@ -13,13 +13,11 @@ export function readLockfileAt(pidPath: string, fs: FileSystem): Lockfile | null
       startedAt?: unknown;
       usedAt?: unknown;
     };
-    if (typeof parsed !== 'object' || parsed === null) return null;
     const { pid, startedAt, usedAt } = parsed;
-    if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return null;
+    if (!Number.isInteger(pid) || Number(pid) <= 0) return null;
     if (typeof startedAt !== 'number') return null;
-    if (usedAt !== undefined && (typeof usedAt !== 'number' || !Number.isFinite(usedAt)))
-      return null;
-    return { pid, startedAt, usedAt };
+    if (usedAt !== undefined && !Number.isFinite(usedAt)) return null;
+    return { pid: Number(pid), startedAt, usedAt: usedAt as number | undefined };
   } catch {
     return null;
   }

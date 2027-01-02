@@ -103,4 +103,63 @@ describe('handleSocketRequest', () => {
       false,
     );
   });
+
+  it('reports the JSON parse error for a line that is not JSON', async () => {
+    const { socket, onHandled, handle } = harness();
+    const line = 'not json {{';
+    let parseMessage = '';
+    try {
+      JSON.parse(line);
+    } catch (error) {
+      parseMessage = error instanceof Error ? error.message : String(error);
+    }
+
+    await handle(line);
+
+    const response = { status: 'error', error: 'PARSE_ERROR', message: parseMessage };
+    expect(socket.write).toHaveBeenCalledExactlyOnceWith(`${JSON.stringify(response)}\n`);
+    expect(onHandled).toHaveBeenCalledExactlyOnceWith(
+      'unknown',
+      expect.any(Number),
+      response,
+      false,
+    );
+  });
+
+  it('joins every envelope validation message', async () => {
+    const { socket, onHandled, handle } = harness();
+
+    await handle('{"method":"","params":"x"}');
+
+    const response = {
+      status: 'error',
+      error: 'PARSE_ERROR',
+      message: 'method is required; Invalid input: expected record, received string',
+    };
+    expect(socket.write).toHaveBeenCalledExactlyOnceWith(`${JSON.stringify(response)}\n`);
+    expect(onHandled).toHaveBeenCalledExactlyOnceWith(
+      'unknown',
+      expect.any(Number),
+      response,
+      false,
+    );
+  });
+
+  it('reports the time the request took', async () => {
+    const { onHandled, handle } = harness();
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValueOnce(1_000).mockReturnValueOnce(1_042);
+    try {
+      await handle('{"method":"ping","params":{}}');
+    } finally {
+      now.mockRestore();
+    }
+
+    expect(onHandled).toHaveBeenCalledExactlyOnceWith(
+      'ping',
+      42,
+      { status: 'success', buildId: 1700000000000 },
+      true,
+    );
+  });
 });

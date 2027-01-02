@@ -76,6 +76,17 @@ describe('askRetire', () => {
     });
   });
 
+  test('reports a daemon that closes without a reply as reached, and not retiring', async ({
+    dir,
+  }) => {
+    await probeAt(dir, 'closes');
+
+    expect(await askRetire(path.join(dir, 'daemon.sock'), USED_AT, 1_000)).toEqual({
+      retiring: false,
+      reachable: true,
+    });
+  });
+
   test('treats an answer that never finishes as reached, and not retiring', async ({ dir }) => {
     const probe = await probeAt(dir, 'partial');
 

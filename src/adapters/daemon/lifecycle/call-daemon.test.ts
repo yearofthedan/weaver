@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { callDaemon } from './call-daemon.js';
 
 let sockPath: string;
@@ -39,6 +39,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await closeServer();
   if (fs.existsSync(sockPath)) fs.unlinkSync(sockPath);
 });
@@ -62,6 +63,23 @@ describe('callDaemon timeout', () => {
     await expect(callDaemon(sockPath, { method: 'rename', params: {} }, 1000)).resolves.toEqual(
       response,
     );
+  });
+});
+
+describe('callDaemon total timeout', () => {
+  it('clears the total timeout once the connection closes', async () => {
+    vi.useFakeTimers();
+    const closed: Promise<unknown>[] = [];
+    await listenAgain((conn) => {
+      closed.push(once(conn, 'close'));
+      conn.once('data', () => conn.write(`${JSON.stringify({ status: 'success' })}\n`));
+    });
+
+    await callDaemon(sockPath, { method: 'rename', params: {} }, 1000, 1000);
+    await Promise.all(closed);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

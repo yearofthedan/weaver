@@ -328,6 +328,48 @@ describe('createBudgetPass', () => {
     expect(daemon.asked).toEqual([200]);
   });
 
+  test('keeps the first daemon when two have the same oldest use time', async ({ dir }) => {
+    const fs = cacheWith(dir, {
+      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT, 10),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, 100, 1),
+      [`${DAEMON_B}.pid`]: lockfile(PID_B, 100, 1),
+    });
+    const first = await probeAt(dir, DAEMON_A, 'agrees');
+    const second = await probeAt(dir, DAEMON_B, 'agrees');
+
+    await runPass({
+      dir,
+      fs,
+      rows: [daemonRow(SELF_PID, 150), daemonRow(PID_A, 100), daemonRow(PID_B, 100)],
+      budgetBytes: 250 * MEGABYTE,
+    });
+
+    expect(first.asked).toEqual([100]);
+    expect(second.asked).toEqual([]);
+  });
+
+  test('starts a new pass after the previous one finishes', async ({ dir }) => {
+    const fs = cacheWith(dir, {});
+    let calls = 0;
+    const startPass = createBudgetPass({
+      cacheDir: dir,
+      budgetBytes: 0,
+      fs,
+      selfPid: SELF_PID,
+      usedAt: () => SELF_USED_AT,
+      processes: async () => {
+        calls++;
+        return [];
+      },
+    });
+
+    await startPass();
+    expect(calls).toBe(1);
+
+    await startPass();
+    expect(calls).toBe(2);
+  });
+
   test('asks the next daemon along when one declines, and asks it only once', async ({ dir }) => {
     const fs = cacheWith(dir, {
       [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),

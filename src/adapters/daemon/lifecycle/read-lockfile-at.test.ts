@@ -53,6 +53,8 @@ describe('readLockfileAt', () => {
     ['a file that is not JSON', 'not json {{{'],
     ['an array', '[1,2,3]'],
     ['an empty file', ''],
+    ['null', 'null'],
+    ['a number', '42'],
   ])('reads nothing from %s', (_label, content) => {
     expect(readLockfileWith(content)).toBeNull();
   });

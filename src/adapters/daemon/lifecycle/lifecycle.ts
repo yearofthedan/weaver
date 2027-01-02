@@ -110,9 +110,6 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
   let watcher: DaemonWatcher | undefined;
   let retired = false;
 
-  const openConnections = () => server?.openConnections() ?? 0;
-  const blockingConnections = () => server?.blockingConnections() ?? 0;
-
   function removeFiles(): void {
     logger?.cleanup();
     unlinkEach(fs, [sockPath, pidPath]);
@@ -128,30 +125,36 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
     host.exit(0);
   }
 
-  function retire(): void {
-    if (retired) return;
-    retired = true;
-    if (lockfile.isOurs()) removeFiles();
-    void watcher?.stop();
-    onShutdown?.();
-    exitWhenDrained({ openConnections, isBusy, exit: () => host.exit(0) });
-  }
-
-  function retireIfNotUsedSince(requested: unknown): boolean {
-    if (requested !== lockfile.usedAt() || blockingConnections() > 0) return false;
-    retire();
-    return true;
-  }
-
   host.onSignal('SIGTERM', shutdown);
   host.onSignal('SIGINT', shutdown);
 
   lockfile.start();
 
-  server = startServer();
-  server.listen(sockPath);
+  const startedServer = startServer();
+  server = startedServer;
+  startedServer.listen(sockPath);
 
-  watcher = startWatcher();
+  const startedWatcher = startWatcher();
+  watcher = startedWatcher;
+
+  function retire(): void {
+    if (retired) return;
+    retired = true;
+    if (lockfile.isOurs()) removeFiles();
+    void startedWatcher.stop();
+    onShutdown?.();
+    exitWhenDrained({
+      openConnections: () => startedServer.openConnections(),
+      isBusy,
+      exit: () => host.exit(0),
+    });
+  }
+
+  function retireIfNotUsedSince(requested: unknown): boolean {
+    if (requested !== lockfile.usedAt() || startedServer.blockingConnections() > 0) return false;
+    retire();
+    return true;
+  }
 
   signalReady();
 

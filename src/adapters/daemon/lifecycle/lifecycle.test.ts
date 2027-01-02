@@ -540,6 +540,25 @@ describe('daemon lifecycle', () => {
       expect(logger.cleanup).toHaveBeenCalledOnce();
       expect(exit).toHaveBeenCalledExactlyOnceWith(0);
     });
+
+    it('retires without an onShutdown callback', async () => {
+      const fs = new InMemoryFileSystem();
+      const host = makeFakeHost();
+      const lifecycle = await runLifecycle(
+        makeOpts({
+          fs,
+          host,
+          startServer: () => makeFakeServer(),
+          startWatcher: () => makeFakeWatcher(),
+          signalReady: () => {},
+        }),
+      );
+
+      lifecycle.retire();
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(host.exitCode).toBe(0);
+    });
   });
 
   describe('the lockfile usedAt', () => {
@@ -616,8 +635,11 @@ describe('daemon lifecycle', () => {
       fs.writeFile = () => {
         throw new Error('ENOSPC: no space left on device');
       };
+      vi.useFakeTimers();
+      vi.setSystemTime(atStartup + 1_000);
 
       lifecycle.markUsed();
+      vi.useRealTimers();
 
       expect(lifecycle.usedAt()).toBe(atStartup);
       expect(fs.readFile(LOCK_PATH)).toBe(lockBefore);

@@ -111,4 +111,16 @@ describe('startExitWatch', () => {
 
     expect(exit).not.toHaveBeenCalled();
   });
+
+  it('does not keep the process alive', () => {
+    vi.useRealTimers();
+    const timeouts = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
+    const before = timeouts();
+
+    const { watch } = harness();
+    const after = timeouts();
+    watch.stop();
+
+    expect(after).toBe(before);
+  });
 });
