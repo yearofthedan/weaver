@@ -107,19 +107,21 @@ describe('createRequestServer', () => {
     expect(server.blockingConnections()).toBe(0);
   });
 
-  it('counts a connection that has sent another line, or a partial one', () => {
+  it('counts a connection that has sent another line, and one that adds a partial line after retire', () => {
     const { server } = harness();
     const ping = new EventEmitter();
     const malformed = new EventEmitter();
-    const partial = new EventEmitter();
+    const retiring = new EventEmitter();
     server.emit('connection', ping);
     server.emit('connection', malformed);
-    server.emit('connection', partial);
+    server.emit('connection', retiring);
 
     ping.emit('data', Buffer.from('{"method":"ping","params":{}}\n'));
     malformed.emit('data', Buffer.from('not json\n'));
-    partial.emit('data', Buffer.from('{"method":"retire"'));
+    retiring.emit('data', Buffer.from('{"method":"retire","params":{"usedAt":1}}\n'));
+    expect(server.blockingConnections()).toBe(2);
 
+    retiring.emit('data', Buffer.from('{"method":"ping"'));
     expect(server.blockingConnections()).toBe(3);
   });
 
