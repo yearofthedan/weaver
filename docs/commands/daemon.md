@@ -30,7 +30,7 @@ On ready (stderr):
 { "status": "ready", "workspace": "/absolute/path/to/project" }
 ```
 
-The daemon does not log to stdout. It runs until one of these, and the next command starts a new one:
+The daemon does not log to stdout. It runs until one of these happens:
 
 - it receives SIGTERM or SIGINT;
 - 30 minutes pass with no connection;
@@ -38,7 +38,7 @@ The daemon does not log to stdout. It runs until one of these, and the next comm
 - another daemon has taken over the workspace;
 - weaver's daemons together hold more than a quarter of the machine's memory, or of the container's limit when that is smaller, and this one has been unused for longest.
 
-It finishes a request it is handling before it exits for memory or for another daemon. The idle time, the workspace and the takeover are checked once a minute.
+A signal or a deleted workspace can end it in the middle of a request. The other exits wait for a running request to finish. The idle time, the workspace and the takeover are checked once a minute.
 
 ## Examples
 
@@ -57,7 +57,7 @@ weaver stop --workspace .
 ## Behavior
 
 - One daemon per workspace (keyed by socket path derived from the workspace root).
-- Daemons for different workspaces share one memory budget. With more active workspaces than fit, some calls start cold.
+- When your active workspaces need more than the memory limit above, some calls are slower because they have to start a daemon again.
 - The engine is loaded lazily on the first request.
 - The daemon processes one request at a time (promise-chain mutex). Concurrent socket connections queue.
 - Before each request, the daemon compares the source files it knows with the disk and refreshes the ones that changed.

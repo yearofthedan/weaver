@@ -1,6 +1,6 @@
 # Spike: what weaver's daemons cost in memory, and what can limit them
 
-**Status:** Findings recorded. The daemons share a memory budget ([decision record 3](../adr/0003-how-daemons-are-kept-from-filling-memory.md))
+**Status:** Findings recorded.
 **Date:** 2027-01-01
 **Related:** [daemon internals](../internals/daemon.md)
 
@@ -10,7 +10,7 @@ A script ran the CLI over one temp workspace per case and stopped none of the da
 
 ## Method
 
-A build of `f279f3ca`, run as `node dist/main.js` with a temp `HOME`, on Linux arm64 in a container limited to 5 GB. Resident memory (RSS) comes from `/proc/<pid>/smaps_rollup`. One run each unless stated, so the figures give the order of magnitude. Nothing here was measured on macOS.
+A build of `f279f3ca`, run as `node dist/main.js` with a temp `HOME`, on Linux arm64 in a container limited to 5 GB. Resident memory (RSS) comes from `/proc/<pid>/smaps_rollup`. One run each, so the figures give the order of magnitude. A range in the first row of the table spans its six daemons, and a range in another row spans two readings of one daemon. Nothing here was measured on macOS.
 
 ## Results
 
@@ -18,7 +18,7 @@ A build of `f279f3ca`, run as `node dist/main.js` with a temp `HOME`, on Linux a
 | --- | --- | --- | --- | --- |
 | Two small files | 239-245 MB | 39 MB | about 1 s | not run |
 | A clone of this repo | 396-425 MB | 111-133 MB | 2.3 s | 0.3 s |
-| Generated, 3,000 files and 54,000 lines | 955-961 MB | 468 MB | not recorded | not recorded |
+| Generated, 3,000 files and 54,000 lines | 955-961 MB | 468 MB | 4.9 s | not recorded |
 
 **Daemons start faster than an idle limit can act.** Six cold renames in six workspaces, one after another, took 6.3 s and left six daemons. Eight in parallel took 4.2 s and left 2247 MB resident. Even one after another, the daemons started within a minute would hold about 16 GB.
 

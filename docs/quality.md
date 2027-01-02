@@ -49,10 +49,10 @@ Run `pnpm coverage` for current numbers. They are deliberately not copied here �
 
 Nothing enforces a floor: `vite.config.ts` configures the v8 provider with no `thresholds`, so the run reports and never fails. Read the output as a map of where assertions are thin, not as a gate.
 
-Two areas read low for structural reasons rather than missing tests. Their integration tests spawn the built binary, so the code executing in the child process is invisible to the parent's coverage:
+Two areas read low for structural reasons rather than missing tests. Their integration tests spawn the CLI, so the code executing in the child process is invisible to the parent's coverage:
 
 - **`adapters/cli`** — the CLI is exercised end-to-end through a spawned process.
-- **`adapters/daemon/server` and `adapters/daemon/run`** — `handleSocketRequest` and `runDaemon` only run inside the spawned daemon.
+- **`adapters/daemon/run`** — `runDaemon` does its work inside the spawned daemon.
 
 The terminal table truncates long paths from the left, so two files whose names end alike collapse to the same display row — `ports/node-filesystem.ts` and `adapters/daemon/freshness/recording-filesystem.ts` both print as `...filesystem.ts`, and only one row appears. A new file can therefore look untested when it is fully covered. Read `coverage/lcov.info` for the specific path before concluding a file was missed; a file absent from the table is a display artefact until lcov agrees.
 
@@ -84,7 +84,7 @@ Pass `{ cwd: dir }` to spawn the CLI process with a different working directory.
 If the code under test calls an async operation (e.g. a socket ping) before calling `spawn`, the fake child returned by `mockReturnValue(makeFakeChild())` will have its `setTimeout(0)` fire *before* `child.stderr.on("data", ...)` is registered — the ready event is missed and `spawnDaemon` times out. Fix: use `mockImplementation(() => makeFakeChild())` so the child (and its timer) is created at the moment `spawn` is called, not at test-setup time. Rule of thumb: whenever there is an `await` between calling `mockReturnValue` and the code that sets up event listeners on the returned object, use `mockImplementation` instead.
 
 **`vi.resetModules()` + dynamic `import()` in `beforeEach` for module-level state reset.**
-`ensure-daemon.ts` (and similar modules) use a module-level `let versionVerified = false`. Tests that exercise the "already verified" path require controlling this flag between test cases. The correct approach: call `vi.resetModules()` in `beforeEach`, then `const mod = await import("...")` to get a fresh module instance. Registered `vi.mock()` factories remain active after `vi.resetModules()` (mock registry is separate from module instance cache). Do NOT export the flag for testing — that is the antipattern this pattern replaces.
+`ensure-daemon.ts` (and similar modules) use a module-level `let buildVerified = false`. Tests that exercise the "already verified" path require controlling this flag between test cases. The correct approach: call `vi.resetModules()` in `beforeEach`, then `const mod = await import("...")` to get a fresh module instance. Registered `vi.mock()` factories remain active after `vi.resetModules()` (mock registry is separate from module instance cache). Do NOT export the flag for testing — that is the antipattern this pattern replaces.
 
 **Mocking `process.exit` — use the throw pattern.**
 `vi.spyOn(process, "exit").mockImplementation((() => { throw new Error("EXIT"); }) as () => never)` is the standard pattern for testing code that calls `process.exit` on failure. The throw stops execution at the point the real exit would have, keeping the test hermetic. Always restore with `vi.restoreAllMocks()` in `afterEach`. For paths that do NOT call `process.exit` (happy paths), no mock is needed — await the function directly.

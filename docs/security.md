@@ -52,13 +52,13 @@ The daemon uses newline-delimited JSON over a Unix socket. All values are serial
 
 `spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell. The type check runs the compiler bundled with the `typescript` package, also with an argument array. Its `runExternalCode` option stays off, so a tsconfig cannot make the compiler start another program.
 
-Off Linux, the daemon reads process memory by running `/bin/ps` with fixed arguments. It names the program by its absolute path, so a program called `ps` in a project's `node_modules/.bin` is never run.
+To add up what the daemons hold, a daemon lists every process with its memory use and its command line: from `/proc` on Linux, and by running `/bin/ps` with fixed arguments elsewhere. It names the program by its absolute path, so a program called `ps` in a project's `node_modules/.bin` is never run.
 
 ### 6. Unix socket access control
 
 The daemon socket path is derived from a hash of the workspace path (`src/adapters/daemon/lifecycle/paths.ts`). Access is governed by OS filesystem permissions — only processes running as the same user can connect. No authentication beyond that is implemented, which is appropriate for a single-user dev container.
 
-Daemons read each other's lockfiles in `~/.cache/weaver` and ask each other over the socket to exit. A process running as the same user can write those files, and so can influence which daemon exits. It can also signal a daemon directly.
+Daemons read each other's lockfiles in `~/.cache/weaver` and ask each other over the socket to exit. A process running as the same user can write those files and so influence which daemon exits, but it could already end any daemon with a signal.
 
 ### 7. Workspace root validation (daemon startup)
 
