@@ -68,6 +68,8 @@ The engine manages a per-tsconfig cache internally, so in a monorepo each packag
 
 The type check after a write is answered by a second compiler, TypeScript 7.1 in a child process, while the refactoring operations stay on the TypeScript inside ts-morph — [decision record 1](adr/0001-which-typescript-answers-the-write-check.md) records why.
 
+Each workspace's daemon holds its own engine, and the daemons share a memory budget — [decision record 3](adr/0003-how-daemons-are-kept-from-filling-memory.md) records why.
+
 ---
 
 ## Operation dispatch

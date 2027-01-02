@@ -20,31 +20,37 @@ weaver daemon --workspace /path/to/project
   ├── resolve and validate workspace path
   ├── record the stamp of every workspace source file   ← before a request can load the engine
   ├── register SIGTERM/SIGINT shutdown handlers   ← before anything discoverable
-  ├── write lockfile with PID
+  ├── write lockfile with PID and the time last used
   ├── open Unix socket at ~/.cache/weaver/<workspace-hash>.sock
   ├── start filesystem watcher for the workspace
   └── write ready signal to stderr, wait for connections
 ```
 
-The daemon does not exit when all client sessions disconnect. It runs until one of these, each of which takes the same `shutdown` path in `runLifecycle` and exits 0:
+The daemon does not exit when all client sessions disconnect. It runs until one of these, and then exits 0. The first three take the `shutdown` path in `runLifecycle`, and the last two `retire`:
 
 - **A signal**: SIGTERM or SIGINT, from `weaver stop`, a build-id mismatch, or the user.
-- **30 minutes with no connection or request.** Every socket connection and every request line starts the 30 minutes again, `ping` included, so a daemon that `ensureDaemon` has just pinged is still there for the request that follows, and a client that keeps one connection open is not cut off while it is sending. The exit is skipped while a request is queued or running.
+- **30 minutes with no connection or request.** Every socket connection and every request line starts the 30 minutes again, `ping` included, so a client that keeps one connection open is not cut off while it is sending. The exit is skipped while a request is queued or running.
 - **The workspace is gone.** The root no longer exists, or the directory at its path has a different inode from the one at startup: it was moved, or deleted and cloned again, and the watcher is on the old tree. A root that cannot be read for another reason, such as a permission error, does not count as gone.
+- **The daemons are over their memory budget** and another daemon asked this one to retire ([The shared budget](#the-shared-budget)).
+- **The lockfile no longer holds this daemon's pid.** No new caller can find it.
 
-`startExitWatch` (`src/adapters/daemon/lifecycle/exit-watch.ts`) checks the last two every 60 s on an `unref()`'d interval, so either exit can land up to a minute late. 30 minutes because the two mistakes cost different amounts: an exit taken too early costs the next call one cold start of a few seconds, and an exit not taken holds hundreds of megabytes for days. Neither number is configurable. The workspace is polled so that the check does not rest on how chokidar reports a removed root.
+`startExitWatch` (`src/adapters/daemon/lifecycle/exit-watch.ts`) checks the idle time, the workspace and the lockfile every 60 s on an `unref()`'d interval, so each of these exits can land up to a minute late. 30 minutes because the two mistakes cost different amounts: an exit taken too early costs the next call one cold start of a few seconds, and an exit not taken holds hundreds of megabytes for days. Neither number is configurable. The workspace is polled so that the check does not rest on how chokidar reports a removed root.
 
 The inode check has a limit: a filesystem may give a new directory the number a deleted one had. On ext4, removing a small tree and creating its root again straight away returned the same inode 20 times out of 20 (measured 2026-12-23), and never on tmpfs. A delete and re-clone that both land between two checks can therefore go unnoticed. The daemon then stays until it is stopped, replaced by a new build, or idle for 30 minutes, and since every connection or request starts those 30 minutes again, a workspace in regular use keeps it. The risk is stale answers, if the watcher does not carry over to the new tree. On a flat two-file workspace it did: the surviving daemon answered correctly for the recreated tree and picked up later edits (measured 2026-12-23). Larger trees have not been measured. After `weaver stop`, the next command starts a fresh daemon.
 
-`shutdown` removes the socket, lockfile and log only when the lockfile holds this daemon's own pid. Two cold spawns at once leave two daemons for one workspace, with the second's files in place of the first's, and the first must not delete them when it exits. It also skips `server.close()` in that case, because closing a Unix socket server unlinks its path whoever bound it last. The paths are the ones captured at startup: `daemonFiles` hashes the workspace's realpath, which cannot be resolved once the root is gone.
+`shutdown` removes the socket, lockfile and log only when the lockfile holds this daemon's own pid. Two cold spawns at once can leave two daemons for one workspace, with the second's files in place of the first's, and the first must not delete them when it exits. It also skips `server.close()` in that case, because closing a Unix socket server unlinks its path whoever bound it last. The paths are the ones captured at startup: `daemonFiles` hashes the workspace's realpath, which cannot be resolved once the root is gone.
+
+`retire` is the exit that drops no caller. It removes the socket, lockfile and log at once, if the lockfile is this daemon's, so that no new caller finds the daemon. It then serves callers that had already connected, and exits once no connection is open and the queue is empty. It never calls `server.close()`, which would unlink a successor's socket.
 
 The engine is loaded lazily on the first request; the dispatcher resolves it through `getProjectEngine(workspace)` (`src/adapters/daemon/freshness/engine-provider.ts`).
 
 **Verifying the exits by hand.** `exit-watch.test.ts` covers when each exit fires and `lifecycle.test.ts` what it removes, but the wiring in `runDaemon` runs only in a subprocess. On a fresh build, run any operation against a scratch workspace, delete the workspace, and within about a minute the process and its `~/.cache/weaver` files are gone. For the idle exit, patch `IDLE_TIMEOUT_MS` and `CHECK_INTERVAL_MS` in `dist/adapters/daemon/lifecycle/exit-watch.js` down to a few seconds, run an operation, send a `ping` before the timeout and see the daemon outlive the original deadline, then leave it idle and see it exit and the next operation start a new one. Rebuild afterwards.
 
+For the lockfile exit, delete the daemon's lockfile and see the process exit within about a minute.
+
 ## Daemon discovery
 
-An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon PID so stale sockets can be detected.
+An operation command locates the daemon for a workspace using a socket file at a deterministic path derived from the workspace root (`src/adapters/daemon/lifecycle/paths.ts`). A corresponding lockfile records the daemon's PID, so stale sockets can be detected, and when the daemon was last used (`usedAt`).
 
 `ensureDaemon` removes the socket and lockfile and spawns a new daemon in two cases: the lockfile's pid is not running, or it is running but the ping fails with `ECONNREFUSED`. In the second case the pid belongs to another process, so `ensureDaemon` does not signal it.
 
@@ -97,6 +103,18 @@ The daemon holds two compilers: a ts-morph project per tsconfig, for navigation 
 The timer polls every 60 s on an `unref()`'d interval, so the child can outlive the 5-minute mark by up to a minute, and the timer alone never keeps the daemon alive.
 
 **Verifying the wiring by hand, since no test can.** `runDaemon`, `handleSocketRequest` and the 5-minute timeout are all out of reach of the test lane (subprocess-only, and the constant is not injectable), so the three properties that live only in the wiring — eviction fires, the next check rebuilds, and `ping` does not reset the countdown — are checked by patching `DEFAULT_TIMEOUT_MS` down to a few seconds, rebuilding, spawning the daemon against a fixture, and driving its socket: a write that triggers a cold type check, a second write, a `ping`, then further idle past the patched timeout. The post-idle check must be slow again (the rebuild) and return the same diagnostics as the warm one. Roughly 30 seconds of wall clock. To verify an eviction, check that the `tsc --api` child is gone.
+
+### The shared budget
+
+The daemons of all workspaces share a budget: a quarter of `os.totalmem()`, or of `process.constrainedMemory()` when that is smaller. [Decision record 3](../adr/0003-how-daemons-are-kept-from-filling-memory.md) says why.
+
+After an operation's reply is written, the daemon runs a pass (`src/adapters/daemon/budget/budget-pass.ts`) that no caller waits for. It adds up the resident memory of each daemon with a lockfile in `~/.cache/weaver`, with its direct children, which covers the type-check process. A lockfile counts only while its pid is a running process with `daemon` among its arguments. While the total is over budget, the pass sends `retire` to the daemon with the oldest `usedAt`. It asks only daemons used before itself, so the newest always stays, and gives each 1 s in total to answer.
+
+`usedAt` is set at startup and moves after every handled line except `retire`. A `retire` request carries the `usedAt` the asker read. The daemon declines if that has moved or if another connection is open, and the request queue keeps it from interrupting a request.
+
+A daemon with no `usedAt`, from an older weaver, is counted and not asked. Memory is read from `/proc` on Linux and from `/bin/ps` elsewhere. If it cannot be read, no daemon is asked.
+
+**Verifying the budget by hand.** `budget.integration.test.ts` runs a real daemon with a one-byte budget, so the real share is checked only by hand. On a fresh build, with `HOME` set to a temporary directory, run an operation against more scratch workspaces than fit, and add up the resident memory of the daemons and their children. It settles under the budget. Run `stop` on each afterwards.
 
 ## Implementation notes
 
