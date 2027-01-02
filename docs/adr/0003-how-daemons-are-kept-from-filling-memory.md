@@ -28,9 +28,9 @@ weaver is a command other people install. They meet this problem only once their
 
 weaver's daemons share a memory budget, set as a share of the machine's memory or of the container's limit when that is smaller. When they exceed it, the daemon unused for longest is asked to exit, however recently it was used. A daemon asked to exit does so only between requests, and the one that was just used is never asked.
 
-The speed at which daemons start ruled out relying on an idle time alone, and the spread in their size ruled out a count. The false low-memory reading ruled out reacting to the system. One shared process was ruled out because a crash in it would end every workspace's session, and it would still need a limit.
+The speed at which daemons start ruled out relying on an idle time alone, and the spread in their size ruled out a count. Counting cached files as used memory ruled out exiting when the system is low on memory. One shared process was ruled out because a crash in it would end every workspace's session, and it would still need a limit.
 
-The daemons enforce the budget among themselves, each measuring how much memory the others hold after it finishes an operation. No extra process has to be kept running.
+The daemons enforce the budget among themselves: after finishing an operation, a daemon measures how much memory they all hold. No extra process has to be kept running.
 
 ## Consequences
 

@@ -52,7 +52,7 @@ The daemon uses newline-delimited JSON over a Unix socket. All values are serial
 
 `spawnDaemon` in `src/adapters/daemon/lifecycle/ensure-daemon.ts` uses `spawn(cmd, args)` with an argument array and no `shell: true`. Agent-supplied values never reach a shell. The type check runs the compiler bundled with the `typescript` package, also with an argument array. Its `runExternalCode` option stays off, so a tsconfig cannot make the compiler start another program.
 
-To add up what the daemons hold, a daemon lists every process with its memory use and its command line: from `/proc` on Linux, and by running `/bin/ps` with fixed arguments elsewhere. It names the program by its absolute path, so a program called `ps` in a project's `node_modules/.bin` is never run.
+To measure how much memory weaver's daemons hold, a daemon reads the memory use and command line of every process: from `/proc` on Linux, and by running `/bin/ps` with fixed arguments elsewhere. It runs `ps` by its absolute path, so a program called `ps` in a project's `node_modules/.bin` is never run.
 
 ### 6. Unix socket access control
 

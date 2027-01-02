@@ -161,10 +161,10 @@ Fixed gaps are removed. Remaining survivors by category:
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
 | `is-daemon-alive.ts` | `isDaemonAlive`'s `if (lock === null) return false;` forced to `if (false) return false;` | Equivalent: skipping the early return sends a `null` `lock` into `process.kill(lock.pid, 0)`, `.pid` on `null` throws, caught by the same function's `catch`, same `false` result. |
-| `request-server.ts` | `isRetireLine`'s `catch { return false; }` emptied to `{}` | Equivalent: an empty `catch` returns `undefined`, and the only reader — `if (!isRetireLine(line))` in `handleLine` — sends `undefined` and `false` down the same branch. Hand-applied: the suite stays green. |
+| `request-server.ts` | `isRetireLine`'s `catch { return false; }` emptied to `{}` | Equivalent: an empty `catch` returns `undefined`, and the only reader — `if (!isRetireLine(trimmed))` in `handleLine` — sends `undefined` and `false` down the same branch. Hand-applied: the suite stays green. |
 | `request-server.ts` | the initial `pending: false` in `attachSocket`'s connection state → `true` | Equivalent: `readLines` sets `pending` from the line it holds back before anything reads it, on every chunk, and a connection that has sent no data at all is already counted by `!hasLine` in `countBlocking`. Hand-applied: the suite stays green. |
-| `socket-request.ts` | `RequestEnvelopeSchema` Zod declaration — `ObjectLiteral`/`MethodExpression` mutations on the schema fields | Same class as `operation-specs.ts`'s known noise (see `install-skills.ts`/dispatcher notes below and the general note on declarative Zod schemas) — no logic to mutate, only field declarations. |
-| `run-daemon.ts` | `NoCoverage` on every mutant | It runs only inside a spawned daemon subprocess; see "Process-entry-point code has an inherent in-process coverage gap" below. Expect a scoped score of 0. |
+| `socket-request.ts` | `RequestEnvelopeSchema` Zod declaration — `ObjectLiteral`/`MethodExpression` mutations on the schema fields | The schema only declares fields, so there is no logic to mutate. |
+| `run-daemon.ts` | `NoCoverage` on every mutant | Its only tests are in `*.integration.test.ts` files, which `vitest.stryker.config.ts` excludes. Expect a scoped score of 0. |
 
 **`budget` (`src/adapters/daemon/budget`):**
 
@@ -172,7 +172,7 @@ Fixed gaps are removed. Remaining survivors by category:
 |------|----------|-------------|
 | `ask-retire.ts` | `typeof code === 'string'` forced to `true` | Equivalent: `UNREACHABLE_CODES` holds only strings, so `includes` is already `false` for any other value. |
 | `budget-pass.ts` | `let again = false` → `true` | Equivalent: `run` assigns `again` before anything reads it. |
-| `budget-pass.ts` | `lockfile.startedAt > current.startedAt` → `>=` in `countedDaemons` | The two agree unless two lockfiles naming one pid carry the same `startedAt`, which takes a reused pid and a start in the same millisecond; no test builds that pair and a run does not produce it. Hand-applied: the suite stays green. |
+| `budget-pass.ts` | `lockfile.startedAt > current.startedAt` → `>=` in `countedDaemons` | They differ only when two lockfiles name one pid and carry the same `startedAt`. That needs a pid reused within the same millisecond. Hand-applied: the suite stays green. |
 | `process-list.ts` | `line.exec(text)?.[1]` → `line.exec(text)[1]` | Equivalent: `matchNumber` is called only inside `readProcEntry`'s `try`, so the throw on a miss returns the same `null`. |
 | `process-list.ts` | `split(/\s+/)` → `split(/\s/)` | Equivalent: empty strings are filtered out afterwards, so both give the same arguments. |
 
@@ -357,7 +357,7 @@ A guard that looks redundant with a later runtime check often isn't uniformly re
 Mutation `> 0 → >= 0` includes importers with 0 matching specifiers. These "false positives" then gain a wrong import from the dest file. To kill this, add a file that imports OTHER symbols from the source (but not the moved symbol) and assert it does not gain an import from the dest.
 
 **Process-entry-point code has an inherent in-process coverage gap.**
-`runDaemon`, `runStop` body (after early-returns), and `handleSocketRequest` only run inside spawned daemon processes. v8 coverage only tracks what runs in the test runner's process. The right approach: test the validation early-returns with mocked `process.exit` (throw pattern); test exported happy-path functions directly (e.g. `stopDaemon`, `runStop` on a real daemon); accept the subprocess gap for the rest. Do NOT export private functions for testing — extract to a real module if the function deserves a public API.
+Past its validation, `runDaemon` runs only inside a spawned daemon process. v8 coverage only tracks what runs in the test runner's process. The right approach: test the validation early-returns with mocked `process.exit` (throw pattern); test exported happy-path functions directly (e.g. `stopDaemon`, `runStop` on a real daemon); accept the subprocess gap for the rest. Do NOT export private functions for testing — extract to a real module if the function deserves a public API.
 
 **Symlink branch coverage requires real filesystem artefacts.**
 `WorkspaceScope.contains` resolves the path itself, or its nearest existing ancestor when the path does not exist, through `realpath`. Create real temp dirs and symlinks pointing outside the workspace. `InMemoryFileSystem.realpath` returns its input, so only a real symlink makes the resolved location differ.

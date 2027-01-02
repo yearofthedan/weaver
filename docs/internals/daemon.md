@@ -102,7 +102,7 @@ The daemon holds two compilers: a ts-morph project per tsconfig, for navigation 
 
 The timer polls every 60 s on an `unref()`'d interval, so the child can outlive the 5-minute mark by up to a minute, and the timer alone never keeps the daemon alive.
 
-**Verifying the wiring by hand.** `runDaemon` runs only in a subprocess and does not let a test shorten the 5-minute timeout, so the three properties that live only in the wiring — eviction fires, the next check rebuilds, and `ping` does not reset the countdown — are checked by patching `DEFAULT_TIMEOUT_MS` down to a few seconds, rebuilding, spawning the daemon against a fixture, and driving its socket: a write that triggers a cold type check, a second write, a `ping`, then further idle past the patched timeout. The post-idle check must be slow again (the rebuild) and return the same diagnostics as the warm one. Roughly 30 seconds of wall clock. To verify an eviction, check that the `tsc --api` child is gone.
+**Verifying the wiring by hand.** No test covers three properties: the eviction fires, the next check rebuilds, and `ping` does not restart the countdown. To check them, set `DEFAULT_TIMEOUT_MS` and `DEFAULT_INTERVAL_MS` in `idle-eviction.ts` to a few seconds, rebuild, and start the daemon against a fixture. Through its socket, send a write that triggers a cold type check, a second write and a `ping`, then leave the daemon idle past the timeout. The `tsc --api` child must be gone. The next check must be slow again and return the same diagnostics as the warm one.
 
 ### The shared budget
 
@@ -110,11 +110,11 @@ The daemons of all workspaces share a budget: a quarter of `os.totalmem()`, or o
 
 After an operation's reply is written, the daemon runs a pass (`src/adapters/daemon/budget/budget-pass.ts`) that no caller waits for. It adds up the resident memory of every daemon that has a lockfile in `~/.cache/weaver`, counting each one's direct children so that the type-check process is included. A lockfile counts only while its pid is a running process with `daemon` among its arguments. While the total is over budget, the pass sends `retire` to the daemon with the oldest `usedAt`. A daemon asks only those used before it, so the newest always stays. Each has 1 s to answer. If one declines or does not answer, the pass asks the next oldest.
 
-`usedAt` is set at startup and moves after every handled line except `retire`. A `retire` request carries the `usedAt` the asker read. The daemon declines if that has moved, or if another connection may still need it: one that has sent nothing, anything but `retire`, or part of a line, or whose reply is still going out. Two daemons that ask at once therefore don't block each other. The request queue keeps a retirement from interrupting a request.
+`usedAt` is set at startup and moves after every handled line except `retire`. A `retire` request carries the `usedAt` the asker read. The daemon declines if that has moved, or if another connection may still need it. That is a connection that has sent nothing yet, has sent a line other than `retire`, has sent part of a line, or is still being sent a reply. A connection that has sent only `retire` does not count, so two daemons that ask at once don't block each other. The request queue keeps a retirement from interrupting a request.
 
 A daemon with no `usedAt`, from an older weaver, is counted and not asked. Memory is read from `/proc` on Linux and from `/bin/ps` elsewhere. If it cannot be read, no daemon is asked.
 
-**Verifying the budget by hand.** `budget-bytes.test.ts` covers the share, and `budget.integration.test.ts` runs a real daemon with a one-byte budget. A daemon running with the real share is checked only by hand. On a fresh build, with `HOME` set to a temporary directory, run an operation against more scratch workspaces than fit, and add up the resident memory of the daemons and their children. It settles under the budget. Run `stop` on each afterwards.
+**Verifying the budget by hand.** The tests run a daemon only with a one-byte budget, so check the real share by hand. On a fresh build, with `HOME` set to a temporary directory, run an operation against more scratch workspaces than fit, and add up the resident memory of the daemons and their children. It settles under the budget. Run `stop` on each afterwards.
 
 ## Implementation notes
 

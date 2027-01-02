@@ -49,10 +49,7 @@ Run `pnpm coverage` for current numbers. They are deliberately not copied here �
 
 Nothing enforces a floor: `vite.config.ts` configures the v8 provider with no `thresholds`, so the run reports and never fails. Read the output as a map of where assertions are thin, not as a gate.
 
-Two areas read low for structural reasons rather than missing tests. Their integration tests spawn the CLI, so the code executing in the child process is invisible to the parent's coverage:
-
-- **`adapters/cli`** — the CLI is exercised end-to-end through a spawned process.
-- **`adapters/daemon/run`** — `runDaemon` does its work inside the spawned daemon.
+`adapters/cli` and `adapters/daemon/run` read low because their integration tests spawn the CLI, and the parent's coverage does not see code that runs in the child process.
 
 The terminal table truncates long paths from the left, so two files whose names end alike collapse to the same display row — `ports/node-filesystem.ts` and `adapters/daemon/freshness/recording-filesystem.ts` both print as `...filesystem.ts`, and only one row appears. A new file can therefore look untested when it is fully covered. Read `coverage/lcov.info` for the specific path before concluding a file was missed; a file absent from the table is a display artefact until lcov agrees.
 

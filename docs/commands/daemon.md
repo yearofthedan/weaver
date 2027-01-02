@@ -1,10 +1,10 @@
 # daemon
 
-Start the long-lived engine host for a workspace. Loads the project graph into memory, watches for file changes, and accepts connections from the operation commands over a Unix socket.
+Start the long-lived engine host for a workspace. It watches for file changes, accepts connections from the operation commands over a Unix socket, and loads the project into memory on the first request that needs it.
 
 ## When to use
 
-- Pre-warming the engine before an agent session for low first-call latency.
+- Starting the daemon before an agent session, so the first call does not wait for the process to start. The project still loads on that call.
 - Running under a process supervisor (launchd, systemd, PM2).
 
 If you do nothing, the first operation command for a workspace auto-spawns a daemon. The auto-spawned daemon runs detached and persists after the command ends, until it is stopped or exits on its own.
@@ -33,7 +33,7 @@ On ready (stderr):
 The daemon does not log to stdout. It runs until one of these happens:
 
 - it receives SIGTERM or SIGINT;
-- 30 minutes pass with no connection;
+- 30 minutes pass with no new connection or request;
 - the workspace directory is deleted or moved;
 - another daemon has taken over the workspace;
 - weaver's daemons together hold more than a quarter of the machine's memory, or of the container's limit when that is smaller, and this one has been unused for longest.
