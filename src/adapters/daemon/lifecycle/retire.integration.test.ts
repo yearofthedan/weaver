@@ -221,6 +221,31 @@ describe('the retire request', () => {
     asker.close();
   });
 
+  test('declines while a request is running, and leaves its reply whole', async ({
+    seedNamedFixture,
+    seedInlineFixture,
+  }) => {
+    const { dir } = await start(seedNamedFixture, seedInlineFixture);
+    const pid = pidOf(dir);
+    const reader = await openConnection(daemonFiles(dir).socket);
+    const asker = await openConnection(daemonFiles(dir).socket);
+    const usedBefore = usedAtOf(dir);
+
+    send(reader, BIG_SEARCH);
+    send(asker, { method: 'retire', params: { usedAt: usedBefore } });
+
+    expect(await asker.nextReply()).toEqual({ status: 'success', retiring: false });
+    expect(fs.existsSync(daemonFiles(dir).lockfile)).toBe(true);
+    expect(() => process.kill(pid, 0)).not.toThrow();
+
+    const reply = await reader.nextReply();
+    expect(reply).toMatchObject({ status: 'success', truncated: false });
+    expect((reply.matches as unknown[]).length).toBe(MATCHES);
+
+    reader.close();
+    asker.close();
+  });
+
   test('declines while another caller has not read its reply, and leaves that reply whole', async ({
     seedNamedFixture,
     seedInlineFixture,
