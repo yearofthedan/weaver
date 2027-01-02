@@ -309,6 +309,23 @@ describe('createBudgetPass', () => {
     expect(daemons.map((daemon) => daemon.asked)).toEqual([[], [], []]);
   });
 
+  test('never asks a daemon whose use time is the same as its own', async ({ dir }) => {
+    const fs = cacheWith(dir, {
+      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, SELF_USED_AT),
+    });
+    const daemon = await probeAt(dir, DAEMON_A, 'agrees');
+
+    await runPass({
+      dir,
+      fs,
+      rows: [daemonRow(SELF_PID, 150), daemonRow(PID_A, 100)],
+      budgetBytes: 0,
+    });
+
+    expect(daemon.asked).toEqual([]);
+  });
+
   test('never asks itself when its lockfile records an older use', async ({ dir }) => {
     const fs = cacheWith(dir, {
       [`${SELF}.pid`]: lockfile(SELF_PID, 100, 1),

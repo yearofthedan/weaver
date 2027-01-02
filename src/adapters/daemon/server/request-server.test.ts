@@ -107,6 +107,16 @@ describe('createRequestServer', () => {
     expect(server.blockingConnections()).toBe(0);
   });
 
+  it('does not count a connection that has only sent retire and then whitespace', () => {
+    const { server } = harness();
+    const socket = new EventEmitter();
+    server.emit('connection', socket);
+
+    socket.emit('data', Buffer.from('{"method":"retire","params":{"usedAt":1}}\n   '));
+
+    expect(server.blockingConnections()).toBe(0);
+  });
+
   it('counts a connection that has sent another line, and one that adds a partial line after retire', () => {
     const { server } = harness();
     const ping = new EventEmitter();
