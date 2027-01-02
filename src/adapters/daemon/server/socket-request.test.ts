@@ -29,10 +29,15 @@ describe('handleSocketRequest', () => {
         `{"status":"success","buildId":${buildId}}\n`,
       );
       expect(onActivity).not.toHaveBeenCalled();
-      expect(onHandled).toHaveBeenCalledExactlyOnceWith('ping', expect.any(Number), {
-        status: 'success',
-        buildId,
-      });
+      expect(onHandled).toHaveBeenCalledExactlyOnceWith(
+        'ping',
+        expect.any(Number),
+        {
+          status: 'success',
+          buildId,
+        },
+        true,
+      );
     },
   );
 
@@ -49,10 +54,15 @@ describe('handleSocketRequest', () => {
         `{"status":"success","retiring":${retiring}}\n`,
       );
       expect(onActivity).not.toHaveBeenCalled();
-      expect(onHandled).toHaveBeenCalledExactlyOnceWith('retire', expect.any(Number), {
-        status: 'success',
-        retiring,
-      });
+      expect(onHandled).toHaveBeenCalledExactlyOnceWith(
+        'retire',
+        expect.any(Number),
+        {
+          status: 'success',
+          retiring,
+        },
+        true,
+      );
     },
   );
 
@@ -65,11 +75,16 @@ describe('handleSocketRequest', () => {
       '{"status":"error","error":"UNKNOWN_METHOD","message":"Unknown method: nope"}\n',
     );
     expect(onActivity).toHaveBeenCalledOnce();
-    expect(onHandled).toHaveBeenCalledExactlyOnceWith('nope', expect.any(Number), {
-      status: 'error',
-      error: 'UNKNOWN_METHOD',
-      message: 'Unknown method: nope',
-    });
+    expect(onHandled).toHaveBeenCalledExactlyOnceWith(
+      'nope',
+      expect.any(Number),
+      {
+        status: 'error',
+        error: 'UNKNOWN_METHOD',
+        message: 'Unknown method: nope',
+      },
+      true,
+    );
   });
 
   it.each([
@@ -85,6 +100,7 @@ describe('handleSocketRequest', () => {
       'unknown',
       expect.any(Number),
       expect.objectContaining({ status: 'error', error: 'PARSE_ERROR' }),
+      false,
     );
   });
 });

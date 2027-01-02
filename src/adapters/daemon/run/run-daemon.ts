@@ -126,8 +126,9 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
         buildId: RUNNING_BUILD_ID,
         onActivity: idleTimer.reset,
         retire: (requested) => lifecycle.retireIfNotUsedSince(requested),
-        onHandled: (method, durationMs, response) => {
+        onHandled: (method, durationMs, response, parsed) => {
           afterHandledRequest({
+            parsed,
             method,
             markUsed: () => lifecycle.markUsed(),
             startPass: startBudgetPass,

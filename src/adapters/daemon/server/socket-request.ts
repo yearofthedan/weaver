@@ -23,23 +23,30 @@ export async function handleSocketRequest(
     workspace: string;
     buildId: number | null;
     onActivity: () => void;
-    onHandled: (method: string, durationMs: number, response: DispatchResponse) => void;
+    onHandled: (
+      method: string,
+      durationMs: number,
+      response: DispatchResponse,
+      parsed: boolean,
+    ) => void;
     retire: (requestedUsedAt: unknown) => boolean;
   },
 ): Promise<void> {
   const start = Date.now();
   let method = 'unknown';
+  let parsed = false;
   let response: DispatchResponse;
 
-  const parsed = parseLine(line);
-  if (!parsed.ok) {
-    response = { status: 'error', error: 'PARSE_ERROR', message: parsed.message };
+  const parsedLine = parseLine(line);
+  if (!parsedLine.ok) {
+    response = { status: 'error', error: 'PARSE_ERROR', message: parsedLine.message };
   } else {
-    const envelope = RequestEnvelopeSchema.safeParse(parsed.value);
+    const envelope = RequestEnvelopeSchema.safeParse(parsedLine.value);
     if (!envelope.success) {
       const message = envelope.error.issues.map((i) => i.message).join('; ');
       response = { status: 'error', error: 'PARSE_ERROR', message };
     } else {
+      parsed = true;
       method = envelope.data.method;
       if (method === 'ping') {
         response = { status: 'success', buildId: opts.buildId };
@@ -53,5 +60,5 @@ export async function handleSocketRequest(
 
   socket.write(serialiseResponse(response));
 
-  opts.onHandled(method, Date.now() - start, response);
+  opts.onHandled(method, Date.now() - start, response, parsed);
 }
