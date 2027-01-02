@@ -23,8 +23,8 @@ const PID_B = 903;
 const PID_M = 904;
 const PID_O = 905;
 
-function lockfile(pid: number, usedAt?: number): string {
-  return JSON.stringify({ pid, startedAt: 1, ...(usedAt === undefined ? {} : { usedAt }) });
+function lockfile(pid: number, usedAt?: number, startedAt = 1): string {
+  return JSON.stringify({ pid, startedAt, ...(usedAt === undefined ? {} : { usedAt }) });
 }
 
 function daemonRow(pid: number, megabytes: number): ProcessInfo {
@@ -87,6 +87,7 @@ describe('createBudgetPass', () => {
       cacheDir: opts.dir,
       budgetBytes: opts.budgetBytes,
       fs: opts.fs,
+      selfPid: SELF_PID,
       usedAt: () => SELF_USED_AT,
       processes: async () => opts.rows,
     })();
@@ -201,16 +202,15 @@ describe('createBudgetPass', () => {
     expect(daemon.asked).toEqual([]);
   });
 
-  test('counts a daemon once when a stale lockfile names the pid it now runs as', async ({
+  test('counts a daemon once, keeping the newest lockfile, when a stale lockfile names its pid', async ({
     dir,
   }) => {
     const fs = cacheWith(dir, {
-      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT),
-      [`${DAEMON_STALE}.pid`]: lockfile(PID_M, 50),
-      [`${DAEMON_M}.pid`]: lockfile(PID_M, 50),
-      [`${DAEMON_A}.pid`]: lockfile(PID_A, 100),
+      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT, 10),
+      [`${DAEMON_STALE}.pid`]: lockfile(PID_M, 50, 1),
+      [`${DAEMON_M}.pid`]: lockfile(PID_M, 50, 2),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, 100, 1),
     });
-    const stale = await probeAt(dir, DAEMON_STALE, 'agrees');
     const named = await probeAt(dir, DAEMON_M, 'agrees');
     const daemon = await probeAt(dir, DAEMON_A, 'agrees');
 
@@ -221,7 +221,28 @@ describe('createBudgetPass', () => {
       budgetBytes: 300 * MEGABYTE,
     });
 
-    expect([...stale.asked, ...named.asked]).toEqual([50]);
+    expect(named.asked).toEqual([50]);
+    expect(daemon.asked).toEqual([]);
+  });
+
+  test('keeps the newest lockfile for a pid even when it is listed first', async ({ dir }) => {
+    const fs = cacheWith(dir, {
+      [`${SELF}.pid`]: lockfile(SELF_PID, SELF_USED_AT, 10),
+      [`${DAEMON_M}.pid`]: lockfile(PID_M, 50, 2),
+      [`${DAEMON_STALE}.pid`]: lockfile(PID_M, 50, 1),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, 100, 1),
+    });
+    const named = await probeAt(dir, DAEMON_M, 'agrees');
+    const daemon = await probeAt(dir, DAEMON_A, 'agrees');
+
+    await runPass({
+      dir,
+      fs,
+      rows: [daemonRow(SELF_PID, 150), daemonRow(PID_M, 100), daemonRow(PID_A, 100)],
+      budgetBytes: 300 * MEGABYTE,
+    });
+
+    expect(named.asked).toEqual([50]);
     expect(daemon.asked).toEqual([]);
   });
 
@@ -286,6 +307,25 @@ describe('createBudgetPass', () => {
     });
 
     expect(daemons.map((daemon) => daemon.asked)).toEqual([[], [], []]);
+  });
+
+  test('never asks itself when its lockfile records an older use', async ({ dir }) => {
+    const fs = cacheWith(dir, {
+      [`${SELF}.pid`]: lockfile(SELF_PID, 100, 1),
+      [`${DAEMON_A}.pid`]: lockfile(PID_A, 200, 1),
+    });
+    const self = await probeAt(dir, SELF, 'agrees');
+    const daemon = await probeAt(dir, DAEMON_A, 'agrees');
+
+    await runPass({
+      dir,
+      fs,
+      rows: [daemonRow(SELF_PID, 150), daemonRow(PID_A, 100)],
+      budgetBytes: 100 * MEGABYTE,
+    });
+
+    expect(self.asked).toEqual([]);
+    expect(daemon.asked).toEqual([200]);
   });
 
   test('asks the next daemon along when one declines, and asks it only once', async ({ dir }) => {
@@ -380,6 +420,7 @@ describe('createBudgetPass', () => {
       cacheDir: dir,
       budgetBytes: 0,
       fs,
+      selfPid: SELF_PID,
       usedAt: () => SELF_USED_AT,
       processes: async () => {
         calls++;

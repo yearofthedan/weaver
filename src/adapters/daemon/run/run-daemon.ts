@@ -111,6 +111,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
         constrainedBytes: process.constrainedMemory(),
       }),
     fs: opts.fs,
+    selfPid: process.pid,
     usedAt: () => lifecycle.usedAt(),
   });
 

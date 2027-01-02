@@ -10,12 +10,14 @@ export interface BudgetPassOpts {
   cacheDir: string;
   budgetBytes: number;
   fs: FileSystem;
+  selfPid: number;
   usedAt: () => number;
   processes?: () => Promise<ProcessInfo[] | null>;
 }
 
 interface DaemonLockfile {
   pid: number;
+  startedAt: number;
   sockPath: string;
   usedAt: number | null;
 }
@@ -54,6 +56,7 @@ function daemonLockfiles(fs: FileSystem, cacheDir: string): DaemonLockfile[] {
     const base = entry.name.slice(0, -PID_SUFFIX.length);
     lockfiles.push({
       pid: lock.pid,
+      startedAt: lock.startedAt,
       sockPath: path.join(cacheDir, `${base}${SOCKET_SUFFIX}`),
       usedAt: lock.usedAt ?? null,
     });
@@ -62,19 +65,23 @@ function daemonLockfiles(fs: FileSystem, cacheDir: string): DaemonLockfile[] {
 }
 
 function countedDaemons(rows: ProcessInfo[], fs: FileSystem, cacheDir: string): CountedDaemon[] {
-  const counted: CountedDaemon[] = [];
-  const seen = new Set<number>();
+  const newest = new Map<number, DaemonLockfile>();
   for (const lockfile of daemonLockfiles(fs, cacheDir)) {
-    if (seen.has(lockfile.pid)) continue;
     if (!rows.some((row) => row.pid === lockfile.pid && row.args.includes(DAEMON_ARG))) continue;
-    seen.add(lockfile.pid);
-    counted.push({ ...lockfile, bytes: daemonMemoryBytes(rows, lockfile.pid) });
+    const current = newest.get(lockfile.pid);
+    if (current === undefined || lockfile.startedAt > current.startedAt) {
+      newest.set(lockfile.pid, lockfile);
+    }
   }
-  return counted;
+  return [...newest.values()].map((lockfile) => ({
+    ...lockfile,
+    bytes: daemonMemoryBytes(rows, lockfile.pid),
+  }));
 }
 
 function oldestAskable(
   counted: CountedDaemon[],
+  selfPid: number,
   selfUsedAt: number,
   asked: Set<number>,
 ): RetireTarget | undefined {
@@ -82,6 +89,7 @@ function oldestAskable(
   let oldest = Infinity;
   for (const daemon of counted) {
     const { usedAt } = daemon;
+    if (daemon.pid === selfPid) continue;
     if (usedAt === null || usedAt >= selfUsedAt || usedAt >= oldest) continue;
     if (asked.has(daemon.pid)) continue;
     target = { pid: daemon.pid, sockPath: daemon.sockPath, usedAt, bytes: daemon.bytes };
@@ -92,13 +100,14 @@ function oldestAskable(
 
 async function retireUntilUnder(
   counted: CountedDaemon[],
+  selfPid: number,
   selfUsedAt: number,
   budgetBytes: number,
 ): Promise<void> {
   const asked = new Set<number>();
   let total = counted.reduce((sum, daemon) => sum + daemon.bytes, 0);
   while (total > budgetBytes) {
-    const target = oldestAskable(counted, selfUsedAt, asked);
+    const target = oldestAskable(counted, selfPid, selfUsedAt, asked);
     if (target === undefined) break;
     asked.add(target.pid);
     const answer = await askRetire(target.sockPath, target.usedAt, RETIRE_TIMEOUT_MS);
@@ -115,7 +124,7 @@ export function createBudgetPass(opts: BudgetPassOpts): () => Promise<void> {
     const rows = await read();
     if (rows === null) return;
     const counted = countedDaemons(rows, opts.fs, opts.cacheDir);
-    await retireUntilUnder(counted, opts.usedAt(), opts.budgetBytes);
+    await retireUntilUnder(counted, opts.selfPid, opts.usedAt(), opts.budgetBytes);
   }
 
   async function run(): Promise<void> {
