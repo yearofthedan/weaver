@@ -1,6 +1,6 @@
-import type * as net from 'node:net';
 import { z } from 'zod';
 import { type DispatchResponse, dispatchRequest } from './dispatcher.js';
+import type { Reply } from './request-server.js';
 import { serialiseResponse } from './serialise-response.js';
 
 const RequestEnvelopeSchema = z.object({
@@ -17,7 +17,7 @@ function parseLine(line: string): { ok: true; value: unknown } | { ok: false; me
 }
 
 export async function handleSocketRequest(
-  socket: Pick<net.Socket, 'write'>,
+  socket: Reply,
   line: string,
   opts: {
     workspace: string;

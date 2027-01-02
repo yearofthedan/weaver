@@ -1,5 +1,9 @@
 import * as net from 'node:net';
 
+export interface Reply {
+  write(text: string): void;
+}
+
 interface ConnectionState {
   hasLine: boolean;
   sentOther: boolean;
@@ -9,8 +13,7 @@ interface ConnectionState {
 
 function isRetireLine(line: string): boolean {
   try {
-    const parsed: unknown = JSON.parse(line);
-    if (typeof parsed !== 'object' || parsed === null || !('method' in parsed)) return false;
+    const parsed = JSON.parse(line) as { method?: unknown };
     return parsed.method === 'retire';
   } catch {
     return false;
@@ -18,40 +21,26 @@ function isRetireLine(line: string): boolean {
 }
 
 interface ServerOpts {
-  enqueue: (socket: Pick<net.Socket, 'write'>, line: string) => void;
+  enqueue: (reply: Reply, line: string) => void;
   onConnection: () => void;
   logError: (err: Error) => void;
 }
 
-function createReply(socket: net.Socket, state: ConnectionState): Pick<net.Socket, 'write'> {
-  const flush = (callback?: (err?: Error | null) => void) => (err?: Error | null) => {
-    state.replies--;
-    callback?.(err);
+function createReply(socket: net.Socket, state: ConnectionState): Reply {
+  return {
+    write: (text: string) => {
+      state.replies++;
+      socket.write(text, () => {
+        state.replies--;
+      });
+    },
   };
-  function write(buffer: Uint8Array | string, cb?: (err?: Error | null) => void): boolean;
-  function write(
-    str: string,
-    encoding?: BufferEncoding,
-    cb?: (err?: Error | null) => void,
-  ): boolean;
-  function write(
-    chunk: Uint8Array | string,
-    encodingOrCallback?: BufferEncoding | ((err?: Error | null) => void),
-    maybeCallback?: (err?: Error | null) => void,
-  ): boolean {
-    state.replies++;
-    if (typeof encodingOrCallback === 'string') {
-      return socket.write(chunk as string, encodingOrCallback, flush(maybeCallback));
-    }
-    return socket.write(chunk, flush(encodingOrCallback));
-  }
-  return { write };
 }
 
 function handleLine(
   line: string,
   state: ConnectionState,
-  reply: Pick<net.Socket, 'write'>,
+  reply: Reply,
   enqueue: ServerOpts['enqueue'],
 ): void {
   const trimmed = line.trim();
@@ -64,7 +53,7 @@ function handleLine(
 function readLines(
   input: string,
   state: ConnectionState,
-  reply: Pick<net.Socket, 'write'>,
+  reply: Reply,
   enqueue: ServerOpts['enqueue'],
 ): string {
   const lines = input.split('\n');

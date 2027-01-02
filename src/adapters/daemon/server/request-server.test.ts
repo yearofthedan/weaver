@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
-import type * as net from 'node:net';
 import { describe, expect, it, vi } from 'vite-plus/test';
+import type { Reply } from './request-server.js';
 import { createRequestServer } from './request-server.js';
 
 class WritableSocket extends EventEmitter {
@@ -12,7 +12,7 @@ class WritableSocket extends EventEmitter {
 }
 
 function harness() {
-  const enqueue = vi.fn<(socket: Pick<net.Socket, 'write'>, line: string) => void>();
+  const enqueue = vi.fn<(socket: Reply, line: string) => void>();
   const server = createRequestServer({
     enqueue,
     onConnection: vi.fn(),

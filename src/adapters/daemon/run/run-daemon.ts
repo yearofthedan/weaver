@@ -1,4 +1,3 @@
-import type * as net from 'node:net';
 import * as os from 'node:os';
 import type { FileSystem } from '../../../ports/filesystem.js';
 import { TS_EXTENSIONS } from '../../../utils/extensions.js';
@@ -25,6 +24,7 @@ import { removeDaemonFiles } from '../lifecycle/remove-daemon-files.js';
 import { validateWorkspace } from '../lifecycle/validate-workspace.js';
 import { createWorkspaceRootCheck } from '../lifecycle/workspace-root-check.js';
 import { createRequestQueue } from '../server/request-queue.js';
+import type { Reply } from '../server/request-server.js';
 import { createRequestServer } from '../server/request-server.js';
 import { handleSocketRequest } from '../server/socket-request.js';
 
@@ -120,7 +120,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     evict: engineProvider.stopCheck,
   });
   const queue = createRequestQueue(
-    (socket: Pick<net.Socket, 'write'>, line: string) =>
+    (socket: Reply, line: string) =>
       handleSocketRequest(socket, line, {
         workspace: absWorkspace,
         buildId: RUNNING_BUILD_ID,

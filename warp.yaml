@@ -165,7 +165,7 @@ project:
             run:
               description: The daemon process's entry, which wires the server, the engine, the exits and the memory budget together
               dir: run
-              dependencies: [server, freshness, lifecycle, budget, ports.interface, utils, 'node:net', 'node:os']
+              dependencies: [server, freshness, lifecycle, budget, ports.interface, utils, 'node:os']
               ruleset: [warp:wiring]
               test: { modules: { tests: { dependencies: [ports.node-filesystem] } } }
     main:
