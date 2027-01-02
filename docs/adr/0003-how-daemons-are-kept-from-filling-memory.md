@@ -1,6 +1,6 @@
 # 3. How weaver's daemons are kept from filling memory
 
-Assessed: 2027-01-01
+Assessed: 2027-01-02
 
 ## Context
 
@@ -29,6 +29,8 @@ weaver is a command other people install. They meet this problem only once their
 weaver's daemons share a memory budget, set as a share of the machine's memory or of the container's limit when that is smaller. When they exceed it, the daemon unused for longest is asked to exit, however recently it was used. A daemon asked to exit does so only between requests, and the one that was just used is never asked.
 
 The speed at which daemons start ruled out relying on an idle time alone, and the spread in their size ruled out a count. Counting cached files as used memory ruled out exiting when the system is low on memory. One shared process was ruled out because a crash in it would end every workspace's session, and it would still need a limit.
+
+Two idle limits also apply, however much memory the daemons hold, and neither is a setting. A daemon exits after 30 minutes with no connection or request, because the two mistakes cost different amounts: an exit taken too early costs the next call one cold start, and an exit not taken holds hundreds of megabytes for days. After 5 minutes with no operation it stops only its type-check process and keeps its loaded projects, so finding and renaming symbols do not start cold.
 
 The daemons enforce the budget among themselves: after finishing an operation, a daemon measures how much memory they all hold. No extra process has to be kept running.
 

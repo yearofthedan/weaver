@@ -85,6 +85,26 @@ describe('createRequestQueue', () => {
     expect(report).toHaveBeenCalledWith(failure);
   });
 
+  it('keeps serving when reporting a failed request throws', async () => {
+    const ran: number[] = [];
+
+    const { enqueue } = createRequestQueue(
+      (n: number) => {
+        ran.push(n);
+        if (n === 1) throw new Error('handler boom');
+      },
+      () => {
+        throw new Error('report boom');
+      },
+    );
+
+    enqueue(1);
+    enqueue(2);
+    await flush();
+
+    expect(ran).toEqual([1, 2]);
+  });
+
   it('is busy from enqueue until the last request has finished, a failed one included', async () => {
     const releases: (() => void)[] = [];
     const { enqueue, isBusy } = createRequestQueue(async (n: number) => {

@@ -2,7 +2,7 @@
 
 **Status:** Findings recorded.
 **Date:** 2027-01-01
-**Related:** [daemon internals](../internals/daemon.md)
+**Related:** [the daemon command](../commands/daemon.md)
 
 ## Question
 

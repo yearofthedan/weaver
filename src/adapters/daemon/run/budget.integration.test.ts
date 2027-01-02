@@ -15,7 +15,7 @@ import { readLockfileAt } from '../lifecycle/read-lockfile-at.js';
 import { removeDaemonFiles } from '../lifecycle/remove-daemon-files.js';
 
 const nodeFs = new NodeFileSystem();
-const BUDGET_DAEMON = path.join(PROJECT_ROOT, 'src', '__testHelpers__', 'budget-daemon.ts');
+const TUNED_DAEMON = path.join(PROJECT_ROOT, 'src', '__testHelpers__', 'tuned-daemon.ts');
 
 const ONE_BYTE = 1;
 const END_TIMEOUT_MS = 15_000;
@@ -98,7 +98,7 @@ describe('the memory budget', () => {
     procs.push(older);
     const newer = await spawnAndWaitForReady(
       ['--workspace', newerDir, '--budget', String(ONE_BYTE)],
-      { entry: BUDGET_DAEMON },
+      { entry: TUNED_DAEMON },
     );
     procs.push(newer);
 

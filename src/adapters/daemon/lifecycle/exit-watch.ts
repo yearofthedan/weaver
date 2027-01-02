@@ -5,6 +5,8 @@ export interface ExitWatchOpts {
   isLockfileOurs: () => boolean;
   exit: () => void;
   retire: () => void;
+  timeoutMs?: number;
+  intervalMs?: number;
 }
 
 export interface ExitWatch {
@@ -12,13 +14,14 @@ export interface ExitWatch {
   stop: () => void;
 }
 
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const CHECK_INTERVAL_MS = 60 * 1000;
+const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
+const DEFAULT_INTERVAL_MS = 60 * 1000;
 
 export function startExitWatch(opts: ExitWatchOpts): ExitWatch {
   let lastConnection = opts.now();
 
-  const isIdle = () => !opts.isBusy() && opts.now() - lastConnection >= IDLE_TIMEOUT_MS;
+  const isIdle = () =>
+    !opts.isBusy() && opts.now() - lastConnection >= (opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
   const handle = setInterval(() => {
     if (!opts.isLockfileOurs()) {
@@ -26,7 +29,7 @@ export function startExitWatch(opts: ExitWatchOpts): ExitWatch {
       return;
     }
     if (isIdle() || opts.isWorkspaceGone()) opts.exit();
-  }, CHECK_INTERVAL_MS);
+  }, opts.intervalMs ?? DEFAULT_INTERVAL_MS);
 
   handle.unref();
 
