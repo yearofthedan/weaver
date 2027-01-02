@@ -156,16 +156,22 @@ Fixed gaps are removed. Remaining survivors by category:
 | `ensure-daemon.ts` | `stopDaemon(absWorkspace, { fs })` — options object emptied to `{}` | The unit tests mock `stopDaemon` at the module boundary (`vi.mock("./stop-daemon.js")`) with a stub that only forwards its first argument (`(w) => mockStopDaemon(w)`), so whatever `ensureDaemon` passes as the second argument is never inspected. Not observable without changing the mock to also capture and assert on `opts`. |
 | `ensure-daemon.ts` | `.trim()` variants of the `stderrBuf.slice(consumed, newline).trim()` line | Equivalent: `JSON.parse` ignores whitespace around the value. |
 
-**`read-lockfile-at.ts`, `is-daemon-alive.ts`, `run-daemon.ts` and `socket-request.ts` (scoped run, taken before they were split from `daemon.ts`):**
+**`is-daemon-alive.ts`, `run-daemon.ts` and `socket-request.ts`:**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
-| `read-lockfile-at.ts` | `readLockfileAt`'s `typeof parsed === "object" && parsed !== null` clauses forced to `true` | Equivalent: a primitive or an array has no numeric `pid`, so the next clause rejects it, and `null` throws on `.pid` inside the function's own `try`. Each still returns `null`. |
-| `read-lockfile-at.ts` | `readLockfileAt`'s `typeof (parsed as Record<string, unknown>).startedAt === "number"` forced to `true` | `startedAt` is written to the lockfile but never read back by any current caller (`isDaemonAlive`, `stopDaemon`, `runStop` only ever use `pid`). Its shape check is unobservable dead validation weight until something consumes the field. |
-| `read-lockfile-at.ts` | `readLockfileAt`'s outer `catch { return null; }` emptied (falls through to implicit `undefined`) | `isDaemonAlive`'s `if (lock === null) return false;` doesn't match `undefined` (strict equality), so it falls through to `process.kill(lock.pid, 0)` — `undefined.pid` throws, caught by `isDaemonAlive`'s own `catch`, still returns `false`. |
-| `is-daemon-alive.ts` | `isDaemonAlive`'s `if (lock === null) return false;` forced to `if (false) return false;` | Same mechanism again: skipping the early return sends a `null` `lock` into `process.kill(lock.pid, 0)`, `.pid` on `null` throws, caught by the same function's `catch`, same `false` result. |
+| `is-daemon-alive.ts` | `isDaemonAlive`'s `if (lock === null) return false;` forced to `if (false) return false;` | Equivalent: skipping the early return sends a `null` `lock` into `process.kill(lock.pid, 0)`, `.pid` on `null` throws, caught by the same function's `catch`, same `false` result. |
 | `socket-request.ts` | `RequestEnvelopeSchema` Zod declaration — `ObjectLiteral`/`MethodExpression` mutations on the schema fields | Same class as `operation-specs.ts`'s known noise (see `install-skills.ts`/dispatcher notes below and the general note on declarative Zod schemas) — no logic to mutate, only field declarations. |
-| `run-daemon.ts`, `socket-request.ts` | `NoCoverage` — the bulk of `runDaemon`/`handleSocketRequest`'s bodies (~139 mutants) | Process-entry-point code that only runs inside a spawned daemon subprocess; see "Process-entry-point code has an inherent in-process coverage gap" below. Expect a low scoped score for both files. |
+| `run-daemon.ts` | `NoCoverage` on every mutant | It runs only inside a spawned daemon subprocess; see "Process-entry-point code has an inherent in-process coverage gap" below. Expect a scoped score of 0. |
+
+**`budget` (`src/adapters/daemon/budget`):**
+
+| Area | Survivor | Why accepted |
+|------|----------|-------------|
+| `ask-retire.ts` | `typeof code === 'string'` forced to `true` | Equivalent: `UNREACHABLE_CODES` holds only strings, so `includes` is already `false` for any other value. |
+| `budget-pass.ts` | `let again = false` → `true` | Equivalent: `run` assigns `again` before anything reads it. |
+| `process-list.ts` | `line.exec(text)?.[1]` → `line.exec(text)[1]` | Equivalent: `matchNumber` is called only inside `readProcEntry`'s `try`, so the throw on a miss returns the same `null`. |
+| `process-list.ts` | `split(/\s+/)` → `split(/\s/)` | Equivalent: empty strings are filtered out afterwards, so both give the same arguments. |
 
 **`scenario-runner.ts` (scoped run, 95.12% — `src/**/__testHelpers__/**` is outside the default `mutate` array, so only an explicit `--mutate` run reaches the harness):**
 

@@ -110,7 +110,7 @@ The daemons of all workspaces share a budget: a quarter of `os.totalmem()`, or o
 
 After an operation's reply is written, the daemon runs a pass (`src/adapters/daemon/budget/budget-pass.ts`) that no caller waits for. It adds up the resident memory of every daemon that has a lockfile in `~/.cache/weaver`, counting each one's direct children so that the type-check process is included. A lockfile counts only while its pid is a running process with `daemon` among its arguments. While the total is over budget, the pass sends `retire` to the daemon with the oldest `usedAt`. A daemon asks only those used before it, so the newest always stays. Each has 1 s to answer. If one declines or does not answer, the pass asks the next oldest.
 
-`usedAt` is set at startup and moves after every handled line except `retire`. A `retire` request carries the `usedAt` the asker read. The daemon declines if that has moved or if another connection is open, and the request queue keeps it from interrupting a request.
+`usedAt` is set at startup and moves after every handled line except `retire`. A `retire` request carries the `usedAt` the asker read. The daemon declines if that has moved, or if another connection may still need it: one that has sent nothing, anything but `retire`, or part of a line, or whose reply is still going out. Two daemons that ask at once therefore don't block each other. The request queue keeps a retirement from interrupting a request.
 
 A daemon with no `usedAt`, from an older weaver, is counted and not asked. Memory is read from `/proc` on Linux and from `/bin/ps` elsewhere. If it cannot be read, no daemon is asked.
 
