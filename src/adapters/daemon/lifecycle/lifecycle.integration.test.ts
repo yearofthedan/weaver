@@ -16,7 +16,10 @@ describe('two daemons started for one workspace', () => {
 
   async function start(sockPath: string, pidPath: string, pid: number): Promise<DaemonLifecycle> {
     fs.rmSync(sockPath, { force: true });
-    const server = Object.assign(net.createServer(), { openConnections: () => 0 });
+    const server = Object.assign(net.createServer(), {
+      openConnections: () => 0,
+      blockingConnections: () => 0,
+    });
     servers.push(server);
     const lifecycle = await runLifecycle({
       sockPath,

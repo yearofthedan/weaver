@@ -170,7 +170,38 @@ describe('the retire request', () => {
     });
   });
 
-  test('declines while another caller is connected', async ({
+  test('agrees with at least one of two askers at once, every round', async ({
+    seedNamedFixture,
+  }) => {
+    const dir = await seedNamedFixture(FIXTURES.simpleTs.name);
+    dirs.push(dir);
+
+    for (let round = 0; round < 20; round++) {
+      const proc = await spawnAndWaitForReady(['daemon', '--workspace', dir]);
+      procs.push(proc);
+      const exited = exitCode(proc);
+      const [first, second] = await Promise.all([
+        openConnection(daemonFiles(dir).socket),
+        openConnection(daemonFiles(dir).socket),
+      ]);
+
+      const request = { method: 'retire', params: { usedAt: usedAtOf(dir) } };
+      send(first, request);
+      send(second, request);
+
+      const replies = await Promise.all([first.nextReply(), second.nextReply()]);
+      expect(
+        replies.some((reply) => reply.retiring === true),
+        `round ${round}`,
+      ).toBe(true);
+
+      first.close();
+      second.close();
+      expect(await exited).toBe(0);
+    }
+  });
+
+  test('declines while another caller has connected', async ({
     seedNamedFixture,
     seedInlineFixture,
   }) => {

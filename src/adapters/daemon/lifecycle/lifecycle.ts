@@ -10,6 +10,7 @@ export interface DaemonServer {
   listen(path: string): void;
   close(): void;
   openConnections(): number;
+  blockingConnections(): number;
 }
 
 export interface DaemonWatcher {
@@ -110,6 +111,7 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
   let retired = false;
 
   const openConnections = () => server?.openConnections() ?? 0;
+  const blockingConnections = () => server?.blockingConnections() ?? 0;
 
   function removeFiles(): void {
     logger?.cleanup();
@@ -136,7 +138,7 @@ export async function runLifecycle(opts: DaemonLifecycleOpts): Promise<DaemonLif
   }
 
   function retireIfNotUsedSince(requested: unknown): boolean {
-    if (requested !== lockfile.usedAt() || openConnections() > 1) return false;
+    if (requested !== lockfile.usedAt() || blockingConnections() > 0) return false;
     retire();
     return true;
   }

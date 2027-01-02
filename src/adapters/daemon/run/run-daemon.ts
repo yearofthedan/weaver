@@ -119,7 +119,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     evict: engineProvider.stopCheck,
   });
   const queue = createRequestQueue(
-    (socket: net.Socket, line: string) =>
+    (socket: Pick<net.Socket, 'write'>, line: string) =>
       handleSocketRequest(socket, line, {
         workspace: absWorkspace,
         buildId: RUNNING_BUILD_ID,

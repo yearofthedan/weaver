@@ -24,11 +24,13 @@ function makeFakeServer(): DaemonServer & {
   listenedPath: string | null;
   closed: boolean;
   connections: number;
+  blocking: number;
 } {
   return {
     listenedPath: null,
     closed: false,
     connections: 0,
+    blocking: 0,
     listen(p) {
       this.listenedPath = p;
     },
@@ -37,6 +39,9 @@ function makeFakeServer(): DaemonServer & {
     },
     openConnections() {
       return this.connections;
+    },
+    blockingConnections() {
+      return this.blocking;
     },
   };
 }
@@ -467,6 +472,7 @@ describe('daemon lifecycle', () => {
       const { host, server, started } = startRetiring(fs);
       const lifecycle = await started;
       server.connections = 1;
+      server.blocking = 0;
 
       expect(lifecycle.retireIfNotUsedSince(lifecycle.usedAt())).toBe(true);
       await vi.advanceTimersByTimeAsync(10);
@@ -476,6 +482,19 @@ describe('daemon lifecycle', () => {
       server.connections = 0;
       await vi.advanceTimersByTimeAsync(10);
       expect(host.exitCode).toBe(0);
+    });
+
+    it('agrees when another connection has only sent retire', async () => {
+      const fs = new InMemoryFileSystem();
+      const { host, server, started } = startRetiring(fs);
+      const lifecycle = await started;
+      server.connections = 2;
+      server.blocking = 0;
+
+      expect(lifecycle.retireIfNotUsedSince(lifecycle.usedAt())).toBe(true);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(fs.exists(LOCK_PATH)).toBe(false);
+      expect(host.exitCode).toBeNull();
     });
 
     it('declines when it has been used since the caller read usedAt', async () => {
@@ -498,6 +517,7 @@ describe('daemon lifecycle', () => {
       const { host, server, started } = startRetiring(fs);
       const lifecycle = await started;
       server.connections = 2;
+      server.blocking = 1;
 
       expect(lifecycle.retireIfNotUsedSince(lifecycle.usedAt())).toBe(false);
       await vi.advanceTimersByTimeAsync(20);
