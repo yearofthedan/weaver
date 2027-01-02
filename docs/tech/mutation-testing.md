@@ -156,14 +156,13 @@ Fixed gaps are removed. Remaining survivors by category:
 | `ensure-daemon.ts` | `stopDaemon(absWorkspace, { fs })` — options object emptied to `{}` | The unit tests mock `stopDaemon` at the module boundary (`vi.mock("./stop-daemon.js")`) with a stub that only forwards its first argument (`(w) => mockStopDaemon(w)`), so whatever `ensureDaemon` passes as the second argument is never inspected. Not observable without changing the mock to also capture and assert on `opts`. |
 | `ensure-daemon.ts` | `.trim()` variants of the `stderrBuf.slice(consumed, newline).trim()` line | Equivalent: `JSON.parse` ignores whitespace around the value. |
 
-**`is-daemon-alive.ts`, `request-server.ts`, `run-daemon.ts` and `socket-request.ts`:**
+**`is-daemon-alive.ts`, `request-server.ts` and `run-daemon.ts`:**
 
 | Area | Survivor | Why accepted |
 |------|----------|-------------|
 | `is-daemon-alive.ts` | `isDaemonAlive`'s `if (lock === null) return false;` forced to `if (false) return false;` | Equivalent: skipping the early return sends a `null` `lock` into `process.kill(lock.pid, 0)`, `.pid` on `null` throws, caught by the same function's `catch`, same `false` result. |
 | `request-server.ts` | `isRetireLine`'s `catch { return false; }` emptied to `{}` | Equivalent: an empty `catch` returns `undefined`, and the only reader — `if (!isRetireLine(trimmed))` in `handleLine` — sends `undefined` and `false` down the same branch. Hand-applied: the suite stays green. |
 | `request-server.ts` | the initial `pending: false` in `attachSocket`'s connection state → `true` | Equivalent: `readLines` sets `pending` from the line it holds back before anything reads it, on every chunk, and a connection that has sent no data at all is already counted by `!hasLine` in `countBlocking`. Hand-applied: the suite stays green. |
-| `socket-request.ts` | `RequestEnvelopeSchema` Zod declaration — `ObjectLiteral`/`MethodExpression` mutations on the schema fields | The schema only declares fields, so there is no logic to mutate. |
 | `run-daemon.ts` | `NoCoverage` on every mutant | Its only tests are in `*.integration.test.ts` files, which `vitest.stryker.config.ts` excludes. Expect a scoped score of 0. |
 
 **`budget` (`src/adapters/daemon/budget`):**

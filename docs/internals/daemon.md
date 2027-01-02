@@ -62,7 +62,7 @@ Every operation command sends its request through `requestDaemon` (`src/adapters
 
 ## Readiness
 
-The daemon signals readiness by writing to stderr after the project graph is fully loaded:
+The daemon signals readiness by writing to stderr once its socket and watcher are started. The project is not loaded yet:
 
 ```json
 { "status": "ready", "workspace": "/absolute/path/to/project" }
@@ -102,7 +102,7 @@ The daemon holds two compilers: a ts-morph project per tsconfig, for navigation 
 
 The timer polls every 60 s on an `unref()`'d interval, so the child can outlive the 5-minute mark by up to a minute, and the timer alone never keeps the daemon alive.
 
-**Verifying the wiring by hand.** No test covers three properties: the eviction fires, the next check rebuilds, and `ping` does not restart the countdown. To check them, set `DEFAULT_TIMEOUT_MS` and `DEFAULT_INTERVAL_MS` in `idle-eviction.ts` to a few seconds, rebuild, and start the daemon against a fixture. Through its socket, send a write that triggers a cold type check, a second write and a `ping`, then leave the daemon idle past the timeout. The `tsc --api` child must be gone. The next check must be slow again and return the same diagnostics as the warm one.
+**Verifying the wiring by hand.** Unit tests cover the eviction, the rebuild and `ping` answering without counting as activity, but nothing covers how `runDaemon` wires them together. To check that, set `DEFAULT_TIMEOUT_MS` to 10 s and `DEFAULT_INTERVAL_MS` to 1 s in `idle-eviction.ts`, rebuild, and start the daemon against a fixture. Send two writes over its socket, then a `ping` about 5 s after the second reply. The `tsc --api` child must be gone about a second after the original 10 s deadline; had the `ping` restarted the countdown, it would last until about 15 s. Send another write: its check must be slower than the second one's and return the same diagnostics. Restore both values and rebuild afterwards.
 
 ### The shared budget
 
@@ -114,7 +114,7 @@ After an operation's reply is written, the daemon runs a pass (`src/adapters/dae
 
 A daemon with no `usedAt`, from an older weaver, is counted and not asked. Memory is read from `/proc` on Linux and from `/bin/ps` elsewhere. If it cannot be read, no daemon is asked.
 
-**Verifying the budget by hand.** The tests run a daemon only with a one-byte budget, so check the real share by hand. On a fresh build, with `HOME` set to a temporary directory, run an operation against more scratch workspaces than fit, and add up the resident memory of the daemons and their children. It settles under the budget. Run `stop` on each afterwards.
+**Verifying the budget by hand.** No test checks that daemons stay within the real share, so check it by hand. On a fresh build, with `HOME` set to a temporary directory, run an operation against more scratch workspaces than fit, and add up the resident memory of the daemons and their children. The total must settle under the budget. Run `stop` on each afterwards.
 
 ## Implementation notes
 

@@ -42,7 +42,7 @@ A signal or a deleted workspace can end it in the middle of a request. The other
 
 ## Examples
 
-Pre-warm a workspace:
+Start a daemon before a session:
 
 ```bash
 weaver daemon --workspace .
@@ -58,7 +58,6 @@ weaver stop --workspace .
 
 - One daemon per workspace (keyed by socket path derived from the workspace root).
 - When your active workspaces need more than the memory limit above, some calls are slower because they have to start a daemon again.
-- The engine is loaded lazily on the first request.
 - The daemon processes one request at a time (promise-chain mutex). Concurrent socket connections queue.
 - Before each request, the daemon compares the source files it knows with the disk and refreshes the ones that changed.
 - A file added outside weaver is picked up by the filesystem watcher, about 200 ms after it appears.
