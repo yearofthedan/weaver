@@ -7,6 +7,7 @@ export interface SelfWriteLedger {
   shouldSuppress(path: string): boolean;
 }
 
+// simplified: remembers the daemon's last 1,000 writes and removals, two per moved file, so moving more than 500 source files drops the engine; upgrade when one operation on a real project moves more than that.
 const MAX_ENTRIES = 1000;
 
 const DIRECTORY_DIGEST = 'directory';

@@ -14,9 +14,8 @@ Context that isn't in the command or internals docs — things you need to know 
 **New to the codebase?** Read in this order:
 1. [`docs/why.md`](why.md) — what this is and why it exists
 2. [`docs/agent-users.md`](agent-users.md) — how agents differ from human users; read before speccing any feature
-3. [`docs/internals/daemon.md`](internals/daemon.md) — understand the daemon and how the CLI connects to it
-4. [`docs/architecture.md`](architecture.md) — compiler/operation architecture; read before touching anything in `src/`
-5. [`docs/quality.md`](quality.md) — testing and reliability expectations
+3. [`docs/architecture.md`](architecture.md) — compiler/operation architecture; read before touching anything in `src/`
+4. [`docs/quality.md`](quality.md) — testing and reliability expectations
 
 **Picking up a task?** Tasks have one of three tags:
 - **`[chore]`** → implementation is unambiguous; do it directly, with no plan. Any decision context is in the task description. Use for deferred admin tasks (dependency bumps, text and doc edits, small config changes, dead code removal). If you find yourself unsure how to implement it, change the tag to `[needs design]`. Inline refactors spotted during a session don't need an entry — apply them in a separate commit and move on.
@@ -56,6 +55,8 @@ Tiering asks one question: **what does this change make possible, or prevent?** 
 Something else is waiting on it, or a user is hitting the failure now.
 
 These came from using weaver on real work, where a gap costs a user something.
+
+- **After an outside edit, a second loaded tsconfig project keeps the old text, and `rename` corrupts the file** `[needs design]` — **Measured 2027-01-02** with the built CLI in a temp git workspace holding `a/tsconfig.json` and `b/tsconfig.json`, each including its own `src`: `a/src/shared.ts` holds `export const foo = 1;` and `b/src/use.ts` imports `foo` from it. With `find-references` run once from each file, two comment lines were added to `shared.ts` from outside weaver, then `rename` of `foo` from `b/src/use.ts` answered `status: "warn"` and left `shared.ts` reading `// twobarport const foo = 1;`. The projects need not include each other's files, because `ProjectHost.addWorkspaceFiles` adds every workspace file to each. From reading the code, `ProjectHost.refreshWrittenFile` refreshes only the project of the file's nearest tsconfig, and weaver's own writes take the same path; those were not reproduced. Design: whether a refresh reaches every loaded project that holds the file, or projects stop sharing files.
 
 - **`move-symbol` breaks `ns.<symbol>` reached through `export * as ns from` the source, and reports success** `[needs design]` — **Measured 2027-01-01** with the built CLI in a temp workspace: `src/index.ts` holds `export * as ns from "./a"` and `src/main.ts` uses `ns.moved`; moving `moved` from `src/a.ts` to `src/b.ts` returned `status: "success"`, `typeErrors: []` and only `a.ts` and `b.ts` in `filesModified`. `tsc --noEmit -p <tsconfig>` then reports `src/main.ts(3,25): error TS2339: Property 'moved' does not exist on type 'typeof import("…/src/a")'`. **Measured the same day, with the source emptied:** `src/a.ts` holds only `export const moved = 1`, `src/index.ts` holds `export * as ns from "./a"`, and nothing uses `ns`. The same move answered `status: "success"` with `typeErrors: []` and left `src/a.ts` at zero bytes; `tsc` then reports `src/index.ts(1,21): error TS2306: File '…/src/a.ts' is not a module.` The barrel exports a namespace rather than the symbol, so `starExportsOf` skips it, and adding `export { moved } from "./b"` would not repair `ns.moved`. For the same reason `ensureSourceIsAModule` did not run, which left the source empty. Design: whether the move rewrites the use sites (`ns.moved` → an import of `moved` from the destination) or only reports the break, and whether a source reached only by `export * as ns` also gains `export {};`.
 
@@ -215,6 +216,6 @@ Each concern has a dedicated doc. Read those — don't rely on handoff for desig
 | Agent user characteristics — design constraints for tool interfaces | [`docs/agent-users.md`](agent-users.md) |
 | Skill-body design — designing skill descriptions and body structure | [`docs/skill-design.md`](skill-design.md) |
 | Compiler/operation architecture, dispatcher design | [`docs/architecture.md`](architecture.md) |
-| Daemon lifecycle, auto-spawn, socket protocol, `DAEMON_STARTING` | [`docs/internals/daemon.md`](internals/daemon.md) |
+| Daemon lifecycle and what ends it | [`docs/commands/daemon.md`](commands/daemon.md) |
 | Implementation gotchas (`workspace` convention, etc.) | [`docs/architecture.md`](architecture.md) |
 | Task specifications (ready and archived) | [`docs/specs/`](specs/) |

@@ -15,6 +15,7 @@ export function createRequestQueue<TArgs extends unknown[]>(
       queue = queue
         .then(() => handle(...args))
         .catch(report)
+        .catch(() => {})
         .finally(() => {
           unfinished--;
         });

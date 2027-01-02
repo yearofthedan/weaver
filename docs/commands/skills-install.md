@@ -49,5 +49,3 @@ overwritten weaver-refactor
 ## Limitations
 
 - `--dir` changes only the *location*. The files are copied verbatim as `SKILL.md`, so hosts that expect a different rule format (e.g. Cursor `.mdc`) will not consume them as-is.
-
-→ Internals: [docs/internals/daemon.md](../internals/daemon.md) (CLI/daemon overview)

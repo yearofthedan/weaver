@@ -33,7 +33,14 @@ interface DaemonOpts {
   fs: FileSystem;
   createEngine: EngineFactory;
   budgetBytes?: number;
+  idleExit?: Timing;
+  idleCheckStop?: Timing;
   verbose?: boolean;
+}
+
+interface Timing {
+  timeoutMs: number;
+  intervalMs: number;
 }
 
 const RUNNING_BUILD_ID = readBuildId();
@@ -118,6 +125,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
   const idleTimer = startIdleTimer({
     now: Date.now,
     evict: engineProvider.stopCheck,
+    ...opts.idleCheckStop,
   });
   const queue = createRequestQueue(
     (socket: Reply, line: string) =>
@@ -146,6 +154,7 @@ export async function runDaemon(opts: DaemonOpts): Promise<void> {
     isLockfileOurs: () => lifecycle.isLockfileOurs(),
     exit: () => lifecycle.shutdown(),
     retire: () => lifecycle.retire(),
+    ...opts.idleExit,
   });
 
   const lifecycle = await runLifecycle({

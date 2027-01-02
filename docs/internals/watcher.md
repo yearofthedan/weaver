@@ -2,7 +2,7 @@
 
 **Audience:** contributors changing the watcher, the check at request start, or how the daemon treats its own writes.
 **Purpose:** How the daemon detects out-of-band file changes and keeps its engine state fresh.
-**Related:** [daemon.md](./daemon.md), [../architecture.md](../architecture.md)
+**Related:** [commands/daemon.md](../commands/daemon.md), [../architecture.md](../architecture.md)
 
 ## Problem
 
@@ -122,7 +122,3 @@ Two properties keep this safe:
 Invalidation is a `Map.delete` and the rebuild is lazy, so a burst coalesces on its own: the deletes are free, and the next query pays for one rebuild however many events preceded it. Most invalidations in a burst hit an already-empty cache.
 
 What costs time is a burst *separated* by a query. `add` and `unlink` for a moved file are different paths, so the per-path debounce never merges them and they arrive as two waves; each wave discards whatever the query between them rebuilt. Suppression is aimed at that, which is why a per-file refresh on the `change` path would not help — that path already costs almost nothing.
-
-## Shutdown
-
-`watcher.stop()` is called when the daemon shuts down, on a signal or [on its own](daemon.md#lifecycle). It clears all pending debounce timers and calls `chokidar.close()` to release OS file-watch handles.

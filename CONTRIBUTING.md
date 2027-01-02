@@ -11,6 +11,8 @@
 pnpm install
 ```
 
+The package depends on itself with `link:.`, so that `pnpm exec weaver` runs the current `dist/`. `file:` would install a packed copy that changes only on the next `pnpm install`.
+
 ## Dev container
 
 The repo includes a dev container configuration in `.devcontainer/`, which the harness uses to build a worker's environment.

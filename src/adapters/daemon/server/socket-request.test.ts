@@ -145,6 +145,17 @@ describe('handleSocketRequest', () => {
     );
   });
 
+  it('writes one reply when what follows the write throws', async () => {
+    const { socket, onHandled, handle } = harness();
+    onHandled.mockImplementation(() => {
+      throw new Error('disk full');
+    });
+
+    await expect(handle('{"method":"ping","params":{}}')).rejects.toThrow('disk full');
+
+    expect(socket.write).toHaveBeenCalledOnce();
+  });
+
   it('reports the time the request took', async () => {
     const { onHandled, handle } = harness();
     const now = vi.spyOn(Date, 'now');

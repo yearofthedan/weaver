@@ -39,4 +39,4 @@ When no daemon was running:
 - Removes the socket file and lockfile.
 - Exit code `0` on success (whether or not a daemon was actually running).
 
-→ Internals: [docs/internals/daemon.md](../internals/daemon.md)
+→ [daemon](./daemon.md)
